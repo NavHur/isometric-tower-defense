@@ -1,22 +1,16 @@
 import { TOWER_STATS } from '../../game/config/balance'
-import { canPlaceSelectedAt } from '../../game/rules/canPlaceTower'
-import { useGameStore } from '../../game/state/useGameStore'
+import { usePlacementPreview } from '../../game/buildMode/useBuildMode'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
 
 export function PlacementPreview() {
-  const selectedBuild = useGameStore((state) => state.selectedBuild)
-  const hoveredTile = useGameStore((state) => state.hoveredTile)
-  const isValid = useGameStore(
-    (state) =>
-      state.hoveredTile !== null &&
-      canPlaceSelectedAt(state, state.hoveredTile),
-  )
-  if (!selectedBuild || !hoveredTile) return null
+  const preview = usePlacementPreview()
+  if (!preview) return null
 
-  const [x, , z] = hexToWorld(hoveredTile)
-  const { range } = TOWER_STATS[selectedBuild]
+  const [x, , z] = hexToWorld(preview.tile)
+  const { range } = TOWER_STATS[preview.kind]
+  const isValid = preview.legal
 
   return (
     <group position={[x, 0.215, z]}>

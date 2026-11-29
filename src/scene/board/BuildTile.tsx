@@ -1,15 +1,11 @@
 import type { ThreeEvent } from '@react-three/fiber'
-import {
-  canPlaceSelectedAt,
-  positionsMatch,
-} from '../../game/rules/canPlaceTower'
+import { useBuildTargetView } from '../../game/buildMode/useBuildMode'
 import { useGameStore } from '../../game/state/useGameStore'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
 import { BUILD_TARGET_LIFT } from './buildTarget'
-import { leaveBuildTarget } from './leaveBuildTarget'
 
 const HOVER_OPACITY = 0.34
 
@@ -23,32 +19,30 @@ function stopPropagation(event: ThreeEvent<MouseEvent>) {
 
 /** Pointer handlers that hover, and on click build on, one grass hex. */
 function useBuildTargetHandlers(position: HexPosition) {
-  const setHoveredTile = useGameStore((state) => state.setHoveredTile)
-  const placeTower = useGameStore((state) => state.placeTower)
+  const enterTile = useGameStore((state) => state.enterTile)
+  const leaveTile = useGameStore((state) => state.leaveTile)
+  const activateTile = useGameStore((state) => state.activateTile)
 
   return {
     onClick: (event: ThreeEvent<MouseEvent>) => {
       event.stopPropagation()
-      if (placeTower(position).ok) setHoveredTile(null)
+      activateTile(position)
     },
     onPointerEnter: (event: ThreeEvent<PointerEvent>) => {
       event.stopPropagation()
-      const building = useGameStore.getState().selectedBuild !== null
+      const building = useGameStore.getState().buildMode.selectedBuild !== null
       document.body.style.cursor = building ? 'crosshair' : 'default'
-      setHoveredTile(position)
+      enterTile(position)
     },
-    onPointerLeave: () => leaveBuildTarget(position),
+    onPointerLeave: () => {
+      document.body.style.cursor = 'default'
+      leaveTile(position)
+    },
   }
 }
 
 function BuildTarget({ position }: BuildTileProps) {
-  const showsHover = useGameStore(
-    (state) =>
-      state.selectedBuild !== null &&
-      state.hoveredTile !== null &&
-      positionsMatch(state.hoveredTile, position),
-  )
-  const canBuild = useGameStore((state) => canPlaceSelectedAt(state, position))
+  const view = useBuildTargetView(position)
   const { onClick, onPointerEnter, onPointerLeave } =
     useBuildTargetHandlers(position)
 
@@ -63,8 +57,8 @@ function BuildTarget({ position }: BuildTileProps) {
       <cylinderGeometry args={[0.55, 0.55, 0.055, 6]} />
       <meshBasicMaterial
         transparent
-        opacity={showsHover ? HOVER_OPACITY : 0}
-        color={canBuild ? '#f9fcfb' : '#c84c4c'}
+        opacity={view === 'hidden' ? 0 : HOVER_OPACITY}
+        color={view === 'blocked' ? '#c84c4c' : '#f9fcfb'}
         depthWrite={false}
       />
     </mesh>

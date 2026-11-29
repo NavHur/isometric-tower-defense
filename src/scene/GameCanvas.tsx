@@ -10,7 +10,7 @@ export function GameCanvas() {
       data-testid="game-container"
       onContextMenu={(event) => {
         event.preventDefault()
-        useGameStore.getState().selectBuild(null)
+        useGameStore.getState().cancelBuild()
       }}
     >
       <Canvas

@@ -1,4 +1,5 @@
 import { TOWER_STATS } from '../game/config/balance'
+import { usePlacementMessage } from '../game/buildMode/useBuildMode'
 import { useGameStore } from '../game/state/useGameStore'
 
 interface BuildButtonState {
@@ -12,10 +13,11 @@ function buildButtonLabel({ isSelected, canAfford }: BuildButtonState) {
 }
 
 export function BuildTray() {
-  const selectedBuild = useGameStore((state) => state.selectedBuild)
-  const placementMessage = useGameStore((state) => state.placementMessage)
+  const selectedBuild = useGameStore((state) => state.buildMode.selectedBuild)
+  const placementMessage = usePlacementMessage()
   const currency = useGameStore((state) => state.currency)
   const selectBuild = useGameStore((state) => state.selectBuild)
+  const cancelBuild = useGameStore((state) => state.cancelBuild)
   const isSelected = selectedBuild === 'pulseTower'
   const canAfford = currency >= TOWER_STATS.pulseTower.cost
 
@@ -37,22 +39,20 @@ export function BuildTray() {
           className={`build-button${isSelected ? ' is-selected' : ''}`}
           aria-pressed={isSelected}
           disabled={!canAfford && !isSelected}
-          onClick={() => selectBuild(isSelected ? null : 'pulseTower')}
+          onClick={() =>
+            isSelected ? cancelBuild() : selectBuild('pulseTower')
+          }
         >
           {buildButtonLabel({ isSelected, canAfford })}
         </button>
         {isSelected ? (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => selectBuild(null)}
-          >
+          <button type="button" className="text-button" onClick={cancelBuild}>
             Cancel
           </button>
         ) : null}
       </div>
       <p className="placement-message" aria-live="polite">
-        {placementMessage ?? 'Select the tower, then choose an open grass hex.'}
+        {placementMessage}
       </p>
     </section>
   )

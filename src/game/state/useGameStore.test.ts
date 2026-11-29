@@ -20,16 +20,17 @@ function projectileLandingIn(
 describe('useGameStore', () => {
   beforeEach(() => useGameStore.getState().restart())
 
-  it('selects a build tool and places a tower', () => {
+  it('builds the selected tower on the activated tile', () => {
     useGameStore.getState().selectBuild('pulseTower')
-    const result = useGameStore.getState().placeTower({ q: -4, r: 1 })
+    const result = useGameStore.getState().activateTile({ q: -4, r: 1 })
     expect(result.ok).toBe(true)
     expect(useGameStore.getState().currency).toBe(100)
+    expect(useGameStore.getState().towers).toHaveLength(1)
   })
 
   it('restarts the complete run', () => {
     useGameStore.getState().selectBuild('pulseTower')
-    useGameStore.getState().placeTower({ q: -4, r: 1 })
+    useGameStore.getState().activateTile({ q: -4, r: 1 })
     useGameStore.getState().startWave()
     useGameStore.getState().restart()
     expect(useGameStore.getState()).toMatchObject({
@@ -40,25 +41,23 @@ describe('useGameStore', () => {
       towers: [],
       enemies: [],
     })
+    expect(useGameStore.getState().buildMode.selectedBuild).toBeNull()
   })
 
   it('rejects placement without a selected tool and leaves state unchanged', () => {
     const state = useGameStore.getState()
-    expect(state.placeTower({ q: -4, r: 1 })).toStrictEqual({
+    expect(state.activateTile({ q: -4, r: 1 })).toStrictEqual({
       ok: false,
       reason: 'no-build-selected',
     })
     expect(useGameStore.getState()).toBe(state)
   })
 
-  it('clears the placement prompt when cancelling the build tool', () => {
-    useGameStore.getState().selectBuild('pulseTower')
-    expect(useGameStore.getState().placementMessage).toBe(
-      'Choose an open grass hex.',
-    )
-    useGameStore.getState().selectBuild(null)
-    expect(useGameStore.getState().placementMessage).toBeNull()
-    expect(useGameStore.getState().selectedBuild).toBeNull()
+  it('keeps the build mode untouched by transitions that change nothing', () => {
+    const state = useGameStore.getState()
+    state.cancelBuild()
+    state.leaveTile({ q: -4, r: 1 })
+    expect(useGameStore.getState()).toBe(state)
   })
 
   it('only toggles pause during an active wave', () => {

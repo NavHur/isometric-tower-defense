@@ -68,9 +68,6 @@ export interface SimulationState {
   currency: number
   lives: number
   currentWave: number
-  selectedBuild: TowerKind | null
-  hoveredTile: HexPosition | null
-  placementMessage: string | null
   towers: readonly TowerState[]
   enemies: readonly EnemyState[]
   projectiles: readonly ProjectileState[]
