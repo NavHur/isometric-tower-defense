@@ -1,15 +1,27 @@
 import { create } from 'zustand'
-import { advanceGame, startNextWave } from '../actions/advanceGame'
+import {
+  NO_STEP_EVENTS,
+  advanceGame,
+  startNextWave,
+} from '../actions/advanceGame'
 import { placeTower } from '../actions/placeTower'
 import { STARTING_CURRENCY, STARTING_LIVES } from '../config/balance'
 import type {
   HexPosition,
   PlacementResult,
   SimulationState,
+  StepEvent,
   TowerKind,
 } from '../types/towerDefense'
 
 export type GameState = SimulationState & {
+  /**
+   * What the most recent fixed step reported. Each step replaces it, and a
+   * frame may run several steps, so read it with `useGameStore.subscribe`,
+   * which sees every step, rather than a render selector, which sees only
+   * the frame's last one.
+   */
+  stepEvents: readonly StepEvent[]
   selectBuild: (kind: TowerKind | null) => void
   setHoveredTile: (position: HexPosition | null) => void
   placeTower: (position: HexPosition) => PlacementResult
@@ -40,12 +52,19 @@ export function createInitialState(): SimulationState {
   }
 }
 
+function advancedState(state: GameState, deltaSeconds: number) {
+  const step = advanceGame(state, deltaSeconds)
+  if (step.state === state) return state
+  return { ...step.state, stepEvents: step.events }
+}
+
 function togglePausedState(state: GameState) {
   return state.phase === 'wave-active' ? { isPaused: !state.isPaused } : state
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
   ...createInitialState(),
+  stepEvents: NO_STEP_EVENTS,
   selectBuild: (kind) =>
     set({
       selectedBuild: kind,
@@ -62,6 +81,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   startWave: () => set((state) => startNextWave(state)),
   togglePause: () => set(togglePausedState),
   advanceGame: (deltaSeconds) =>
-    set((state) => advanceGame(state, deltaSeconds).state),
-  restart: () => set(createInitialState()),
+    set((state) => advancedState(state, deltaSeconds)),
+  restart: () => set({ ...createInitialState(), stepEvents: NO_STEP_EVENTS }),
 }))
