@@ -1,5 +1,5 @@
 import { DECORATION_CELLS } from '../../game/config/map'
-import { isOnRoute } from '../../game/route'
+import { routeSidesAt } from '../../game/route'
 import { positionsMatch } from '../../game/rules/canPlaceTower'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { BuildTile } from './BuildTile'
@@ -12,8 +12,9 @@ interface TileProps {
 
 /** The land tile for one map hex: castle, path, scenery, or open grass. */
 export function BoardTile({ position }: TileProps) {
-  if (isOnRoute(position)) {
-    return <PathTile position={position} />
+  const routeSides = routeSidesAt(position)
+  if (routeSides) {
+    return <PathTile position={position} sides={routeSides} />
   }
   const sceneryIndex = DECORATION_CELLS.findIndex((cell) =>
     positionsMatch(cell, position),

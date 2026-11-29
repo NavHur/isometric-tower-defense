@@ -1,4 +1,4 @@
-import { Effect } from 'effect'
+import type { RouteSides } from '../../game/route'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
@@ -16,10 +16,11 @@ const PATH_MODELS: Record<PathPresentation['kind'], string> = {
 
 interface PathTileProps {
   position: HexPosition
+  sides: RouteSides
 }
 
-export function PathTile({ position }: PathTileProps) {
-  const presentation = Effect.runSync(getPathPresentation(position))
+export function PathTile({ position, sides }: PathTileProps) {
+  const presentation = getPathPresentation(sides)
   const isCastle = presentation.kind === 'end'
   const path = PATH_MODELS[presentation.kind]
   const [x, , z] = hexToWorld(position)
