@@ -1,13 +1,25 @@
 import type { HexPoint } from '../types/towerDefense'
 
+/** The six neighbour directions, counterclockwise from east. */
 export const HEX_DIRECTIONS = [
-  { q: 1, r: 0 },
-  { q: 1, r: -1 },
-  { q: 0, r: -1 },
-  { q: -1, r: 0 },
-  { q: -1, r: 1 },
-  { q: 0, r: 1 },
+  'east',
+  'northeast',
+  'northwest',
+  'west',
+  'southwest',
+  'southeast',
 ] as const
+export type HexDirection = (typeof HEX_DIRECTIONS)[number]
+
+/** The axial offset to the neighbour in each direction. */
+export const HEX_STEPS: Readonly<Record<HexDirection, HexPoint>> = {
+  east: { q: 1, r: 0 },
+  northeast: { q: 1, r: -1 },
+  northwest: { q: 0, r: -1 },
+  west: { q: -1, r: 0 },
+  southwest: { q: -1, r: 1 },
+  southeast: { q: 0, r: 1 },
+}
 
 export function hexToWorld(
   position: HexPoint,

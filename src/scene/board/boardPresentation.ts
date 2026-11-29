@@ -2,7 +2,7 @@ import { Data, Effect } from 'effect'
 import { PATH_CELLS } from '../../game/config/map'
 import { positionsMatch } from '../../game/rules/canPlaceTower'
 import type { HexPosition } from '../../game/types/towerDefense'
-import { HEX_DIRECTIONS } from '../../game/utils/hexCoordinates'
+import { HEX_DIRECTIONS, HEX_STEPS } from '../../game/utils/hexCoordinates'
 
 export interface PathPresentation {
   kind: 'start' | 'end' | 'straight' | 'corner' | 'cornerSharp'
@@ -18,7 +18,7 @@ function directionIndex(from: HexPosition, to: HexPosition) {
   const q = to.q - from.q
   const r = to.r - from.r
   const index = HEX_DIRECTIONS.findIndex(
-    (direction) => direction.q === q && direction.r === r,
+    (direction) => HEX_STEPS[direction].q === q && HEX_STEPS[direction].r === r,
   )
   return index === -1
     ? Effect.fail(
