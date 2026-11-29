@@ -30,14 +30,9 @@ function useBuildTargetHandlers(position: HexPosition) {
     },
     onPointerEnter: (event: ThreeEvent<PointerEvent>) => {
       event.stopPropagation()
-      const building = useGameStore.getState().buildMode.selectedBuild !== null
-      document.body.style.cursor = building ? 'crosshair' : 'default'
       enterTile(position)
     },
-    onPointerLeave: () => {
-      document.body.style.cursor = 'default'
-      leaveTile(position)
-    },
+    onPointerLeave: () => leaveTile(position),
   }
 }
 

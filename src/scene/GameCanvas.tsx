@@ -2,8 +2,10 @@ import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
 import { GameScene } from './GameScene'
 import { useGameStore } from '../game/state/useGameStore'
+import { useBuildCursorAdapter } from './useBuildCursorAdapter'
 
 export function GameCanvas() {
+  useBuildCursorAdapter()
   return (
     <div
       className="game-canvas"
