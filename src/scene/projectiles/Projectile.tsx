@@ -1,8 +1,8 @@
 import { AdditiveBlending } from 'three'
+import { routePointAt } from '../../game/route'
 import { useGameStore } from '../../game/state/useGameStore'
 import type { ProjectileState } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
-import { pathProgressToHexPoint } from '../../game/utils/pathProgressToHexPoint'
 import { BloomMaterial } from '../effects/BloomMaterial'
 import { MAGIC_LIGHT_COLOR } from '../effects/effectPalette'
 
@@ -83,7 +83,7 @@ export function Projectile({ projectile }: ProjectileProps) {
 
   const { travelDuration, travelRemaining } = projectile
   const start = hexToWorld(source.position)
-  const end = hexToWorld(pathProgressToHexPoint(target.pathProgress))
+  const end = hexToWorld(routePointAt(target.pathProgress))
   const progress = 1 - travelRemaining / travelDuration
   const elapsed = travelDuration - travelRemaining
   const muzzleStrength = Math.max(0, 1 - elapsed / MUZZLE_FLASH_SECONDS)

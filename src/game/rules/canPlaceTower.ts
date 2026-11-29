@@ -1,5 +1,6 @@
-import { DECORATION_CELLS, PATH_CELLS } from '../config/map'
+import { DECORATION_CELLS } from '../config/map'
 import { TOWER_STATS } from '../config/balance'
+import { isOnRoute } from '../route'
 import { hexKey } from '../utils/hexCoordinates'
 import type {
   HexPosition,
@@ -8,9 +9,7 @@ import type {
   TowerKind,
 } from '../types/towerDefense'
 
-const UNBUILDABLE_CELL_KEYS = new Set(
-  [...PATH_CELLS, ...DECORATION_CELLS].map((cell) => hexKey(cell)),
-)
+const DECORATION_KEYS = new Set(DECORATION_CELLS.map((cell) => hexKey(cell)))
 
 export function positionsMatch(left: HexPosition, right: HexPosition) {
   return left.q === right.q && left.r === right.r
@@ -22,7 +21,7 @@ export function getPlacementFailure(
   position: HexPosition,
 ): PlacementFailure | null {
   if (state.phase === 'victory' || state.phase === 'defeat') return 'game-ended'
-  if (UNBUILDABLE_CELL_KEYS.has(hexKey(position))) {
+  if (isOnRoute(position) || DECORATION_KEYS.has(hexKey(position))) {
     return 'not-buildable'
   }
   if (state.towers.some((tower) => positionsMatch(tower.position, position))) {

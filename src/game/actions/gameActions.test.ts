@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { TOWER_STATS } from '../config/balance'
-import { PATH_LENGTH } from '../config/map'
+import { ROUTE_LENGTH } from '../route'
 import { createInitialState } from '../state/useGameStore'
 import type { HexPosition, SimulationState } from '../types/towerDefense'
 import { advanceGame, startNextWave } from './advanceGame'
@@ -92,7 +92,7 @@ describe('game actions', () => {
           id: 'enemy-1',
           kind: 'normal' as const,
           health: 60,
-          pathProgress: PATH_LENGTH - 0.01,
+          pathProgress: ROUTE_LENGTH - 0.01,
         },
       ],
     }

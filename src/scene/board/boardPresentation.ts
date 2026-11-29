@@ -1,5 +1,5 @@
 import { Data, Effect } from 'effect'
-import { PATH_CELLS } from '../../game/config/map'
+import { ROUTE_CELLS } from '../../game/route'
 import { positionsMatch } from '../../game/rules/canPlaceTower'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { HEX_DIRECTIONS, HEX_STEPS } from '../../game/utils/hexCoordinates'
@@ -75,7 +75,9 @@ function cornerKind(left: number, right: number): PathPresentation['kind'] {
 
 export const getPathPresentation = Effect.fn('getPathPresentation')(
   function* presentTile(position: HexPosition) {
-    const index = PATH_CELLS.findIndex((cell) => positionsMatch(cell, position))
+    const index = ROUTE_CELLS.findIndex((cell) =>
+      positionsMatch(cell, position),
+    )
     if (index === -1)
       return yield* new InvalidPathTile({
         position,
@@ -83,9 +85,9 @@ export const getPathPresentation = Effect.fn('getPathPresentation')(
       })
     const connections: number[] = []
     if (index > 0)
-      connections.push(yield* directionIndex(position, PATH_CELLS[index - 1]))
-    if (index < PATH_CELLS.length - 1)
-      connections.push(yield* directionIndex(position, PATH_CELLS[index + 1]))
+      connections.push(yield* directionIndex(position, ROUTE_CELLS[index - 1]))
+    if (index < ROUTE_CELLS.length - 1)
+      connections.push(yield* directionIndex(position, ROUTE_CELLS[index + 1]))
     let kind: PathPresentation['kind'] = 'end'
     if (index === 0) kind = 'start'
     else if (connections.length === 2)

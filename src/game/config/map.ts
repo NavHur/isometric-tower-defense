@@ -1,25 +1,10 @@
 import type { HexPosition } from '../types/towerDefense'
-import { expandPath } from '../utils/expandPath'
 import {
   HEX_STEPS,
   hexDistance,
   hexKey,
   hexToWorld,
 } from '../utils/hexCoordinates'
-
-export const PATH_CELLS = expandPath({ q: -9, r: 2 }, [
-  ['east', 3],
-  ['southeast', 3],
-  ['east', 4],
-  ['northeast', 3],
-  ['east', 2],
-  ['northeast', 2],
-  ['northwest', 2],
-  ['northeast', 2],
-  ['northwest', 2],
-  ['northeast', 2],
-])
-export const PATH_LENGTH = PATH_CELLS.length - 1
 
 const ISLAND_LOBES = [
   { center: { q: -5, r: 2 }, radius: 4 },

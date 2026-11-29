@@ -1,9 +1,9 @@
 import {
   BOARD_CENTER_OFFSET,
   MAP_POSITIONS,
-  PATH_CELLS,
   WATER_POSITIONS,
 } from '../../game/config/map'
+import { ROUTE_CELLS } from '../../game/route'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { hexKey, hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
@@ -33,7 +33,7 @@ function WaterTile({ position, index }: WaterTileProps) {
 }
 
 export function Board() {
-  const [startX, , startZ] = hexToWorld(PATH_CELLS[0])
+  const [startX, , startZ] = hexToWorld(ROUTE_CELLS[0])
 
   return (
     <group position={BOARD_CENTER_OFFSET}>

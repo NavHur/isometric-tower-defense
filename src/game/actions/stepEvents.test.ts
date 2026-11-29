@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ENEMY_STATS } from '../config/balance'
-import { PATH_LENGTH } from '../config/map'
+import { ROUTE_LENGTH, routePointAt } from '../route'
 import { createInitialState } from '../state/useGameStore'
 import type {
   EnemyState,
   ProjectileState,
   SimulationState,
 } from '../types/towerDefense'
-import { pathProgressToHexPoint } from '../utils/pathProgressToHexPoint'
 import { advanceGame } from './advanceGame'
 
 const STEP = 0.05
@@ -39,7 +38,7 @@ function combat(overrides: Partial<SimulationState>): SimulationState {
   return { ...createInitialState(), phase: 'wave-active', ...overrides }
 }
 
-const ESCAPING = enemy({ id: 'enemy-2', pathProgress: PATH_LENGTH - 0.01 })
+const ESCAPING = enemy({ id: 'enemy-2', pathProgress: ROUTE_LENGTH - 0.01 })
 
 describe('step events', () => {
   it('reports one impact where the target stands when a projectile lands', () => {
@@ -54,7 +53,7 @@ describe('step events', () => {
         kind: 'impact',
         projectileId: 'projectile-1',
         targetEnemyId: 'enemy-1',
-        at: pathProgressToHexPoint(movedTarget.pathProgress),
+        at: routePointAt(movedTarget.pathProgress),
       },
     ])
   })
