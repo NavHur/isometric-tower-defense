@@ -8,7 +8,7 @@ import { placeTower } from '../actions/placeTower'
 import { STARTING_CURRENCY, STARTING_LIVES } from '../config/balance'
 import type {
   HexPosition,
-  PlacementResult,
+  PlacementAttempt,
   SimulationState,
   StepEvent,
   TowerKind,
@@ -24,7 +24,7 @@ export type GameState = SimulationState & {
   stepEvents: readonly StepEvent[]
   selectBuild: (kind: TowerKind | null) => void
   setHoveredTile: (position: HexPosition | null) => void
-  placeTower: (position: HexPosition) => PlacementResult
+  placeTower: (position: HexPosition) => PlacementAttempt
   startWave: () => void
   togglePause: () => void
   advanceGame: (deltaSeconds: number) => void
@@ -76,7 +76,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setHoveredTile: (position) => set({ hoveredTile: position }),
   placeTower: (position) => {
     const kind = get().selectedBuild
-    if (!kind) return { ok: false, reason: 'not-buildable' }
+    if (!kind) return { ok: false, reason: 'no-build-selected' }
     const outcome = placeTower(get(), kind, position)
     set(outcome.state)
     return outcome.result

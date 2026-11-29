@@ -46,7 +46,7 @@ describe('useGameStore', () => {
     const state = useGameStore.getState()
     expect(state.placeTower({ q: -4, r: 1 })).toStrictEqual({
       ok: false,
-      reason: 'not-buildable',
+      reason: 'no-build-selected',
     })
     expect(useGameStore.getState()).toBe(state)
   })
