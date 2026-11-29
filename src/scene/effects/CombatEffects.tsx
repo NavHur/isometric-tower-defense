@@ -9,17 +9,14 @@ import type {
   MeshBasicMaterial,
   PointLight,
 } from 'three'
-import { FIXED_STEP_SECONDS } from '../../game/config/balance'
 import { useGameStore } from '../../game/state/useGameStore'
-import type { SimulationState } from '../../game/types/towerDefense'
+import type { StepEvent } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
-import { pathProgressToHexPoint } from '../../game/utils/pathProgressToHexPoint'
 import { BloomMaterial } from './BloomMaterial'
 import { MAGIC_LIGHT_COLOR } from './effectPalette'
 
 const IMPACT_DURATION_SECONDS = 0.3
 const IMPACT_HEIGHT = 0.78
-const LANDING_TOLERANCE_SECONDS = 0.001
 const MAX_IMPACTS = 20
 const LIGHT_PEAK_INTENSITY = 2.4
 const SHARD_DIRECTIONS = [
@@ -154,33 +151,21 @@ function ImpactBurst({ id, position, onComplete }: ImpactBurstProps) {
   )
 }
 
-/** Bursts for the projectiles that reached their target between two states. */
-function landedImpacts(
-  state: SimulationState,
-  previous: SimulationState,
+/** One burst per impact the step reported, keyed apart from earlier runs. */
+function impactBursts(
+  events: readonly StepEvent[],
   batch: number,
 ): ImpactEffect[] {
-  const inFlight = new Set(state.projectiles.map((projectile) => projectile.id))
-  return previous.projectiles
-    .filter(
-      (projectile) =>
-        !inFlight.has(projectile.id) &&
-        projectile.travelRemaining <=
-          FIXED_STEP_SECONDS + LANDING_TOLERANCE_SECONDS,
-    )
-    .flatMap((projectile) => {
-      const target = previous.enemies.find(
-        (enemy) => enemy.id === projectile.targetEnemyId,
-      )
-      if (!target) return []
-      const [x, , z] = hexToWorld(pathProgressToHexPoint(target.pathProgress))
-      return [
-        {
-          id: `${projectile.id}:${batch}`,
-          position: [x, IMPACT_HEIGHT, z] as const,
-        },
-      ]
-    })
+  return events.flatMap((event) => {
+    if (event.kind !== 'impact') return []
+    const [x, , z] = hexToWorld(event.at)
+    return [
+      {
+        id: `${event.projectileId}:${batch}`,
+        position: [x, IMPACT_HEIGHT, z] as const,
+      },
+    ]
+  })
 }
 
 export function CombatEffects() {
@@ -190,11 +175,8 @@ export function CombatEffects() {
   useEffect(
     () =>
       useGameStore.subscribe((state, previousState) => {
-        const landed = landedImpacts(
-          state,
-          previousState,
-          nextImpactBatch.current,
-        )
+        if (state.stepEvents === previousState.stepEvents) return
+        const landed = impactBursts(state.stepEvents, nextImpactBatch.current)
         if (landed.length === 0) return
         nextImpactBatch.current += 1
         setImpacts((current) => [...current, ...landed].slice(-MAX_IMPACTS))
