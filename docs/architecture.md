@@ -6,7 +6,7 @@ React owns the HTML interface and React Three Fiber scene graph. Vite+ supplies 
 
 ## Deterministic simulation
 
-`GameLoop` accumulates frame time and advances the game in fixed 0.05-second steps, capped to 0.25 seconds of catch-up per rendered frame. Pure transitions under `src/game/actions` handle spawning, movement, projectile arrival, damage, rewards, leaks, and phase changes. Deterministic counters produce entity IDs, so equivalent inputs produce equivalent runs.
+`GameLoop` accumulates frame time and advances the game in fixed 0.05-second steps, capped to 0.25 seconds of catch-up per rendered frame. Pure transitions under `src/game/actions` handle spawning, movement, projectile arrival, damage, rewards, leaks, and phase changes. Deterministic counters produce entity IDs, so equivalent inputs produce equivalent runs. Each step returns its events beside the snapshot (impacts, kills, leaks), and the store keeps the latest step's events so the scene renders what happened instead of diffing snapshots.
 
 ## Axial hex island and route
 
