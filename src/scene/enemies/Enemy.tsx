@@ -1,9 +1,9 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group } from 'three'
-import { routePointAt } from '../../game/route'
+import { routeHeadingAt, routePointAt } from '../../game/route'
 import type { EnemyState } from '../../game/types/towerDefense'
-import { hexToWorld } from '../../game/utils/hexCoordinates'
+import { HEX_STEPS, hexToWorld } from '../../game/utils/hexCoordinates'
 import { TabletopShadow } from '../effects/TabletopShadow'
 
 interface EnemyProps {
@@ -82,11 +82,10 @@ export function Enemy({ enemy }: EnemyProps) {
   const { Model, speed, shadowRadius, scale } = CREATURES[enemy.kind]
   const creature = useRef<Group>(null)
   const elapsed = useRef(0)
-  const point = routePointAt(enemy.pathProgress)
-  const ahead = routePointAt(enemy.pathProgress + 0.08)
-  const [x, , z] = hexToWorld(point)
-  const [aheadX, , aheadZ] = hexToWorld(ahead)
-  const rotation = Math.atan2(aheadX - x, aheadZ - z)
+  const [x, , z] = hexToWorld(routePointAt(enemy.pathProgress))
+  const heading = HEX_STEPS[routeHeadingAt(enemy.pathProgress)]
+  const [headingX, , headingZ] = hexToWorld(heading)
+  const rotation = Math.atan2(headingX, headingZ)
 
   useFrame((_, delta) => {
     elapsed.current += delta
