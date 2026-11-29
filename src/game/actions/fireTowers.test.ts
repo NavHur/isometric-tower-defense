@@ -28,7 +28,7 @@ describe('tower firing', () => {
   it('fires once per ready tower with consecutive projectile IDs', () => {
     const state = combatState(TOWER)
     state.towers = [TOWER, { ...TOWER, id: 'tower-2' }]
-    const next = advanceGame(state, DELTA)
+    const { state: next } = advanceGame(state, DELTA)
     expect(next.projectiles).toStrictEqual([
       {
         id: 'projectile-7',
@@ -58,7 +58,7 @@ describe('tower firing', () => {
   })
 
   it('updates the target while cooling down without firing', () => {
-    const next = advanceGame(
+    const { state: next } = advanceGame(
       combatState({ ...TOWER, cooldownRemaining: 0.5 }),
       DELTA,
     )
@@ -72,7 +72,7 @@ describe('tower firing', () => {
   })
 
   it('fires when the cooldown reaches zero in this step', () => {
-    const next = advanceGame(
+    const { state: next } = advanceGame(
       combatState({ ...TOWER, cooldownRemaining: DELTA }),
       DELTA,
     )
@@ -86,7 +86,7 @@ describe('tower firing', () => {
       cooldownRemaining: 0.5,
     })
     state.enemies = []
-    const next = advanceGame(state, DELTA)
+    const { state: next } = advanceGame(state, DELTA)
     expect(next.towers[0]).toStrictEqual({
       ...TOWER,
       cooldownRemaining: 0.45,
@@ -97,7 +97,7 @@ describe('tower firing', () => {
   it('keeps an idle tower object when its target and cooldown are unchanged', () => {
     const state = combatState(TOWER)
     state.enemies = []
-    const next = advanceGame(state, DELTA)
+    const { state: next } = advanceGame(state, DELTA)
     expect(next.towers[0]).toBe(TOWER)
   })
 })

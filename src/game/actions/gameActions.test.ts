@@ -54,7 +54,7 @@ function playWave(state: SimulationState): SimulationState {
     next.phase === 'wave-active' && tick < MAX_TICKS_PER_WAVE;
     tick += 1
   ) {
-    next = advanceGame(next, TICK_SECONDS)
+    next = advanceGame(next, TICK_SECONDS).state
   }
   return next
 }
@@ -79,7 +79,7 @@ describe('game actions', () => {
 
   it('does not advance while paused', () => {
     const state = { ...startNextWave(createInitialState()), isPaused: true }
-    expect(advanceGame(state, 1)).toStrictEqual(state)
+    expect(advanceGame(state, 1).state).toBe(state)
   })
 
   it('leaks enemies and ends the run at zero lives', () => {
@@ -96,7 +96,7 @@ describe('game actions', () => {
         },
       ],
     }
-    const result = advanceGame(state, 0.05)
+    const result = advanceGame(state, 0.05).state
     expect(result.lives).toBe(0)
     expect(result.phase).toBe('defeat')
   })
@@ -120,7 +120,7 @@ describe('game actions', () => {
         },
       ],
     }
-    const result = advanceGame(state, 0.05)
+    const result = advanceGame(state, 0.05).state
     expect(result.enemies).toHaveLength(0)
     expect(result.currency).toBe(9)
   })
@@ -130,7 +130,7 @@ describe('game actions', () => {
       { ...createInitialState(), phase: 'wave-active', currentWave: 3 },
       0.05,
     )
-    expect(result.phase).toBe('victory')
+    expect(result.state.phase).toBe('victory')
   })
 
   it('supports a complete winnable three-wave run with planned placements', () => {

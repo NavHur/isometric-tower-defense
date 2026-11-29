@@ -62,6 +62,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   startWave: () => set((state) => startNextWave(state)),
   togglePause: () => set(togglePausedState),
   advanceGame: (deltaSeconds) =>
-    set((state) => advanceGame(state, deltaSeconds)),
+    set((state) => advanceGame(state, deltaSeconds).state),
   restart: () => set(createInitialState()),
 }))

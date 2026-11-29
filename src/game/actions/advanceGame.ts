@@ -3,12 +3,20 @@ import { PATH_LENGTH } from '../config/map'
 import { WAVES } from '../config/waves'
 import { selectTarget } from '../rules/selectTarget'
 import type {
+  ImpactEvent,
+  KillEvent,
+  LeakEvent,
   ProjectileState,
   SimulationState,
+  StepEvent,
+  StepOutcome,
   TowerState,
 } from '../types/towerDefense'
 import { worldDistance } from '../utils/hexCoordinates'
 import { pathProgressToHexPoint } from '../utils/pathProgressToHexPoint'
+
+/** Shared by every step that reports nothing, so the reference stays stable. */
+export const NO_STEP_EVENTS: readonly StepEvent[] = []
 
 function spawnEnemies(state: SimulationState, delta: number): SimulationState {
   let countdown = state.spawnCountdown - delta
@@ -39,20 +47,26 @@ function spawnEnemies(state: SimulationState, delta: number): SimulationState {
   }
 }
 
-function moveEnemies(state: SimulationState, delta: number): SimulationState {
+function moveEnemies(
+  state: SimulationState,
+  delta: number,
+): { state: SimulationState; leaks: LeakEvent[] } {
   let leakedDamage = 0
+  const leaks: LeakEvent[] = []
   const enemies = state.enemies.flatMap((enemy) => {
     const pathProgress =
       enemy.pathProgress + ENEMY_STATS[enemy.kind].speed * delta
     if (pathProgress >= PATH_LENGTH) {
-      leakedDamage += ENEMY_STATS[enemy.kind].leakDamage
+      const livesLost = ENEMY_STATS[enemy.kind].leakDamage
+      leakedDamage += livesLost
+      leaks.push({ kind: 'leak', enemyId: enemy.id, livesLost })
       return []
     }
     return [{ ...enemy, pathProgress }]
   })
 
   const lives = Math.max(0, state.lives - leakedDamage)
-  return {
+  const moved: SimulationState = {
     ...state,
     enemies,
     lives,
@@ -61,38 +75,57 @@ function moveEnemies(state: SimulationState, delta: number): SimulationState {
     pendingSpawns: lives === 0 ? [] : state.pendingSpawns,
     projectiles: lives === 0 ? [] : state.projectiles,
   }
+  return { state: moved, leaks }
+}
+
+/** Advances projectiles in flight; one whose target is gone vanishes unreported. */
+function landProjectiles(state: SimulationState, delta: number) {
+  const enemiesById = new Map(state.enemies.map((enemy) => [enemy.id, enemy]))
+  const impacts: ImpactEvent[] = []
+  const damageByEnemy = new Map<string, number>()
+  const projectiles = state.projectiles.flatMap((projectile) => {
+    const target = enemiesById.get(projectile.targetEnemyId)
+    if (!target) return []
+    const travelRemaining = projectile.travelRemaining - delta
+    if (travelRemaining > 0) return [{ ...projectile, travelRemaining }]
+    damageByEnemy.set(
+      target.id,
+      (damageByEnemy.get(target.id) ?? 0) + projectile.damage,
+    )
+    impacts.push({
+      kind: 'impact',
+      projectileId: projectile.id,
+      targetEnemyId: target.id,
+      at: pathProgressToHexPoint(target.pathProgress),
+    })
+    return []
+  })
+  return { projectiles, impacts, damageByEnemy }
 }
 
 function resolveProjectiles(
   state: SimulationState,
   delta: number,
-): SimulationState {
-  const damageByEnemy = new Map<string, number>()
-  const livingEnemyIds = new Set(state.enemies.map((enemy) => enemy.id))
-  const projectiles = state.projectiles.flatMap((projectile) => {
-    if (!livingEnemyIds.has(projectile.targetEnemyId)) return []
-    const travelRemaining = projectile.travelRemaining - delta
-    if (travelRemaining <= 0) {
-      damageByEnemy.set(
-        projectile.targetEnemyId,
-        (damageByEnemy.get(projectile.targetEnemyId) ?? 0) + projectile.damage,
-      )
-      return []
-    }
-    return [{ ...projectile, travelRemaining }]
-  })
+): StepOutcome {
+  const { projectiles, impacts, damageByEnemy } = landProjectiles(state, delta)
 
   let { currency } = state
+  const kills: KillEvent[] = []
   const enemies = state.enemies.flatMap((enemy) => {
     const health = enemy.health - (damageByEnemy.get(enemy.id) ?? 0)
     if (health <= 0) {
-      currency += ENEMY_STATS[enemy.kind].reward
+      const { reward } = ENEMY_STATS[enemy.kind]
+      currency += reward
+      kills.push({ kind: 'kill', enemyId: enemy.id, reward })
       return []
     }
     return [{ ...enemy, health }]
   })
 
-  return { ...state, enemies, projectiles, currency }
+  return {
+    state: { ...state, enemies, projectiles, currency },
+    events: [...impacts, ...kills],
+  }
 }
 
 function withCooldownAndTarget(
@@ -160,18 +193,30 @@ function resolveWave(state: SimulationState): SimulationState {
   }
 }
 
+function reported(events: readonly StepEvent[]): readonly StepEvent[] {
+  return events.length === 0 ? NO_STEP_EVENTS : events
+}
+
+/**
+ * Runs one fixed step and reports what happened in it. A step that ends the
+ * run in defeat stops after movement, so it reports leaks but no impacts.
+ */
 export function advanceGame(
   state: SimulationState,
   delta: number,
-): SimulationState {
+): StepOutcome {
   if (state.phase !== 'wave-active' || state.isPaused || delta <= 0)
-    return state
+    return { state, events: NO_STEP_EVENTS }
   const spawned = spawnEnemies(state, delta)
   const moved = moveEnemies(spawned, delta)
-  if (moved.phase === 'defeat') return moved
-  const hit = resolveProjectiles(moved, delta)
-  const fired = fireTowers(hit, delta)
-  return resolveWave(fired)
+  if (moved.state.phase === 'defeat')
+    return { state: moved.state, events: reported(moved.leaks) }
+  const hit = resolveProjectiles(moved.state, delta)
+  const fired = fireTowers(hit.state, delta)
+  return {
+    state: resolveWave(fired),
+    events: reported([...moved.leaks, ...hit.events]),
+  }
 }
 
 export function startNextWave(state: SimulationState): SimulationState {
