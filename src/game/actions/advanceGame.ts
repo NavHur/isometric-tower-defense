@@ -51,21 +51,21 @@ function moveEnemies(
   state: SimulationState,
   delta: number,
 ): { state: SimulationState; leaks: LeakEvent[] } {
-  let leakedDamage = 0
+  let { lives } = state
   const leaks: LeakEvent[] = []
   const enemies = state.enemies.flatMap((enemy) => {
     const pathProgress =
       enemy.pathProgress + ENEMY_STATS[enemy.kind].speed * delta
     if (pathProgress >= PATH_LENGTH) {
-      const livesLost = ENEMY_STATS[enemy.kind].leakDamage
-      leakedDamage += livesLost
+      // A leak cannot cost more lives than remain, so reports sum to the drop.
+      const livesLost = Math.min(ENEMY_STATS[enemy.kind].leakDamage, lives)
+      lives -= livesLost
       leaks.push({ kind: 'leak', enemyId: enemy.id, livesLost })
       return []
     }
     return [{ ...enemy, pathProgress }]
   })
 
-  const lives = Math.max(0, state.lives - leakedDamage)
   const moved: SimulationState = {
     ...state,
     enemies,

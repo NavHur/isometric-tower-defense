@@ -105,6 +105,22 @@ describe('step events', () => {
     ])
   })
 
+  it('caps reported lives lost at the lives remaining across leaks in one step', () => {
+    const lives = ENEMY_STATS.normal.leakDamage
+    const { state, events } = advanceGame(
+      combat({
+        lives,
+        enemies: [ESCAPING, { ...ESCAPING, id: 'enemy-3' }],
+      }),
+      STEP,
+    )
+    expect(state.lives).toBe(0)
+    expect(events).toStrictEqual([
+      { kind: 'leak', enemyId: 'enemy-2', livesLost: lives },
+      { kind: 'leak', enemyId: 'enemy-3', livesLost: 0 },
+    ])
+  })
+
   it('reports no impact for a projectile whose target leaked this step', () => {
     const { state, events } = advanceGame(
       combat({
