@@ -45,6 +45,8 @@ function pathKind(entry: number | null, exit: number | null) {
  * kind is chosen by how far apart the sides are, so a rotation always fits.
  */
 export function getPathPresentation(sides: RouteSides): PathPresentation {
+  if (sides.entry === sides.exit)
+    throw new Error(`A path cannot enter and exit through ${sides.exit}`)
   const [entry, exit] = [sides.entry, sides.exit].map((side) =>
     side === null ? null : HEX_DIRECTIONS.indexOf(side),
   )
@@ -54,7 +56,9 @@ export function getPathPresentation(sides: RouteSides): PathPresentation {
     rotatedSetMatches(PATH_CONNECTIONS[kind], connections, candidate),
   )
   if (steps === undefined)
-    throw new Error(`No ${kind} rotation joins ${connections.join(' and ')}`)
+    throw new Error(
+      `No ${kind} rotation joins ${sides.entry ?? 'start'} and ${sides.exit ?? 'end'}`,
+    )
   return { kind, rotation: steps * (Math.PI / 3) }
 }
 

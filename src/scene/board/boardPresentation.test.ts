@@ -13,4 +13,9 @@ describe('getPathPresentation', () => {
   ])('presents route sides %o', (sides, kind, rotation) => {
     expect(getPathPresentation(sides)).toStrictEqual({ kind, rotation })
   })
+
+  it('refuses a cell that enters and exits through one side', () =>
+    expect(() => getPathPresentation({ entry: 'east', exit: 'east' })).toThrow(
+      'A path cannot enter and exit through east',
+    ))
 })

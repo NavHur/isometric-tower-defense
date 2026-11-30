@@ -66,6 +66,13 @@ function sideSeparation(cell: HexPosition) {
 }
 
 describe('route', () => {
+  it('runs from the rune gate at (-9, 2) to the castle at (9, -8)', () => {
+    expect(GATE).toStrictEqual({ q: -9, r: 2 })
+    expect(CASTLE).toStrictEqual({ q: 9, r: -8 })
+    expect(routePointAt(1.5)).toStrictEqual({ q: -7.5, r: 2 })
+    expect(routePointAt(999)).toStrictEqual({ q: 9, r: -8 })
+  })
+
   it('runs 26 cells, so the castle sits at path progress 25', () => {
     expect(ROUTE_CELLS).toHaveLength(26)
     expect(ROUTE_LENGTH).toBe(25)

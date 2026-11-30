@@ -27,8 +27,8 @@ const ROUTE_LEGS: readonly RouteLeg[] = [
  * gate cell has no entry and the castle cell has no exit.
  */
 export type RouteSides =
-  | { entry: null; exit: HexDirection }
-  | { entry: HexDirection; exit: HexDirection | null }
+  | { readonly entry: null; readonly exit: HexDirection }
+  | { readonly entry: HexDirection; readonly exit: HexDirection | null }
 
 /** The direction of travel from each cell to the next, one per step. */
 const STEP_DIRECTIONS: readonly HexDirection[] = ROUTE_LEGS.flatMap(
