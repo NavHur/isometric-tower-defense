@@ -62,12 +62,13 @@ jobs:
         id: build
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp build
-      - name: Read Playwright version
+      - name: Read Playwright and runner image versions
         id: playwright_version
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           version=$(node -p "require('@playwright/test/package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:?}-${ImageVersion:?}" >> "$GITHUB_OUTPUT"
       # The tests run headless, which uses Chromium's headless shell, so that is
       # the only browser installed.
       - name: Restore Playwright browser
@@ -76,9 +77,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}-chromium-headless-shell
+          key: playwright-${{ runner.os }}-${{ steps.playwright_version.outputs.image }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}-chromium-headless-shell
       # The runner image already has Chromium's system libraries, so a cache
-      # hit skips `--with-deps` too; ImageOS in the key resets it per image.
+      # hit skips `--with-deps` too; the image in the key resets it per image.
       - name: Install Playwright browser
         if: ${{ !cancelled() && steps.playwright_version.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
         run: vp exec playwright install --with-deps --only-shell chromium
