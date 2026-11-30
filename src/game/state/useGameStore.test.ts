@@ -45,9 +45,11 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().buildMode.selectedBuild).toBeNull()
   })
 
-  it('restarts with an idle build mode, forgetting the hover', () => {
+  it('restarts with an idle build mode, forgetting hover and outcome', () => {
     useGameStore.getState().enterTile({ q: -4, r: 1 })
     useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.getState().activateTile({ q: -4, r: 1 })
+    expect(useGameStore.getState().buildMode.lastOutcome).not.toBeNull()
     useGameStore.getState().restart()
     expect(useGameStore.getState().buildMode).toStrictEqual({
       selectedBuild: null,

@@ -18,7 +18,7 @@ function stopPropagation(event: ThreeEvent<MouseEvent>) {
 }
 
 /** Pointer handlers that hover, and on click build on, one grass hex. */
-function useBuildTargetHandlers(position: HexPosition) {
+function buildTargetHandlers(position: HexPosition) {
   return {
     onClick: (event: ThreeEvent<MouseEvent>) => {
       event.stopPropagation()
@@ -35,7 +35,7 @@ function useBuildTargetHandlers(position: HexPosition) {
 function BuildTarget({ position }: BuildTileProps) {
   const view = useBuildTargetView(position)
   const { onClick, onPointerEnter, onPointerLeave } =
-    useBuildTargetHandlers(position)
+    buildTargetHandlers(position)
 
   return (
     <mesh
