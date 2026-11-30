@@ -1,5 +1,21 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { FIXED_STEP_SECONDS } from '../config/balance'
+import type { ProjectileState, StepEvent } from '../types/towerDefense'
 import { useGameStore } from './useGameStore'
+
+function projectileLandingIn(
+  id: string,
+  travelRemaining: number,
+): ProjectileState {
+  return {
+    id,
+    sourceTowerId: 'tower-1',
+    targetEnemyId: 'enemy-1',
+    damage: 1,
+    travelDuration: 1,
+    travelRemaining,
+  }
+}
 
 describe('useGameStore', () => {
   beforeEach(() => useGameStore.getState().restart())
@@ -57,5 +73,60 @@ describe('useGameStore', () => {
     expect(useGameStore.getState()).toBe(paused)
     paused.togglePause()
     expect(useGameStore.getState().isPaused).toBe(false)
+  })
+
+  it('keeps the events of every fixed step in a frame for subscribers', () => {
+    useGameStore.setState({
+      phase: 'wave-active',
+      enemies: [{ id: 'enemy-1', kind: 'normal', health: 60, pathProgress: 4 }],
+      projectiles: [
+        projectileLandingIn('projectile-1', FIXED_STEP_SECONDS / 2),
+        projectileLandingIn('projectile-2', FIXED_STEP_SECONDS * 1.5),
+      ],
+    })
+    const reported: (readonly StepEvent[])[] = []
+    const unsubscribe = useGameStore.subscribe((state) => {
+      reported.push(state.stepEvents)
+    })
+    // GameLoop runs several fixed steps back to back when a frame runs long.
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    unsubscribe()
+
+    expect(reported).toMatchObject([
+      [{ kind: 'impact', projectileId: 'projectile-1' }],
+      [{ kind: 'impact', projectileId: 'projectile-2' }],
+    ])
+  })
+
+  it('clears stale step events when a later step is ignored', () => {
+    useGameStore.setState({
+      phase: 'wave-active',
+      enemies: [{ id: 'enemy-1', kind: 'normal', health: 60, pathProgress: 4 }],
+      projectiles: [projectileLandingIn('projectile-1', 0)],
+    })
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().stepEvents).not.toHaveLength(0)
+
+    useGameStore.getState().togglePause()
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().stepEvents).toStrictEqual([])
+
+    // Once clear, further paused frames do not notify subscribers.
+    const settled = useGameStore.getState()
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState()).toBe(settled)
+  })
+
+  it('clears the last step events on restart', () => {
+    useGameStore.setState({
+      phase: 'wave-active',
+      enemies: [{ id: 'enemy-1', kind: 'normal', health: 60, pathProgress: 4 }],
+      projectiles: [projectileLandingIn('projectile-1', 0)],
+    })
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().stepEvents).not.toHaveLength(0)
+    useGameStore.getState().restart()
+    expect(useGameStore.getState().stepEvents).toStrictEqual([])
   })
 })
