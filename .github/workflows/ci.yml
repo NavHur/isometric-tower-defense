@@ -37,8 +37,8 @@ jobs:
           node-version: lts
           cache: true
           run-install: true
-      # Every check below runs to the end once dependencies are installed, so
-      # one failure doesn't hide the others. `vp run lint` runs oxlint, which
+      # Every check below still runs after another fails, so one failure
+      # doesn't hide the others; only the browser tests wait on the build. `vp run lint` runs oxlint, which
       # also type-checks through tsgolint (TypeScript 7's own checker), then
       # the whole-tree complexity check.
       - name: Format
@@ -63,22 +63,24 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp build
       - name: Read Playwright version
-        id: playwright
+        id: playwright_version
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(node -p "require('@playwright/test/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       # The tests run headless, which uses Chromium's headless shell, so that is
       # the only browser installed.
       - name: Restore Playwright browser
         id: playwright-cache
-        if: ${{ !cancelled() && steps.playwright.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.playwright_version.outcome == 'success' }}
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+          key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}-chromium-headless-shell
       # The runner image already has Chromium's system libraries, so a cache
-      # hit skips `--with-deps` as well as the download.
+      # hit skips `--with-deps` too; ImageOS in the key resets it per image.
       - name: Install Playwright browser
-        if: ${{ !cancelled() && steps.playwright.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.playwright_version.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
         run: vp exec playwright install --with-deps --only-shell chromium
       # The Playwright web server previews the build through workerd.
       - name: Browser tests
