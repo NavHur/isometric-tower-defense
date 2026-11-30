@@ -1,8 +1,9 @@
 import type { HexPosition } from '../types/towerDefense'
 import {
-  HEX_STEPS,
+  HEX_DIRECTIONS,
   hexDistance,
   hexKey,
+  hexNeighbour,
   hexToWorld,
 } from '../utils/hexCoordinates'
 
@@ -53,11 +54,8 @@ export const DECORATION_CELLS: readonly HexPosition[] = [
 const mapKeys = new Set(MAP_POSITIONS.map((position) => hexKey(position)))
 const waterByKey = new Map<string, HexPosition>()
 for (const position of MAP_POSITIONS) {
-  for (const step of Object.values(HEX_STEPS)) {
-    const neighbor = {
-      q: position.q + step.q,
-      r: position.r + step.r,
-    }
+  for (const direction of HEX_DIRECTIONS) {
+    const neighbor = hexNeighbour(position, direction)
     if (!mapKeys.has(hexKey(neighbor)))
       waterByKey.set(hexKey(neighbor), neighbor)
   }

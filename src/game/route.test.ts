@@ -11,10 +11,10 @@ import {
 } from './route'
 import type { HexPosition } from './types/towerDefense'
 import {
-  HEX_DIRECTIONS,
-  HEX_STEPS,
+  directionSeparation,
   hexDistance,
   hexKey,
+  hexNeighbour,
 } from './utils/hexCoordinates'
 import type { HexDirection } from './utils/hexCoordinates'
 
@@ -30,8 +30,7 @@ const STEPS = ROUTE_CELLS.slice(1).map((to, index) => ({
 
 function neighbour(from: HexPosition, direction: HexDirection | null) {
   if (direction === null) return null
-  const step = HEX_STEPS[direction]
-  return { q: from.q + step.q, r: from.r + step.r }
+  return hexNeighbour(from, direction)
 }
 
 function sidesOf(cell: HexPosition) {
@@ -59,10 +58,7 @@ function sideSeparation(cell: HexPosition) {
   const { entry, exit } = sidesOf(cell)
   if (entry === null || exit === null)
     throw new Error(`Route cell ${hexKey(cell)} is an end`)
-  const apart = Math.abs(
-    HEX_DIRECTIONS.indexOf(entry) - HEX_DIRECTIONS.indexOf(exit),
-  )
-  return Math.min(apart, 6 - apart)
+  return directionSeparation(entry, exit)
 }
 
 describe('route', () => {

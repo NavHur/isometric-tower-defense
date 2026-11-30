@@ -1,5 +1,10 @@
 import type { HexPoint, HexPosition } from './types/towerDefense'
-import { HEX_DIRECTIONS, HEX_STEPS, hexKey } from './utils/hexCoordinates'
+import {
+  HEX_STEPS,
+  hexKey,
+  hexNeighbour,
+  oppositeDirection,
+} from './utils/hexCoordinates'
 import type { HexDirection } from './utils/hexCoordinates'
 
 /** One straight stretch of the route: a direction and how many cells it walks. */
@@ -35,20 +40,11 @@ const STEP_DIRECTIONS: readonly HexDirection[] = ROUTE_LEGS.flatMap(
   ([direction, cells]) => Array.from({ length: cells }, () => direction),
 )
 
-function walk(from: HexPosition, direction: HexDirection): HexPosition {
-  const step = HEX_STEPS[direction]
-  return { q: from.q + step.q, r: from.r + step.r }
-}
-
-function opposite(direction: HexDirection): HexDirection {
-  return HEX_DIRECTIONS[(HEX_DIRECTIONS.indexOf(direction) + 3) % 6]
-}
-
 function walkRoute(): readonly HexPosition[] {
   let cell = ROUTE_START
   const cells = [cell]
   for (const direction of STEP_DIRECTIONS) {
-    cell = walk(cell, direction)
+    cell = hexNeighbour(cell, direction)
     cells.push(cell)
   }
   return cells
@@ -63,7 +59,7 @@ export const ROUTE_LENGTH = STEP_DIRECTIONS.length
 function sidesAt(index: number): RouteSides {
   const exit = STEP_DIRECTIONS.at(index) ?? null
   if (index === 0) return { entry: null, exit: STEP_DIRECTIONS[0] }
-  return { entry: opposite(STEP_DIRECTIONS[index - 1]), exit }
+  return { entry: oppositeDirection(STEP_DIRECTIONS[index - 1]), exit }
 }
 
 const SIDES_BY_KEY = new Map(

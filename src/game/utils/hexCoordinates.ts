@@ -21,6 +21,40 @@ export const HEX_STEPS: Readonly<Record<HexDirection, Readonly<HexPoint>>> = {
   southeast: { q: 0, r: 1 },
 }
 
+/** The cell one step from `position` in `direction`. */
+export function hexNeighbour(
+  position: HexPoint,
+  direction: HexDirection,
+): HexPoint {
+  const step = HEX_STEPS[direction]
+  return { q: position.q + step.q, r: position.r + step.r }
+}
+
+/** `direction` turned counterclockwise by `turns` sixths of a full turn. */
+export function rotateDirection(
+  direction: HexDirection,
+  turns: number,
+): HexDirection {
+  const index = HEX_DIRECTIONS.indexOf(direction) + turns
+  return HEX_DIRECTIONS[((index % 6) + 6) % 6]
+}
+
+/** The direction facing away from `direction`. */
+export function oppositeDirection(direction: HexDirection): HexDirection {
+  return rotateDirection(direction, 3)
+}
+
+/** How many sixths of a turn apart two directions are, from 0 to 3. */
+export function directionSeparation(
+  left: HexDirection,
+  right: HexDirection,
+): number {
+  const apart = Math.abs(
+    HEX_DIRECTIONS.indexOf(left) - HEX_DIRECTIONS.indexOf(right),
+  )
+  return Math.min(apart, 6 - apart)
+}
+
 export function hexToWorld(
   position: HexPoint,
   spacing = 1,
