@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { buildCursor } from '../buildMode/buildMode'
 import { FIXED_STEP_SECONDS } from '../config/balance'
-import { PATH_LENGTH } from '../config/map'
+import { ROUTE_LENGTH } from '../route'
 import { WAVES } from '../config/waves'
 import type { ProjectileState, StepEvent } from '../types/towerDefense'
 import { useGameStore } from './useGameStore'
@@ -88,7 +88,7 @@ describe('useGameStore', () => {
             id: 'enemy-1',
             kind: 'normal' as const,
             health: 60,
-            pathProgress: PATH_LENGTH - 0.01,
+            pathProgress: ROUTE_LENGTH - 0.01,
           },
         ],
       },

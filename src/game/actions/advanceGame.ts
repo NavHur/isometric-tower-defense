@@ -1,6 +1,6 @@
 import { ENEMY_STATS, TOWER_STATS } from '../config/balance'
-import { PATH_LENGTH } from '../config/map'
 import { WAVES } from '../config/waves'
+import { hasReachedCastle, routePointAt } from '../route'
 import { selectTarget } from '../rules/selectTarget'
 import type {
   ImpactEvent,
@@ -13,7 +13,6 @@ import type {
   TowerState,
 } from '../types/towerDefense'
 import { worldDistance } from '../utils/hexCoordinates'
-import { pathProgressToHexPoint } from '../utils/pathProgressToHexPoint'
 
 /** Shared by every step that reports nothing, so the reference stays stable. */
 export const NO_STEP_EVENTS: readonly StepEvent[] = []
@@ -56,7 +55,7 @@ function moveEnemies(
   const enemies = state.enemies.flatMap((enemy) => {
     const pathProgress =
       enemy.pathProgress + ENEMY_STATS[enemy.kind].speed * delta
-    if (pathProgress >= PATH_LENGTH) {
+    if (hasReachedCastle(pathProgress)) {
       // A leak cannot cost more lives than remain, so reports sum to the drop.
       const livesLost = Math.min(ENEMY_STATS[enemy.kind].leakDamage, lives)
       lives -= livesLost
@@ -96,7 +95,7 @@ function landProjectiles(state: SimulationState, delta: number) {
       kind: 'impact',
       projectileId: projectile.id,
       targetEnemyId: target.id,
-      at: pathProgressToHexPoint(target.pathProgress),
+      at: routePointAt(target.pathProgress),
     })
     return []
   })
@@ -153,7 +152,7 @@ function fireTowers(state: SimulationState, delta: number): SimulationState {
       return withCooldownAndTarget(tower, cooldownRemaining, target?.id ?? null)
     }
 
-    const targetPoint = pathProgressToHexPoint(target.pathProgress)
+    const targetPoint = routePointAt(target.pathProgress)
     const distance = worldDistance(targetPoint, tower.position)
     const travelDuration = Math.max(0.05, distance / stats.projectileSpeed)
     projectiles.push({

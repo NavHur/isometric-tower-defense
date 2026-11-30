@@ -1,7 +1,7 @@
 import { TOWER_STATS } from '../config/balance'
+import { routePointAt } from '../route'
 import type { EnemyState, TowerState } from '../types/towerDefense'
 import { worldDistance } from '../utils/hexCoordinates'
-import { pathProgressToHexPoint } from '../utils/pathProgressToHexPoint'
 
 export function selectTarget(
   tower: TowerState,
@@ -10,7 +10,7 @@ export function selectTarget(
   const { range } = TOWER_STATS[tower.kind]
   const candidates = enemies.filter((enemy) => {
     if (enemy.health <= 0) return false
-    const point = pathProgressToHexPoint(enemy.pathProgress)
+    const point = routePointAt(enemy.pathProgress)
     return worldDistance(point, tower.position) <= range
   })
 

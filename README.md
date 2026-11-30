@@ -46,7 +46,8 @@ The lint rules live in `tools/oxlint/config.ts`: every category but restriction 
 ## Project map
 
 - `src/game/config` — axial island, waves, and balance values
-- `src/game/utils` — axial coordinates, route expansion, and interpolation
+- `src/game/route.ts` — the authored route and every route query
+- `src/game/utils` — axial coordinate helpers
 - `src/game/rules` — pure placement and targeting decisions
 - `src/game/actions` — deterministic simulation transitions
 - `src/game/state` — serializable Zustand state and named actions

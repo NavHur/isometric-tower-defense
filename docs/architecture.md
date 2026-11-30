@@ -12,7 +12,7 @@ React owns the HTML interface and React Three Fiber scene graph. Vite+ supplies 
 
 The island is the union of five authored axial-coordinate lobes. Its 149 terrain hexes form a broad asymmetric crescent, while the neighboring water ring is derived automatically from missing axial neighbors. Enemies follow an authored 26-cell S-curve whose direction changes are limited to gentle 60-degree turns.
 
-Enemy position is stored as scalar `pathProgress`; `pathProgressToHexPoint` produces a fractional axial point for range checks and rendering. `hexToWorld` maps pointy axial coordinates to the Kenney tile dimensions only at the rendering boundary. A derived board offset centers the irregular island without putting Three.js vectors into game state.
+`src/game/route.ts` owns the authored legs and answers every route question: the cells and length, whether a path progress has reached the castle, the fractional axial point and heading at a path progress, whether a hex is on the route, and the sides each route cell connects. Enemy position is stored as scalar `pathProgress`, which callers turn into a point for range checks and rendering through that module. `hexToWorld` maps pointy axial coordinates to the Kenney tile dimensions only at the rendering boundary. A derived board offset centers the irregular island without putting Three.js vectors into game state.
 
 ## Rules and rendering boundary
 

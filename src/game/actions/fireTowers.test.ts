@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { TOWER_STATS } from '../config/balance'
+import { routePointAt } from '../route'
 import { createInitialState } from '../state/useGameStore'
 import type { SimulationState, TowerState } from '../types/towerDefense'
-import { pathProgressToHexPoint } from '../utils/pathProgressToHexPoint'
 import { advanceGame } from './advanceGame'
 
 const DELTA = 0.05
 const TOWER: TowerState = {
   id: 'tower-1',
   kind: 'pulseTower',
-  position: pathProgressToHexPoint(4),
+  position: routePointAt(4),
   cooldownRemaining: 0,
   targetEnemyId: null,
 }

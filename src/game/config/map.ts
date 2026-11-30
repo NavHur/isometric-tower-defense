@@ -1,25 +1,11 @@
 import type { HexPosition } from '../types/towerDefense'
-import { expandPath } from '../utils/expandPath'
 import {
   HEX_DIRECTIONS,
   hexDistance,
   hexKey,
+  hexNeighbour,
   hexToWorld,
 } from '../utils/hexCoordinates'
-
-export const PATH_CELLS = expandPath({ q: -9, r: 2 }, [
-  ['east', 3],
-  ['southeast', 3],
-  ['east', 4],
-  ['northeast', 3],
-  ['east', 2],
-  ['northeast', 2],
-  ['northwest', 2],
-  ['northeast', 2],
-  ['northwest', 2],
-  ['northeast', 2],
-])
-export const PATH_LENGTH = PATH_CELLS.length - 1
 
 const ISLAND_LOBES = [
   { center: { q: -5, r: 2 }, radius: 4 },
@@ -69,10 +55,7 @@ const mapKeys = new Set(MAP_POSITIONS.map((position) => hexKey(position)))
 const waterByKey = new Map<string, HexPosition>()
 for (const position of MAP_POSITIONS) {
   for (const direction of HEX_DIRECTIONS) {
-    const neighbor = {
-      q: position.q + direction.q,
-      r: position.r + direction.r,
-    }
+    const neighbor = hexNeighbour(position, direction)
     if (!mapKeys.has(hexKey(neighbor)))
       waterByKey.set(hexKey(neighbor), neighbor)
   }
