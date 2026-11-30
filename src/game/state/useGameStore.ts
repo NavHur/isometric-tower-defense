@@ -4,11 +4,21 @@ import {
   advanceGame,
   startNextWave,
 } from '../actions/advanceGame'
-import { placeTower } from '../actions/placeTower'
+import {
+  IDLE_BUILD_MODE,
+  activateTile,
+  cancelBuild,
+  clearOutcome,
+  enterTile,
+  followPhase,
+  leaveTile,
+  selectBuild,
+} from '../buildMode/buildMode'
+import type { BuildMode } from '../buildMode/buildMode'
 import { STARTING_CURRENCY, STARTING_LIVES } from '../config/balance'
 import type {
   HexPosition,
-  PlacementResult,
+  PlacementAttempt,
   SimulationState,
   StepEvent,
   TowerKind,
@@ -22,9 +32,12 @@ export type GameState = SimulationState & {
    * it from a render selector, which sees only the frame's last batch.
    */
   stepEvents: readonly StepEvent[]
-  selectBuild: (kind: TowerKind | null) => void
-  setHoveredTile: (position: HexPosition | null) => void
-  placeTower: (position: HexPosition) => PlacementResult
+  buildMode: BuildMode
+  selectBuild: (kind: TowerKind) => void
+  cancelBuild: () => void
+  enterTile: (position: HexPosition) => void
+  leaveTile: (position: HexPosition) => void
+  activateTile: (position: HexPosition) => PlacementAttempt
   startWave: () => void
   togglePause: () => void
   advanceGame: (deltaSeconds: number) => void
@@ -38,9 +51,6 @@ export function createInitialState(): SimulationState {
     currency: STARTING_CURRENCY,
     lives: STARTING_LIVES,
     currentWave: 0,
-    selectedBuild: null,
-    hoveredTile: null,
-    placementMessage: null,
     towers: [],
     enemies: [],
     projectiles: [],
@@ -52,38 +62,70 @@ export function createInitialState(): SimulationState {
   }
 }
 
+/**
+ * Advances the run and records the step's events, putting the build tool
+ * away if the run just ended.
+ */
 function advancedState(state: GameState, deltaSeconds: number) {
   const step = advanceGame(state, deltaSeconds)
-  if (step.state !== state) return { ...step.state, stepEvents: step.events }
-  // An ignored step reports nothing; skip the set when nothing is stale.
+  if (step.state === state) return ignoredStepState(state)
+  const next = { ...step.state, stepEvents: step.events }
+  if (next.phase === state.phase) return next
+  return { ...next, buildMode: followPhase(state.buildMode, next.phase) }
+}
+
+/** An ignored step reports nothing; skip the set when nothing is stale. */
+function ignoredStepState(state: GameState) {
   return state.stepEvents === NO_STEP_EVENTS
     ? state
     : { stepEvents: NO_STEP_EVENTS }
+}
+
+/** Starts the next wave, dropping a placement outcome from the last one. */
+function startedState(state: GameState) {
+  const next = startNextWave(state)
+  if (next === state) return state
+  return { ...next, buildMode: clearOutcome(state.buildMode) }
 }
 
 function togglePausedState(state: GameState) {
   return state.phase === 'wave-active' ? { isPaused: !state.isPaused } : state
 }
 
-export const useGameStore = create<GameState>((set, get) => ({
-  ...createInitialState(),
-  stepEvents: NO_STEP_EVENTS,
-  selectBuild: (kind) =>
-    set({
-      selectedBuild: kind,
-      placementMessage: kind ? 'Choose an open grass hex.' : null,
-    }),
-  setHoveredTile: (position) => set({ hoveredTile: position }),
-  placeTower: (position) => {
-    const kind = get().selectedBuild
-    if (!kind) return { ok: false, reason: 'not-buildable' }
-    const outcome = placeTower(get(), kind, position)
-    set(outcome.state)
-    return outcome.result
-  },
-  startWave: () => set((state) => startNextWave(state)),
-  togglePause: () => set(togglePausedState),
-  advanceGame: (deltaSeconds) =>
-    set((state) => advancedState(state, deltaSeconds)),
-  restart: () => set({ ...createInitialState(), stepEvents: NO_STEP_EVENTS }),
-}))
+export const useGameStore = create<GameState>((set, get) => {
+  const updateBuildMode = (transition: (mode: BuildMode) => BuildMode) =>
+    set((state) => {
+      const buildMode = transition(state.buildMode)
+      return buildMode === state.buildMode ? state : { buildMode }
+    })
+
+  return {
+    ...createInitialState(),
+    stepEvents: NO_STEP_EVENTS,
+    buildMode: IDLE_BUILD_MODE,
+    selectBuild: (kind) => updateBuildMode((mode) => selectBuild(mode, kind)),
+    cancelBuild: () => updateBuildMode(cancelBuild),
+    enterTile: (position) =>
+      updateBuildMode((mode) => enterTile(mode, position)),
+    leaveTile: (position) =>
+      updateBuildMode((mode) => leaveTile(mode, position)),
+    activateTile: (position) => {
+      const state = get()
+      const outcome = activateTile(state.buildMode, state, position)
+      if (outcome.mode !== state.buildMode) {
+        set({ ...outcome.simulation, buildMode: outcome.mode })
+      }
+      return outcome.attempt
+    },
+    startWave: () => set(startedState),
+    togglePause: () => set(togglePausedState),
+    advanceGame: (deltaSeconds) =>
+      set((state) => advancedState(state, deltaSeconds)),
+    restart: () =>
+      set({
+        ...createInitialState(),
+        stepEvents: NO_STEP_EVENTS,
+        buildMode: IDLE_BUILD_MODE,
+      }),
+  }
+})

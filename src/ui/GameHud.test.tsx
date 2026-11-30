@@ -23,9 +23,13 @@ describe('GameHud', () => {
       'aria-pressed',
       'true',
     )
+    expect(screen.getByText('Choose an open grass hex.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(
       screen.getByRole('button', { name: 'Build tower' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Select the tower, then choose an open grass hex.'),
     ).toBeInTheDocument()
   })
 

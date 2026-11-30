@@ -189,7 +189,6 @@ function resolveWave(state: SimulationState): SimulationState {
     ...state,
     phase: isFinalWave ? 'victory' : 'intermission',
     isPaused: false,
-    selectedBuild: isFinalWave ? null : state.selectedBuild,
   }
 }
 
@@ -229,6 +228,5 @@ export function startNextWave(state: SimulationState): SimulationState {
     currentWave: state.currentWave + 1,
     pendingSpawns: wave,
     spawnCountdown: wave[0]?.delay ?? 0,
-    placementMessage: null,
   }
 }

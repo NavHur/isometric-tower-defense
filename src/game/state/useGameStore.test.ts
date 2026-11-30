@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { buildCursor } from '../buildMode/buildMode'
 import { FIXED_STEP_SECONDS } from '../config/balance'
+import { PATH_LENGTH } from '../config/map'
+import { WAVES } from '../config/waves'
 import type { ProjectileState, StepEvent } from '../types/towerDefense'
 import { useGameStore } from './useGameStore'
 
@@ -20,16 +23,17 @@ function projectileLandingIn(
 describe('useGameStore', () => {
   beforeEach(() => useGameStore.getState().restart())
 
-  it('selects a build tool and places a tower', () => {
+  it('builds the selected tower on the activated tile', () => {
     useGameStore.getState().selectBuild('pulseTower')
-    const result = useGameStore.getState().placeTower({ q: -4, r: 1 })
+    const result = useGameStore.getState().activateTile({ q: -4, r: 1 })
     expect(result.ok).toBe(true)
     expect(useGameStore.getState().currency).toBe(100)
+    expect(useGameStore.getState().towers).toHaveLength(1)
   })
 
   it('restarts the complete run', () => {
     useGameStore.getState().selectBuild('pulseTower')
-    useGameStore.getState().placeTower({ q: -4, r: 1 })
+    useGameStore.getState().activateTile({ q: -4, r: 1 })
     useGameStore.getState().startWave()
     useGameStore.getState().restart()
     expect(useGameStore.getState()).toMatchObject({
@@ -40,25 +44,79 @@ describe('useGameStore', () => {
       towers: [],
       enemies: [],
     })
+    expect(useGameStore.getState().buildMode.selectedBuild).toBeNull()
+  })
+
+  it('restarts with an idle build mode, forgetting hover and outcome', () => {
+    useGameStore.getState().enterTile({ q: -4, r: 1 })
+    useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.getState().activateTile({ q: -4, r: 1 })
+    expect(useGameStore.getState().buildMode.lastOutcome).not.toBeNull()
+    useGameStore.getState().restart()
+    expect(useGameStore.getState().buildMode).toStrictEqual({
+      selectedBuild: null,
+      hoveredTile: null,
+      lastOutcome: null,
+    })
+    useGameStore.getState().selectBuild('pulseTower')
+    expect(buildCursor(useGameStore.getState().buildMode)).toBe('default')
   })
 
   it('rejects placement without a selected tool and leaves state unchanged', () => {
     const state = useGameStore.getState()
-    expect(state.placeTower({ q: -4, r: 1 })).toStrictEqual({
+    expect(state.activateTile({ q: -4, r: 1 })).toStrictEqual({
       ok: false,
-      reason: 'not-buildable',
+      reason: 'no-build-selected',
     })
     expect(useGameStore.getState()).toBe(state)
   })
 
-  it('clears the placement prompt when cancelling the build tool', () => {
+  it('keeps the build mode untouched by transitions that change nothing', () => {
+    const state = useGameStore.getState()
+    state.cancelBuild()
+    state.leaveTile({ q: -4, r: 1 })
+    expect(useGameStore.getState()).toBe(state)
+  })
+
+  it.each([
+    [
+      'defeat',
+      {
+        lives: 1,
+        enemies: [
+          {
+            id: 'enemy-1',
+            kind: 'normal' as const,
+            health: 60,
+            pathProgress: PATH_LENGTH - 0.01,
+          },
+        ],
+      },
+    ],
+    ['victory', { currentWave: WAVES.length }],
+  ])('puts the build tool away when the run ends in %s', (phase, setup) => {
     useGameStore.getState().selectBuild('pulseTower')
-    expect(useGameStore.getState().placementMessage).toBe(
-      'Choose an open grass hex.',
-    )
-    useGameStore.getState().selectBuild(null)
-    expect(useGameStore.getState().placementMessage).toBeNull()
-    expect(useGameStore.getState().selectedBuild).toBeNull()
+    useGameStore.setState({ phase: 'wave-active', ...setup })
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().phase).toBe(phase)
+    expect(useGameStore.getState().buildMode.selectedBuild).toBeNull()
+  })
+
+  it('keeps the build tool through a step that does not end the run', () => {
+    useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.getState().startWave()
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().phase).toBe('wave-active')
+    expect(useGameStore.getState().buildMode.selectedBuild).toBe('pulseTower')
+  })
+
+  it('drops the last placement outcome when a wave starts', () => {
+    useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.getState().activateTile({ q: -4, r: 1 })
+    expect(useGameStore.getState().buildMode.lastOutcome).not.toBeNull()
+    useGameStore.getState().startWave()
+    expect(useGameStore.getState().buildMode.lastOutcome).toBeNull()
+    expect(useGameStore.getState().buildMode.selectedBuild).toBe('pulseTower')
   })
 
   it('only toggles pause during an active wave', () => {

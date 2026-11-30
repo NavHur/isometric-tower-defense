@@ -57,15 +57,17 @@ export type PlacementResult =
   | { ok: true; towerId: string }
   | { ok: false; reason: PlacementFailure }
 
+/** A placement request from the build tool, which may have nothing selected. */
+export type PlacementAttempt =
+  | PlacementResult
+  | { ok: false; reason: 'no-build-selected' }
+
 export interface SimulationState {
   phase: GamePhase
   isPaused: boolean
   currency: number
   lives: number
   currentWave: number
-  selectedBuild: TowerKind | null
-  hoveredTile: HexPosition | null
-  placementMessage: string | null
   towers: readonly TowerState[]
   enemies: readonly EnemyState[]
   projectiles: readonly ProjectileState[]

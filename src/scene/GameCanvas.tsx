@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
 import { GameScene } from './GameScene'
 import { useGameStore } from '../game/state/useGameStore'
+import { BuildCursorAdapter } from './useBuildCursorAdapter'
 
 export function GameCanvas() {
   return (
@@ -10,7 +11,7 @@ export function GameCanvas() {
       data-testid="game-container"
       onContextMenu={(event) => {
         event.preventDefault()
-        useGameStore.getState().selectBuild(null)
+        useGameStore.getState().cancelBuild()
       }}
     >
       <Canvas
@@ -27,6 +28,7 @@ export function GameCanvas() {
           <GameScene />
         </Suspense>
       </Canvas>
+      <BuildCursorAdapter />
     </div>
   )
 }
