@@ -16,11 +16,10 @@ import type {
 
 export type GameState = SimulationState & {
   /**
-   * What the most recent fixed step reported. Each step replaces it, and a
-   * step that is ignored (paused, ended, or zero delta) clears it. A frame
-   * may run several steps, so read it with `useGameStore.subscribe`, which
-   * sees every step, rather than a render selector, which sees only the
-   * frame's last one.
+   * What the most recent fixed step reported; an ignored step (paused,
+   * ended, or zero delta) leaves it empty. A frame may run several steps, so
+   * subscribe and act when the array reference changes, rather than reading
+   * it from a render selector, which sees only the frame's last batch.
    */
   stepEvents: readonly StepEvent[]
   selectBuild: (kind: TowerKind | null) => void
