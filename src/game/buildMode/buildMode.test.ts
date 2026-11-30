@@ -137,6 +137,27 @@ describe('placement', () => {
     expect(buildTargetView(staleLeave, built.simulation, GRASS)).toBe('hidden')
   })
 
+  it('keeps the built tile hidden when it is clicked again unmoved', () => {
+    const built = place(enterTile(selecting, GRASS), GRASS)
+    const again = activateTile(built.mode, built.simulation, GRASS)
+    expect(again.attempt).toStrictEqual({ ok: false, reason: 'occupied' })
+    expect(again.simulation).toBe(built.simulation)
+    expect(buildTargetView(again.mode, again.simulation, GRASS)).toBe('hidden')
+    expect(placementPreview(again.mode, again.simulation)).toBeNull()
+    expect(placementMessage(again.mode)).toBe(
+      'Rune tower placed. Choose another hex or cancel.',
+    )
+  })
+
+  it('reports occupied when the built tile is clicked after the pointer revisits it', () => {
+    const built = place(enterTile(selecting, GRASS), GRASS)
+    const revisited = enterTile(leaveTile(built.mode, GRASS), GRASS)
+    const again = activateTile(revisited, built.simulation, GRASS)
+    expect(placementMessage(again.mode)).toBe(
+      'A tower already occupies that hex.',
+    )
+  })
+
   it('puts the build tool away when the run ends', () => {
     expect(followPhase(selecting, 'intermission')).toBe(selecting)
     expect(followPhase(selecting, 'victory').selectedBuild).toBeNull()

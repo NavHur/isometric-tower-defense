@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { buildCursor } from '../buildMode/buildMode'
 import { FIXED_STEP_SECONDS } from '../config/balance'
+import { PATH_LENGTH } from '../config/map'
+import { WAVES } from '../config/waves'
 import type { ProjectileState, StepEvent } from '../types/towerDefense'
 import { useGameStore } from './useGameStore'
 
@@ -74,6 +76,47 @@ describe('useGameStore', () => {
     state.cancelBuild()
     state.leaveTile({ q: -4, r: 1 })
     expect(useGameStore.getState()).toBe(state)
+  })
+
+  it.each([
+    [
+      'defeat',
+      {
+        lives: 1,
+        enemies: [
+          {
+            id: 'enemy-1',
+            kind: 'normal' as const,
+            health: 60,
+            pathProgress: PATH_LENGTH - 0.01,
+          },
+        ],
+      },
+    ],
+    ['victory', { currentWave: WAVES.length }],
+  ])('puts the build tool away when the run ends in %s', (phase, setup) => {
+    useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.setState({ phase: 'wave-active', ...setup })
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().phase).toBe(phase)
+    expect(useGameStore.getState().buildMode.selectedBuild).toBeNull()
+  })
+
+  it('keeps the build tool through a step that does not end the run', () => {
+    useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.getState().startWave()
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().phase).toBe('wave-active')
+    expect(useGameStore.getState().buildMode.selectedBuild).toBe('pulseTower')
+  })
+
+  it('drops the last placement outcome when a wave starts', () => {
+    useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.getState().activateTile({ q: -4, r: 1 })
+    expect(useGameStore.getState().buildMode.lastOutcome).not.toBeNull()
+    useGameStore.getState().startWave()
+    expect(useGameStore.getState().buildMode.lastOutcome).toBeNull()
+    expect(useGameStore.getState().buildMode.selectedBuild).toBe('pulseTower')
   })
 
   it('only toggles pause during an active wave', () => {

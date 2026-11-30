@@ -35,7 +35,7 @@ export type BuildCursor = 'crosshair' | 'default'
 /** How one build target looks: hidden unless it is the previewed tile. */
 export type BuildTargetView = 'hidden' | 'legal' | 'blocked'
 
-export interface PlacementPreview {
+export interface BuildPreview {
   readonly kind: TowerKind
   readonly tile: HexPosition
   readonly legal: boolean
@@ -78,12 +78,14 @@ export function enterTile(mode: BuildMode, position: HexPosition): BuildMode {
   return { ...showBuiltPreview(mode), hoveredTile: position }
 }
 
+function isHovering(mode: BuildMode, position: HexPosition) {
+  const { hoveredTile } = mode
+  return hoveredTile !== null && positionsMatch(hoveredTile, position)
+}
+
 /** Clears the hover only if it is still on `position`: a late leave is stale. */
 export function leaveTile(mode: BuildMode, position: HexPosition): BuildMode {
-  const { hoveredTile } = mode
-  if (hoveredTile === null || !positionsMatch(hoveredTile, position)) {
-    return mode
-  }
+  if (!isHovering(mode, position)) return mode
   return { ...showBuiltPreview(mode), hoveredTile: null }
 }
 
@@ -113,6 +115,10 @@ export function activateTile(
     }
   }
   const { state, result } = placeTower(simulation, kind, position)
+  // A repeat click on the just-built tile must not bring its preview back.
+  if (!result.ok && justBuiltOn(mode, position)) {
+    return { mode, simulation: state, attempt: result }
+  }
   const lastOutcome: PlacementOutcome = result.ok
     ? { kind: 'placed', position, previewHidden: true }
     : { kind: 'rejected', reason: result.reason }
@@ -151,7 +157,7 @@ function justBuiltOn(mode: BuildMode, tile: HexPosition) {
 export function placementPreview(
   mode: BuildMode,
   simulation: SimulationState,
-): PlacementPreview | null {
+): BuildPreview | null {
   const { selectedBuild: kind, hoveredTile: tile } = mode
   if (kind === null || tile === null || justBuiltOn(mode, tile)) return null
   const legal = getPlacementFailure(simulation, kind, tile) === null
@@ -163,10 +169,7 @@ export function buildTargetView(
   simulation: SimulationState,
   position: HexPosition,
 ): BuildTargetView {
-  const { hoveredTile } = mode
-  if (hoveredTile === null || !positionsMatch(hoveredTile, position)) {
-    return 'hidden'
-  }
+  if (!isHovering(mode, position)) return 'hidden'
   const preview = placementPreview(mode, simulation)
   if (preview === null) return 'hidden'
   return preview.legal ? 'legal' : 'blocked'
