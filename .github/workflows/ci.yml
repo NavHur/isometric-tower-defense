@@ -8,54 +8,84 @@ permissions:
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# One job: each job bills at least a whole minute and repeats checkout and
+# Vite+ setup (about 12 s), so every check shares one runner and one build.
+# The repo is public, so GitHub's standard runners cost nothing here.
 jobs:
-  check:
-    name: Check, test, build
+  verify:
+    name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      # file-size and complexity compare against the base commit, so they need
+      # full history.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: File size
+        uses: NavHur/actions/file-size@main
+      - name: Complexity
+        if: ${{ !cancelled() }}
+        uses: NavHur/actions/complexity@main
       # Reads the vite-plus version from package.json; vp installs the bun
       # version pinned in packageManager.
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - name: Set up Vite+
+        id: setup
+        if: ${{ !cancelled() }}
+        uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: lts
           cache: true
           run-install: true
-      # Separate steps so each tool's time shows in the job summary. `vp run
-      # lint` runs oxlint, which also type-checks through tsgolint (TypeScript
-      # 7's own checker), then the whole-tree complexity check.
+      # Every check below runs to the end once dependencies are installed, so
+      # one failure doesn't hide the others. `vp run lint` runs oxlint, which
+      # also type-checks through tsgolint (TypeScript 7's own checker), then
+      # the whole-tree complexity check.
       - name: Format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp fmt --check
       - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp run lint
       - name: Typecheck (tsrs)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp run typecheck
       # Full react-doctor scan, local only (see doctor.config.ts); a new error
       # outside tests and stories fails the job.
       - name: React Doctor
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp run doctor
       - name: Unit tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp test run
       - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp build
-
-  e2e:
-    name: Playwright
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - name: Read Playwright version
+        id: playwright
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      # The tests run headless, which uses Chromium's headless shell, so that is
+      # the only browser installed.
+      - name: Restore Playwright browser
+        id: playwright-cache
+        if: ${{ !cancelled() && steps.playwright.outcome == 'success' }}
+        uses: actions/cache@v4
         with:
-          node-version: lts
-          cache: true
-          run-install: true
-      - run: vp exec playwright install --with-deps chromium
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+      # The runner image already has Chromium's system libraries, so a cache
+      # hit skips `--with-deps` as well as the download.
+      - name: Install Playwright browser
+        if: ${{ !cancelled() && steps.playwright.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
+        run: vp exec playwright install --with-deps --only-shell chromium
       # The Playwright web server previews the build through workerd.
-      - run: vp run build
-      - run: vp run test:e2e
-      - if: failure()
+      - name: Browser tests
+        id: e2e
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: vp run test:e2e
+      - if: ${{ failure() && steps.e2e.outcome == 'failure' }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
