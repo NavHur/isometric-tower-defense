@@ -6,7 +6,7 @@ import { useBuildCursorAdapter } from './useBuildCursorAdapter'
 describe('useBuildCursorAdapter', () => {
   beforeEach(() => {
     useGameStore.getState().restart()
-    useGameStore.getState().leaveTile({ q: -4, r: 1 })
+    document.body.style.cursor = ''
   })
 
   it("mirrors the build tool's cursor onto the page body", () => {
@@ -19,5 +19,17 @@ describe('useBuildCursorAdapter', () => {
     expect(document.body.style.cursor).toBe('crosshair')
     act(() => useGameStore.getState().cancelBuild())
     expect(document.body.style.cursor).toBe('default')
+  })
+
+  it('restores the previous body cursor on unmount', () => {
+    document.body.style.cursor = 'wait'
+    const { unmount } = renderHook(useBuildCursorAdapter)
+    act(() => {
+      useGameStore.getState().enterTile({ q: -4, r: 1 })
+      useGameStore.getState().selectBuild('pulseTower')
+    })
+    expect(document.body.style.cursor).toBe('crosshair')
+    unmount()
+    expect(document.body.style.cursor).toBe('wait')
   })
 })

@@ -19,20 +19,16 @@ function stopPropagation(event: ThreeEvent<MouseEvent>) {
 
 /** Pointer handlers that hover, and on click build on, one grass hex. */
 function useBuildTargetHandlers(position: HexPosition) {
-  const enterTile = useGameStore((state) => state.enterTile)
-  const leaveTile = useGameStore((state) => state.leaveTile)
-  const activateTile = useGameStore((state) => state.activateTile)
-
   return {
     onClick: (event: ThreeEvent<MouseEvent>) => {
       event.stopPropagation()
-      activateTile(position)
+      useGameStore.getState().activateTile(position)
     },
     onPointerEnter: (event: ThreeEvent<PointerEvent>) => {
       event.stopPropagation()
-      enterTile(position)
+      useGameStore.getState().enterTile(position)
     },
-    onPointerLeave: () => leaveTile(position),
+    onPointerLeave: () => useGameStore.getState().leaveTile(position),
   }
 }
 

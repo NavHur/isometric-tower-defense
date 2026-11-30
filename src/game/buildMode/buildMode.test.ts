@@ -108,6 +108,35 @@ describe('placement', () => {
     expect(buildTargetView(next, outcome.simulation, OTHER_GRASS)).toBe('legal')
   })
 
+  it('previews the built tile as blocked again on re-entering it', () => {
+    const built = place(enterTile(selecting, GRASS), GRASS)
+    const { simulation } = built
+    const left = leaveTile(built.mode, GRASS)
+    expect(placementMessage(left)).toBe(
+      'Rune tower placed. Choose another hex or cancel.',
+    )
+    const reentered = enterTile(left, GRASS)
+    expect(buildTargetView(reentered, simulation, GRASS)).toBe('blocked')
+    expect(placementPreview(reentered, simulation)).toStrictEqual({
+      kind: 'pulseTower',
+      tile: GRASS,
+      legal: false,
+    })
+  })
+
+  it('ends the built tile suppression when another tile is entered', () => {
+    const built = place(enterTile(selecting, GRASS), GRASS)
+    const elsewhere = enterTile(built.mode, OTHER_GRASS)
+    const back = enterTile(elsewhere, GRASS)
+    expect(buildTargetView(back, built.simulation, GRASS)).toBe('blocked')
+  })
+
+  it('keeps the built tile hidden through a stale leave from another tile', () => {
+    const built = place(enterTile(selecting, GRASS), GRASS)
+    const staleLeave = leaveTile(built.mode, OTHER_GRASS)
+    expect(buildTargetView(staleLeave, built.simulation, GRASS)).toBe('hidden')
+  })
+
   it('puts the build tool away when the run ends', () => {
     expect(followPhase(selecting, 'intermission')).toBe(selecting)
     expect(followPhase(selecting, 'victory').selectedBuild).toBeNull()

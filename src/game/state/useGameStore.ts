@@ -122,10 +122,10 @@ export const useGameStore = create<GameState>((set, get) => {
     advanceGame: (deltaSeconds) =>
       set((state) => advancedState(state, deltaSeconds)),
     restart: () =>
-      set((state) => ({
+      set({
         ...createInitialState(),
         stepEvents: NO_STEP_EVENTS,
-        buildMode: cancelBuild(state.buildMode),
-      })),
+        buildMode: IDLE_BUILD_MODE,
+      }),
   }
 })

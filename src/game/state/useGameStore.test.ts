@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { buildCursor } from '../buildMode/buildMode'
 import { FIXED_STEP_SECONDS } from '../config/balance'
 import type { ProjectileState, StepEvent } from '../types/towerDefense'
 import { useGameStore } from './useGameStore'
@@ -42,6 +43,19 @@ describe('useGameStore', () => {
       enemies: [],
     })
     expect(useGameStore.getState().buildMode.selectedBuild).toBeNull()
+  })
+
+  it('restarts with an idle build mode, forgetting the hover', () => {
+    useGameStore.getState().enterTile({ q: -4, r: 1 })
+    useGameStore.getState().selectBuild('pulseTower')
+    useGameStore.getState().restart()
+    expect(useGameStore.getState().buildMode).toStrictEqual({
+      selectedBuild: null,
+      hoveredTile: null,
+      lastOutcome: null,
+    })
+    useGameStore.getState().selectBuild('pulseTower')
+    expect(buildCursor(useGameStore.getState().buildMode)).toBe('default')
   })
 
   it('rejects placement without a selected tool and leaves state unchanged', () => {

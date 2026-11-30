@@ -11,7 +11,12 @@ import type {
 
 /** What happened the last time the player tried to build with this tool. */
 type PlacementOutcome =
-  | { readonly kind: 'placed'; readonly position: HexPosition }
+  | {
+      readonly kind: 'placed'
+      readonly position: HexPosition
+      /** Holds until the pointer next enters or leaves a tile. */
+      readonly previewHidden: boolean
+    }
   | { readonly kind: 'rejected'; readonly reason: PlacementFailure }
 
 /**
@@ -62,8 +67,15 @@ export function cancelBuild(mode: BuildMode): BuildMode {
   return { ...mode, selectedBuild: null, lastOutcome: null }
 }
 
+/** Ends the hover visit that hid the just-built tile's preview. */
+function showBuiltPreview(mode: BuildMode): BuildMode {
+  const { lastOutcome } = mode
+  if (lastOutcome?.kind !== 'placed' || !lastOutcome.previewHidden) return mode
+  return { ...mode, lastOutcome: { ...lastOutcome, previewHidden: false } }
+}
+
 export function enterTile(mode: BuildMode, position: HexPosition): BuildMode {
-  return { ...mode, hoveredTile: position }
+  return { ...showBuiltPreview(mode), hoveredTile: position }
 }
 
 /** Clears the hover only if it is still on `position`: a late leave is stale. */
@@ -72,7 +84,7 @@ export function leaveTile(mode: BuildMode, position: HexPosition): BuildMode {
   if (hoveredTile === null || !positionsMatch(hoveredTile, position)) {
     return mode
   }
-  return { ...mode, hoveredTile: null }
+  return { ...showBuiltPreview(mode), hoveredTile: null }
 }
 
 /** Forgets the last placement outcome, so the prompt no longer reports it. */
@@ -102,7 +114,7 @@ export function activateTile(
   }
   const { state, result } = placeTower(simulation, kind, position)
   const lastOutcome: PlacementOutcome = result.ok
-    ? { kind: 'placed', position }
+    ? { kind: 'placed', position, previewHidden: true }
     : { kind: 'rejected', reason: result.reason }
   return { mode: { ...mode, lastOutcome }, simulation: state, attempt: result }
 }
@@ -125,13 +137,16 @@ export function buildCursor(mode: BuildMode): BuildCursor {
 function justBuiltOn(mode: BuildMode, tile: HexPosition) {
   const { lastOutcome } = mode
   return (
-    lastOutcome?.kind === 'placed' && positionsMatch(lastOutcome.position, tile)
+    lastOutcome?.kind === 'placed' &&
+    lastOutcome.previewHidden &&
+    positionsMatch(lastOutcome.position, tile)
   )
 }
 
 /**
  * The hovered tile and selected tower, while a build is selected. The tile a
- * tower was just placed on is not previewed: it would only show as blocked.
+ * tower was just placed on is not previewed until the pointer next leaves or
+ * enters a tile: it would only show as blocked.
  */
 export function placementPreview(
   mode: BuildMode,
