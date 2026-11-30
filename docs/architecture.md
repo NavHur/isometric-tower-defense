@@ -20,7 +20,7 @@ Enemy position is stored as scalar `pathProgress`; `pathProgressToHexPoint` prod
 
 ## State ownership
 
-Zustand owns logical towers, enemies, projectiles, resources, phase, wave queue, hover, and build selection. Components use narrow selectors. Static model paths, map layout, and balance values remain module constants rather than duplicated state.
+Zustand owns logical towers, enemies, projectiles, resources, phase, wave queue, hover, and build selection. It also holds `stepEvents`, the impact, kill, and leak events of the last fixed step; consumers read it with `useGameStore.subscribe` rather than a render selector, because several steps can run per frame and a selector sees only the last. Components use narrow selectors. Static model paths, map layout, and balance values remain module constants rather than duplicated state.
 
 ## Adding content
 

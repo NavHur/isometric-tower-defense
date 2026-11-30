@@ -99,6 +99,25 @@ describe('useGameStore', () => {
     ])
   })
 
+  it('clears stale step events when a later step is ignored', () => {
+    useGameStore.setState({
+      phase: 'wave-active',
+      enemies: [{ id: 'enemy-1', kind: 'normal', health: 60, pathProgress: 4 }],
+      projectiles: [projectileLandingIn('projectile-1', 0)],
+    })
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().stepEvents).not.toHaveLength(0)
+
+    useGameStore.getState().togglePause()
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState().stepEvents).toStrictEqual([])
+
+    // Once clear, further paused frames do not notify subscribers.
+    const settled = useGameStore.getState()
+    useGameStore.getState().advanceGame(FIXED_STEP_SECONDS)
+    expect(useGameStore.getState()).toBe(settled)
+  })
+
   it('clears the last step events on restart', () => {
     useGameStore.setState({
       phase: 'wave-active',
