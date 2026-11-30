@@ -38,12 +38,12 @@ jobs:
           cache: true
           run-install: true
       # Every check below still runs after another fails, so one failure
-      # doesn't hide the others; only the browser tests wait on the build. `vp run lint` runs oxlint, which
-      # also type-checks through tsgolint (TypeScript 7's own checker), then
-      # the whole-tree complexity check.
+      # doesn't hide the others; only the browser tests wait on the build.
       - name: Format
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp fmt --check
+      # `vp run lint` runs oxlint, which also type-checks through tsgolint
+      # (TypeScript 7's own checker), then the whole-tree complexity check.
       - name: Lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp run lint
@@ -63,7 +63,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp build
       - name: Read Playwright and runner image versions
-        id: playwright_version
+        id: versions
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           version=$(node -p "require('@playwright/test/package.json').version")
@@ -73,20 +73,30 @@ jobs:
       # the only browser installed.
       - name: Restore Playwright browser
         id: playwright-cache
-        if: ${{ !cancelled() && steps.playwright_version.outcome == 'success' }}
-        uses: actions/cache@v4
+        if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
+        uses: actions/cache/restore@v5
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright_version.outputs.image }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}-chromium-headless-shell
-      # The runner image already has Chromium's system libraries, so a cache
-      # hit skips `--with-deps` too; the image in the key resets it per image.
+          key: playwright-${{ runner.os }}-${{ steps.versions.outputs.image }}-${{ runner.arch }}-${{ steps.versions.outputs.version }}-chromium-headless-shell
+      # A cache hit skips `--with-deps` too: apt packages don't carry over
+      # between runners, so this relies on the runner image already shipping
+      # Chromium's system libraries. The image in the key re-tests that per image.
       - name: Install Playwright browser
-        if: ${{ !cancelled() && steps.playwright_version.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
+        id: playwright-install
+        if: ${{ !cancelled() && steps.versions.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
         run: vp exec playwright install --with-deps --only-shell chromium
+      # Saved right after the install, so a later failing check in this job
+      # doesn't throw the download away.
+      - name: Save Playwright browser
+        if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
       # The Playwright web server previews the build through workerd.
       - name: Browser tests
         id: e2e
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.playwright-cache.outcome == 'success' && steps.playwright-install.outcome != 'failure' }}
         run: vp run test:e2e
       - if: ${{ failure() && steps.e2e.outcome == 'failure' }}
         uses: actions/upload-artifact@v4
