@@ -12,6 +12,18 @@ function buildButtonLabel({ isSelected, canAfford }: BuildButtonState) {
   return canAfford ? 'Build tower' : 'Need gold'
 }
 
+function BuildHeading() {
+  return (
+    <div className="build-heading">
+      <div>
+        <p className="utility-label">Build</p>
+        <h2>Rune tower</h2>
+      </div>
+      <span className="tower-cost">{TOWER_STATS.pulseTower.cost} gold</span>
+    </div>
+  )
+}
+
 export function BuildTray() {
   const selectedBuild = useGameStore((state) => state.buildMode.selectedBuild)
   const placementMessage = usePlacementMessage()
@@ -23,13 +35,7 @@ export function BuildTray() {
 
   return (
     <section className="build-tray" aria-label="Build towers">
-      <div className="build-heading">
-        <div>
-          <p className="utility-label">Build</p>
-          <h2>Rune tower</h2>
-        </div>
-        <span className="tower-cost">{TOWER_STATS.pulseTower.cost} gold</span>
-      </div>
+      <BuildHeading />
       <p className="tower-summary">
         A focused crystal spire that strikes the lead creature.
       </p>

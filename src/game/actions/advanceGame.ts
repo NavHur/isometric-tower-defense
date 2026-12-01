@@ -3,6 +3,7 @@ import { WAVES } from '../config/waves'
 import { hasReachedCastle, routePointAt } from '../route'
 import { selectTarget } from '../rules/selectTarget'
 import type {
+  EnemyState,
   ImpactEvent,
   KillEvent,
   LeakEvent,
@@ -24,15 +25,13 @@ function spawnEnemies(state: SimulationState, delta: number): SimulationState {
   let { nextEnemyId } = state
 
   while (pending.length > 0 && countdown <= 0) {
-    const spawn = pending.shift()
-    if (!spawn) break
-    const id = `enemy-${nextEnemyId}`
     enemies.push({
-      id,
-      kind: spawn.kind,
-      health: ENEMY_STATS[spawn.kind].health,
+      id: `enemy-${nextEnemyId}`,
+      kind: pending[0].kind,
+      health: ENEMY_STATS[pending[0].kind].health,
       pathProgress: 0,
     })
+    pending.shift()
     nextEnemyId += 1
     countdown += pending[0]?.delay ?? 0
   }
@@ -141,6 +140,25 @@ function withCooldownAndTarget(
   return { ...tower, cooldownRemaining, targetEnemyId }
 }
 
+function createProjectile(
+  tower: TowerState,
+  target: EnemyState,
+  nextProjectileId: number,
+): ProjectileState {
+  const stats = TOWER_STATS[tower.kind]
+  const targetPoint = routePointAt(target.pathProgress)
+  const distance = worldDistance(targetPoint, tower.position)
+  const travelDuration = Math.max(0.05, distance / stats.projectileSpeed)
+  return {
+    id: `projectile-${nextProjectileId}`,
+    sourceTowerId: tower.id,
+    targetEnemyId: target.id,
+    damage: stats.damage,
+    travelDuration,
+    travelRemaining: travelDuration,
+  }
+}
+
 function fireTowers(state: SimulationState, delta: number): SimulationState {
   let { nextProjectileId } = state
   const projectiles: ProjectileState[] = [...state.projectiles]
@@ -152,17 +170,7 @@ function fireTowers(state: SimulationState, delta: number): SimulationState {
       return withCooldownAndTarget(tower, cooldownRemaining, target?.id ?? null)
     }
 
-    const targetPoint = routePointAt(target.pathProgress)
-    const distance = worldDistance(targetPoint, tower.position)
-    const travelDuration = Math.max(0.05, distance / stats.projectileSpeed)
-    projectiles.push({
-      id: `projectile-${nextProjectileId}`,
-      sourceTowerId: tower.id,
-      targetEnemyId: target.id,
-      damage: stats.damage,
-      travelDuration,
-      travelRemaining: travelDuration,
-    })
+    projectiles.push(createProjectile(tower, target, nextProjectileId))
     nextProjectileId += 1
     return {
       ...tower,

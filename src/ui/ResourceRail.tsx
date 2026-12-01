@@ -1,6 +1,32 @@
 import { WAVES } from '../game/config/waves'
 import { useGameStore } from '../game/state/useGameStore'
 
+function GameIdentity() {
+  return (
+    <div className="game-identity">
+      <span className="signal-dot" aria-hidden="true" />
+      <div>
+        <p>Enchanted pass</p>
+        <h1>Hold the Line</h1>
+      </div>
+    </div>
+  )
+}
+
+interface ResourceProps {
+  label: string
+  value: number | string
+}
+
+function Resource({ label, value }: ResourceProps) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  )
+}
+
 export function ResourceRail() {
   const currency = useGameStore((state) => state.currency)
   const lives = useGameStore((state) => state.lives)
@@ -9,32 +35,12 @@ export function ResourceRail() {
 
   return (
     <header className="resource-rail">
-      <div className="game-identity">
-        <span className="signal-dot" aria-hidden="true" />
-        <div>
-          <p>Enchanted pass</p>
-          <h1>Hold the Line</h1>
-        </div>
-      </div>
+      <GameIdentity />
       <dl className="resources" aria-label="Run resources">
-        <div>
-          <dt>Gold</dt>
-          <dd>{currency}</dd>
-        </div>
-        <div>
-          <dt>Lives</dt>
-          <dd>{lives}</dd>
-        </div>
-        <div>
-          <dt>Wave</dt>
-          <dd>
-            {currentWave}/{WAVES.length}
-          </dd>
-        </div>
-        <div>
-          <dt>Threats</dt>
-          <dd>{enemies}</dd>
-        </div>
+        <Resource label="Gold" value={currency} />
+        <Resource label="Lives" value={lives} />
+        <Resource label="Wave" value={`${currentWave}/${WAVES.length}`} />
+        <Resource label="Threats" value={enemies} />
       </dl>
     </header>
   )

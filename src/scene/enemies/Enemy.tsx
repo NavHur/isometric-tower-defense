@@ -50,6 +50,21 @@ function Goblin() {
   )
 }
 
+function SlimeEye({ side }: { side: number }) {
+  return (
+    <group position={[side * 0.08, 0.3, 0.235]}>
+      <mesh>
+        <sphereGeometry args={[0.045, 8, 6]} />
+        <meshBasicMaterial color="#f9fcfb" />
+      </mesh>
+      <mesh position={[0, 0, 0.038]}>
+        <sphereGeometry args={[0.02, 6, 4]} />
+        <meshBasicMaterial color="#243247" />
+      </mesh>
+    </group>
+  )
+}
+
 function Slime() {
   return (
     <group>
@@ -58,16 +73,7 @@ function Slime() {
         <meshStandardMaterial color="#55b9df" roughness={0.55} />
       </mesh>
       {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.08, 0.3, 0.235]}>
-          <mesh>
-            <sphereGeometry args={[0.045, 8, 6]} />
-            <meshBasicMaterial color="#f9fcfb" />
-          </mesh>
-          <mesh position={[0, 0, 0.038]}>
-            <sphereGeometry args={[0.02, 6, 4]} />
-            <meshBasicMaterial color="#243247" />
-          </mesh>
-        </group>
+        <SlimeEye key={side} side={side} />
       ))}
     </group>
   )

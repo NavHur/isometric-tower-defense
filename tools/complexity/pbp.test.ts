@@ -1,42 +1,86 @@
 // @vitest-environment node
-import { Effect, FileSystem, Path, Stream } from 'effect'
+import { Effect, FileSystem, Path, Schema, Stream } from 'effect'
 import { ChildProcess } from 'effect/process'
 import { ChildProcessSpawner } from 'effect/process/ChildProcessSpawner'
 import { describe, expect, it } from 'vite-plus/test'
 import { nodePlatform } from './nodePlatform.ts'
 
-function diagnostics(source: string, max: number) {
-  const run = Effect.gen(function* lintFixture() {
+function configForFixture(plugin: string, max: number) {
+  return JSON.stringify({
+    categories: { correctness: 'off' },
+    jsPlugins: [{ name: 'pbp', specifier: plugin }],
+    rules: { 'pbp/cognitive-complexity': ['error', { max }] },
+  })
+}
+
+function fixtureCommand(oxlint: string, config: string, input: string) {
+  return ChildProcess.make(process.execPath, [
+    oxlint,
+    '--config',
+    config,
+    '--format',
+    'json',
+    input,
+  ])
+}
+
+const diagnosticSchema = Schema.Struct({
+  code: Schema.optionalKey(Schema.String),
+  message: Schema.String,
+  severity: Schema.String,
+})
+
+const fixtureOutput = Schema.Struct({
+  diagnostics: Schema.Array(diagnosticSchema),
+  number_of_files: Schema.Literal(1),
+  number_of_rules: Schema.Literal(1),
+})
+const decodeOutput = Schema.decodeUnknownSync(
+  Schema.fromJsonString(fixtureOutput),
+)
+
+function parseScore({ code, message, severity }: typeof diagnosticSchema.Type) {
+  if (code !== 'pbp(cognitive-complexity)' || severity !== 'error')
+    throw new Error(`Unexpected lint diagnostic: ${message}`)
+  const groups =
+    /^Function `(?<name>.*?)` has cognitive complexity (?<score>\d+), above the limit of \d+\.$/u.exec(
+      message,
+    )?.groups
+  if (!groups) throw new Error(`Unexpected complexity diagnostic: ${message}`)
+  return [groups.name, Number(groups.score)]
+}
+
+function parseScores(stdout: string, exitCode: number) {
+  const { diagnostics: messages } = decodeOutput(stdout)
+  const expectedExitCode = messages.length > 0 ? 1 : 0
+  if (exitCode !== expectedExitCode)
+    throw new Error(`Unexpected lint exit code ${exitCode}: ${stdout}`)
+  return messages.map((message) => parseScore(message))
+}
+
+const prepareFixture = (source: string, max: number) =>
+  Effect.gen(function* prepareLintFixture() {
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
-    const spawner = yield* ChildProcessSpawner
     const directory = yield* fs.makeTempDirectoryScoped({
       prefix: 'pbp-characterization-',
     })
     const input = path.join(directory, 'input.js')
     const config = path.join(directory, '.oxlintrc.json')
+    const plugin = path.resolve('tools/oxlint-plugin/pbp.ts')
     yield* fs.writeFileString(input, source)
-    yield* fs.writeFileString(
-      config,
-      JSON.stringify({
-        categories: { correctness: 'off' },
-        jsPlugins: [
-          {
-            name: 'pbp',
-            specifier: path.resolve('tools/oxlint-plugin/pbp.mjs'),
-          },
-        ],
-        rules: { 'pbp/cognitive-complexity': ['error', { max }] },
-      }),
-    )
-    const command = ChildProcess.make(process.execPath, [
+    yield* fs.writeFileString(config, configForFixture(plugin, max))
+    return fixtureCommand(
       path.resolve('node_modules/oxlint/bin/oxlint'),
-      '--config',
       config,
-      '--format',
-      'json',
       input,
-    ])
+    )
+  })
+
+const lintFixture = (source: string, max: number) =>
+  Effect.gen(function* runFixtureLint() {
+    const spawner = yield* ChildProcessSpawner
+    const command = yield* prepareFixture(source, max)
     const child = yield* spawner.spawn(command)
     const [stdout, stderr, code] = yield* Effect.all(
       [
@@ -46,17 +90,13 @@ function diagnostics(source: string, max: number) {
       ],
       { concurrency: 'unbounded' },
     )
-    expect([0, 1]).toContain(code)
     expect(stderr).toBe('')
-    return Array.from(
-      stdout.matchAll(
-        /Function `(?<name>.*?)` has cognitive complexity (?<score>\d+)/gu,
-      ),
-      ([, name, value]) => [name, Number(value)],
-    )
+    return parseScores(stdout, code)
   })
+
+function diagnostics(source: string, max: number) {
   return Effect.runPromise(
-    run.pipe(Effect.scoped, Effect.provide(nodePlatform)),
+    lintFixture(source, max).pipe(Effect.scoped, Effect.provide(nodePlatform)),
   )
 }
 
@@ -150,5 +190,11 @@ describe('cognitive complexity plugin', () => {
     const source = 'function f() { if (a) b(); if (c) d() }'
     await expect(diagnostics(source, 2)).resolves.toStrictEqual([])
     await expect(diagnostics(source, 1)).resolves.toStrictEqual([['f', 2]])
+  })
+
+  it('rejects an invalid fixture rather than reporting zero scores', async () => {
+    await expect(diagnostics('function f( {', 0)).rejects.toThrow(
+      /^Unexpected lint diagnostic: /u,
+    )
   })
 })

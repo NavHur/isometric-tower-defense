@@ -24,7 +24,7 @@ function combatState(tower: TowerState): SimulationState {
   }
 }
 
-describe('tower firing', () => {
+describe('ready tower firing', () => {
   it('fires once per ready tower with consecutive projectile IDs', () => {
     const state = combatState(TOWER)
     state.towers = [TOWER, { ...TOWER, id: 'tower-2' }]
@@ -56,7 +56,9 @@ describe('tower firing', () => {
     expect(state.towers[0]).toBe(TOWER)
     expect(state.projectiles).toStrictEqual([])
   })
+})
 
+describe('tower cooldown and targeting', () => {
   it('updates the target while cooling down without firing', () => {
     const { state: next } = advanceGame(
       combatState({ ...TOWER, cooldownRemaining: 0.5 }),

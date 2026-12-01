@@ -59,7 +59,7 @@ function playWave(state: SimulationState): SimulationState {
   return next
 }
 
-describe('game actions', () => {
+describe('tower placement and wave control', () => {
   it('places a tower and deducts its cost once', () => {
     const outcome = placeTower(createInitialState(), 'pulseTower', {
       q: -4,
@@ -81,7 +81,9 @@ describe('game actions', () => {
     const state = { ...startNextWave(createInitialState()), isPaused: true }
     expect(advanceGame(state, 1).state).toBe(state)
   })
+})
 
+describe('combat outcomes', () => {
   it('leaks enemies and ends the run at zero lives', () => {
     const state = {
       ...createInitialState(),
@@ -124,7 +126,9 @@ describe('game actions', () => {
     expect(result.enemies).toHaveLength(0)
     expect(result.currency).toBe(9)
   })
+})
 
+describe('victory conditions', () => {
   it('enters victory when the final wave is clear', () => {
     const result = advanceGame(
       { ...createInitialState(), phase: 'wave-active', currentWave: 3 },

@@ -54,6 +54,12 @@ function applyPulse(mesh: BloomMesh | null, pulse: Pulse, progress: number) {
   mesh.material.opacity = (1 - progress) * pulse.peakOpacity
 }
 
+function applyLightPulse(light: PointLight | null, progress: number) {
+  if (!light) return
+  const fade = 1 - progress
+  light.intensity = fade * fade * LIGHT_PEAK_INTENSITY
+}
+
 function scatterShards(shards: Group | null, progress: number) {
   if (!shards) return
   for (const [index, shard] of shards.children.entries()) {
@@ -96,13 +102,10 @@ function useImpactAnimation(onFinish: () => void) {
   useFrame((_, delta) => {
     elapsed.current += delta
     const progress = Math.min(elapsed.current / IMPACT_DURATION_SECONDS, 1)
-    const fade = 1 - progress
     applyPulse(core.current, CORE_PULSE, progress)
     applyPulse(halo.current, HALO_PULSE, progress)
     applyPulse(ring.current, RING_PULSE, progress)
-    if (light.current) {
-      light.current.intensity = fade * fade * LIGHT_PEAK_INTENSITY
-    }
+    applyLightPulse(light.current, progress)
     scatterShards(shards.current, progress)
 
     if (progress === 1 && !finished.current) {

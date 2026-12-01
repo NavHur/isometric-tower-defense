@@ -40,7 +40,7 @@ function combat(overrides: Partial<SimulationState>): SimulationState {
 
 const ESCAPING = enemy({ id: 'enemy-2', pathProgress: ROUTE_LENGTH - 0.01 })
 
-describe('step events', () => {
+describe('projectile impact and kill events', () => {
   it('reports one impact where the target stands when a projectile lands', () => {
     const { state, events } = advanceGame(
       combat({ enemies: [enemy()], projectiles: [projectile()] }),
@@ -84,7 +84,9 @@ describe('step events', () => {
       reward: ENEMY_STATS.normal.reward,
     })
   })
+})
 
+describe('enemy leak events', () => {
   it('reports the leak but no impact on the step that ends the run in defeat', () => {
     const { state, events } = advanceGame(
       combat({
@@ -131,7 +133,9 @@ describe('step events', () => {
     expect(state.projectiles).toStrictEqual([])
     expect(events.map((event) => event.kind)).toStrictEqual(['leak'])
   })
+})
 
+describe('ignored step events', () => {
   it('reports no impact for a projectile whose target is already gone', () => {
     const { state, events } = advanceGame(
       combat({ enemies: [], projectiles: [projectile()] }),

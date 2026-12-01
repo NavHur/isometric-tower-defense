@@ -102,13 +102,7 @@ const SETUP_HEADROOM_MS = 15_000
 const COMBAT_TEST_TIMEOUT_MS =
   SETUP_HEADROOM_MS + BUILD_TIMEOUT_MS + FIRST_KILL_TIMEOUT_MS
 
-test('places a tower and fights a wave without browser errors', async ({
-  page,
-}) => {
-  test.setTimeout(COMBAT_TEST_TIMEOUT_MS)
-  const errors = collectBrowserErrors(page)
-  await page.goto('/')
-  await expect(page.getByTestId('game-container')).toBeVisible()
+async function buildTower(page: Page): Promise<number> {
   const startingGold = await readResource(page, 'Gold')
   await page.getByRole('button', { name: 'Build tower' }).click()
   await expect
@@ -118,7 +112,11 @@ test('places a tower and fights a wave without browser errors', async ({
   await expect(page.locator('body')).toHaveCSS('cursor', 'crosshair')
   await page.mouse.move(0, 0)
   await expect(page.locator('body')).toHaveCSS('cursor', 'default')
-  // Recorded so a timeout below can be told apart from a combat regression.
+  return goldAfterBuild
+}
+
+async function recordFrameRate(page: Page): Promise<void> {
+  // Distinguishes a slow kill poll from a combat regression.
   const framesPerSecond = await page.evaluate<number>(
     COUNT_FRAMES_FOR_ONE_SECOND,
   )
@@ -126,7 +124,17 @@ test('places a tower and fights a wave without browser errors', async ({
     type: 'frame rate before wave 1',
     description: `${framesPerSecond} fps`,
   })
+}
 
+test('places a tower and fights a wave without browser errors', async ({
+  page,
+}) => {
+  test.setTimeout(COMBAT_TEST_TIMEOUT_MS)
+  const errors = collectBrowserErrors(page)
+  await page.goto('/')
+  await expect(page.getByTestId('game-container')).toBeVisible()
+  const goldAfterBuild = await buildTower(page)
+  await recordFrameRate(page)
   await page.getByRole('button', { name: 'Start wave 1' }).click()
   // Gold only rises above the post-build balance when the tower's shots land
   // and kill an enemy, so this proves projectiles and impacts ran.
@@ -137,6 +145,15 @@ test('places a tower and fights a wave without browser errors', async ({
     .toBeGreaterThan(goldAfterBuild)
   expect(errors).toEqual([])
 })
+
+async function exerciseWaveControls(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Start wave 1' }).click()
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
+  await expect(page.getByText('Simulation paused')).toBeVisible()
+  await page.getByRole('button', { name: 'Resume' }).click()
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+}
 
 test('runs the tower defense controls without browser errors', async ({
   page,
@@ -153,11 +170,6 @@ test('runs the tower defense controls without browser errors', async ({
     'aria-pressed',
     'true',
   )
-  await page.getByRole('button', { name: 'Start wave 1' }).click()
-  await page.getByRole('button', { name: 'Pause' }).click()
-  await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
-  await expect(page.getByText('Simulation paused')).toBeVisible()
-  await page.getByRole('button', { name: 'Resume' }).click()
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+  await exerciseWaveControls(page)
   expect(errors).toEqual([])
 })
