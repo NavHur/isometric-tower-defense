@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { Effect, FileSystem, Path, Stream } from 'effect'
+import { Effect, FileSystem, Path, Schema, Stream } from 'effect'
 import { ChildProcess } from 'effect/process'
 import { ChildProcessSpawner } from 'effect/process/ChildProcessSpawner'
 import { describe, expect, it } from 'vite-plus/test'
@@ -24,13 +24,38 @@ function fixtureCommand(oxlint: string, config: string, input: string) {
   ])
 }
 
-function parseScores(stdout: string) {
-  return Array.from(
-    stdout.matchAll(
-      /Function `(?<name>.*?)` has cognitive complexity (?<score>\d+)/gu,
-    ),
-    ([, name, value]) => [name, Number(value)],
-  )
+const diagnosticSchema = Schema.Struct({
+  code: Schema.optionalKey(Schema.String),
+  message: Schema.String,
+  severity: Schema.String,
+})
+
+const fixtureOutput = Schema.Struct({
+  diagnostics: Schema.Array(diagnosticSchema),
+  number_of_files: Schema.Literal(1),
+  number_of_rules: Schema.Literal(1),
+})
+const decodeOutput = Schema.decodeUnknownSync(
+  Schema.fromJsonString(fixtureOutput),
+)
+
+function parseScore({ code, message, severity }: typeof diagnosticSchema.Type) {
+  if (code !== 'pbp(cognitive-complexity)' || severity !== 'error')
+    throw new Error(`Unexpected lint diagnostic: ${message}`)
+  const groups =
+    /^Function `(?<name>.*?)` has cognitive complexity (?<score>\d+), above the limit of \d+\.$/u.exec(
+      message,
+    )?.groups
+  if (!groups) throw new Error(`Unexpected complexity diagnostic: ${message}`)
+  return [groups.name, Number(groups.score)]
+}
+
+function parseScores(stdout: string, exitCode: number) {
+  const { diagnostics: messages } = decodeOutput(stdout)
+  const expectedExitCode = messages.length > 0 ? 1 : 0
+  if (exitCode !== expectedExitCode)
+    throw new Error(`Unexpected lint exit code ${exitCode}: ${stdout}`)
+  return messages.map((message) => parseScore(message))
 }
 
 const prepareFixture = (source: string, max: number) =>
@@ -65,9 +90,8 @@ const lintFixture = (source: string, max: number) =>
       ],
       { concurrency: 'unbounded' },
     )
-    expect([0, 1]).toContain(code)
     expect(stderr).toBe('')
-    return parseScores(stdout)
+    return parseScores(stdout, code)
   })
 
 function diagnostics(source: string, max: number) {
@@ -166,5 +190,11 @@ describe('cognitive complexity plugin', () => {
     const source = 'function f() { if (a) b(); if (c) d() }'
     await expect(diagnostics(source, 2)).resolves.toStrictEqual([])
     await expect(diagnostics(source, 1)).resolves.toStrictEqual([['f', 2]])
+  })
+
+  it('rejects an invalid fixture rather than reporting zero scores', async () => {
+    await expect(diagnostics('function f( {', 0)).rejects.toThrow(
+      /Expected.*EOF/u,
+    )
   })
 })
