@@ -1,7 +1,6 @@
-import { children, isFlowNode, isFunction, isLoop } from './ast.ts'
+import { children, isFunction, isLoop } from './ast.ts'
 import type {
   AstNode,
-  FlowNode,
   FunctionNode,
   IfNode,
   LogicalNode,
@@ -101,31 +100,16 @@ class ComplexityScore {
     if (node.label) this.total += 1
   }
 
-  visitFlow(node: FlowNode, nesting: number) {
-    switch (node.type) {
-      case 'IfStatement': {
-        this.visitIf(node, nesting)
-        break
-      }
-      case 'ConditionalExpression': {
-        this.visitConditional(node, nesting)
-        break
-      }
-      case 'SwitchStatement': {
-        this.visitSwitch(node, nesting)
-        break
-      }
-      case 'CatchClause': {
-        this.visitCatch(node, nesting)
-        break
-      }
-      default: {
-        throw new Error('Unexpected flow node')
-      }
-    }
+  visitNode(node: AstNode, nesting: number) {
+    if (node.type === 'IfStatement') this.visitIf(node, nesting)
+    else if (node.type === 'ConditionalExpression')
+      this.visitConditional(node, nesting)
+    else if (node.type === 'SwitchStatement') this.visitSwitch(node, nesting)
+    else if (node.type === 'CatchClause') this.visitCatch(node, nesting)
+    else this.visitFlatNode(node, nesting)
   }
 
-  countFlatNode(node: AstNode) {
+  visitFlatNode(node: AstNode, nesting: number) {
     if (node.type === 'LogicalExpression') this.countLogicalChain(node)
     else if (
       node.type === 'BreakStatement' ||
@@ -134,17 +118,14 @@ class ComplexityScore {
       this.countJump(node)
     else if (node.type === 'CallExpression' || node.type === 'NewExpression')
       this.countRecursion(node)
+    this.walkChildren(node, nesting)
   }
 
   walk(node: AstNode | null | undefined, nesting: number) {
     if (!node) return
     if (isFunction(node)) this.visitFunction(node, nesting)
     else if (isLoop(node)) this.visitLoop(node, nesting)
-    else if (isFlowNode(node)) this.visitFlow(node, nesting)
-    else {
-      this.countFlatNode(node)
-      this.walkChildren(node, nesting)
-    }
+    else this.visitNode(node, nesting)
   }
 
   visitIf(node: IfNode, nesting: number) {

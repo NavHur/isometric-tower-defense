@@ -1,46 +1,40 @@
-import type { RuleTester } from 'vite-plus/lint/plugins-dev'
+import type { ESTree } from 'vite-plus/lint/plugins'
 
-// Derive the ESTree and rule contracts from Oxlint's public plugin testing API.
-export type Rule = Parameters<RuleTester['run']>[1]
-type Create = NonNullable<Rule['create']>
-export type Context = Parameters<Create>[0]
-export type AstNode = Parameters<NonNullable<ReturnType<Create>[string]>>[0]
+export type { Context, Rule } from 'vite-plus/lint/plugins'
+export type AstNode = ESTree.Node
 export type NodeOf<T extends AstNode['type'], N = AstNode> = N extends AstNode
   ? T extends N['type']
     ? N
     : never
   : never
-export type FunctionNode = NodeOf<
-  'FunctionDeclaration' | 'FunctionExpression' | 'ArrowFunctionExpression'
->
-export type LoopNode = NodeOf<
-  | 'ForStatement'
-  | 'ForInStatement'
-  | 'ForOfStatement'
-  | 'WhileStatement'
-  | 'DoWhileStatement'
->
-export type PropertyNode = NodeOf<
-  'Property' | 'MethodDefinition' | 'PropertyDefinition'
->
-export type IfNode = NodeOf<'IfStatement'>
-export type LogicalNode = NodeOf<'LogicalExpression'>
-export type FlowNode = NodeOf<
-  'IfStatement' | 'ConditionalExpression' | 'SwitchStatement' | 'CatchClause'
->
 
-const FUNCTIONS = new Set([
+const FUNCTION_TYPES = [
   'FunctionDeclaration',
   'FunctionExpression',
   'ArrowFunctionExpression',
-])
-const LOOPS = new Set([
+] as const
+const LOOP_TYPES = [
   'ForStatement',
   'ForInStatement',
   'ForOfStatement',
   'WhileStatement',
   'DoWhileStatement',
-])
+] as const
+const PROPERTY_TYPES = [
+  'Property',
+  'MethodDefinition',
+  'PropertyDefinition',
+] as const
+
+export type FunctionNode = NodeOf<(typeof FUNCTION_TYPES)[number]>
+export type LoopNode = NodeOf<(typeof LOOP_TYPES)[number]>
+export type PropertyNode = NodeOf<(typeof PROPERTY_TYPES)[number]>
+export type IfNode = NodeOf<'IfStatement'>
+export type LogicalNode = NodeOf<'LogicalExpression'>
+
+const FUNCTIONS = new Set<AstNode['type']>(FUNCTION_TYPES)
+const LOOPS = new Set<AstNode['type']>(LOOP_TYPES)
+const PROPERTIES = new Set<AstNode['type']>(PROPERTY_TYPES)
 const SKIPPED_KEYS = new Set([
   'parent',
   'loc',
@@ -50,13 +44,6 @@ const SKIPPED_KEYS = new Set([
   'type',
   'leadingComments',
   'trailingComments',
-])
-
-const FLOW_NODES = new Set([
-  'IfStatement',
-  'ConditionalExpression',
-  'SwitchStatement',
-  'CatchClause',
 ])
 
 function isAstNode(value: unknown): value is AstNode {
@@ -98,6 +85,6 @@ export function isLoop(node: AstNode): node is LoopNode {
   return LOOPS.has(node.type)
 }
 
-export function isFlowNode(node: AstNode): node is FlowNode {
-  return FLOW_NODES.has(node.type)
+export function isProperty(node: AstNode): node is PropertyNode {
+  return PROPERTIES.has(node.type)
 }

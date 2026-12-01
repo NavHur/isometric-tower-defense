@@ -1,13 +1,8 @@
+import { isProperty } from './ast.ts'
 import type { AstNode, FunctionNode, PropertyNode } from './ast.ts'
 
 function identifierName(node: AstNode) {
   return node.type === 'Identifier' ? node.name : '<anonymous>'
-}
-
-function isProperty(node: AstNode): node is PropertyNode {
-  return ['Property', 'MethodDefinition', 'PropertyDefinition'].includes(
-    node.type,
-  )
 }
 
 function bindingName(parent: AstNode | null) {
@@ -32,17 +27,12 @@ export function functionName(node: FunctionNode) {
   return bindingName(node.parent)
 }
 
-// Call forms that count as recursion for this function. A bare name inside a
-// method or object property refers to an outer binding, so those recurse only
-// through `this.`.
+// A method or object property's bare name refers to an outer binding,
+// so only `this.` calls count as recursion there.
 export function ownCallForms(node: FunctionNode) {
   const name = functionName(node)
   if (name === '<anonymous>') return new Set<string>()
-  if (
-    ['MethodDefinition', 'PropertyDefinition', 'Property'].includes(
-      node.parent?.type,
-    )
-  ) {
+  if (isProperty(node.parent)) {
     return new Set([`this.${name}`])
   }
   return new Set([name])
