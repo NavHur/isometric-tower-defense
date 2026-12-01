@@ -23,6 +23,15 @@ function lerp(from: number, to: number, progress: number) {
   return from + (to - from) * progress
 }
 
+function flightVisuals({ travelDuration, travelRemaining }: ProjectileState) {
+  const elapsed = travelDuration - travelRemaining
+  return {
+    progress: 1 - travelRemaining / travelDuration,
+    muzzleStrength: Math.max(0, 1 - elapsed / MUZZLE_FLASH_SECONDS),
+    impactStrength: Math.max(0, 1 - travelRemaining / IMPACT_GLOW_SECONDS),
+  }
+}
+
 function MuzzleFlash({ position, strength }: GlowProps) {
   return (
     <group position={position}>
@@ -81,13 +90,9 @@ export function Projectile({ projectile }: ProjectileProps) {
   )
   if (!source || !target) return null
 
-  const { travelDuration, travelRemaining } = projectile
   const start = hexToWorld(source.position)
   const end = hexToWorld(routePointAt(target.pathProgress))
-  const progress = 1 - travelRemaining / travelDuration
-  const elapsed = travelDuration - travelRemaining
-  const muzzleStrength = Math.max(0, 1 - elapsed / MUZZLE_FLASH_SECONDS)
-  const impactStrength = Math.max(0, 1 - travelRemaining / IMPACT_GLOW_SECONDS)
+  const { progress, muzzleStrength, impactStrength } = flightVisuals(projectile)
 
   return (
     <>
