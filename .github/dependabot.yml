@@ -7,7 +7,7 @@ updates:
     groups:
       navhur-actions:
         patterns:
-          - "NavHur/*"
+          - 'NavHur/*'
       third-party-actions:
         patterns:
-          - "*"
+          - '*'
