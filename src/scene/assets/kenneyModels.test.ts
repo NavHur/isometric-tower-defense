@@ -13,15 +13,19 @@ const BIN_CHUNK = 5_130_562
 const OTHER_CHUNK = 0
 const INVALID_UTF8_BYTE = 255
 
-function frameGlb(json: Uint8Array) {
-  const length = Math.ceil(json.length / 4) * 4
-  const bytes = new ArrayBuffer(20 + length)
+function writeGlbHeader(bytes: ArrayBuffer, length: number) {
   const view = new DataView(bytes)
   view.setUint32(0, 1_179_937_895, true)
   view.setUint32(4, 2, true)
   view.setUint32(8, bytes.byteLength, true)
   view.setUint32(12, length, true)
   view.setUint32(16, JSON_CHUNK, true)
+}
+
+function frameGlb(json: Uint8Array) {
+  const length = Math.ceil(json.length / 4) * 4
+  const bytes = new ArrayBuffer(20 + length)
+  writeGlbHeader(bytes, length)
   const body = new Uint8Array(bytes, 20)
   body.fill(0x20)
   body.set(json)
@@ -69,7 +73,7 @@ function loadFailure(response: Response) {
   return Effect.runPromise(loadModel(response).pipe(Effect.flip))
 }
 
-describe('KenneyModels', () => {
+describe('KenneyModels loading and parsing', () => {
   it('loads a GLB and returns the scene parsed by Three.js', async () => {
     const response = new Response(makeGlb(validManifest))
     const result = await Effect.runPromise(loadModel(response))
@@ -118,7 +122,9 @@ describe('KenneyModels', () => {
     expect(failure.stage).toBe('parse')
     expect(failure.cause).toBeInstanceOf(Error)
   })
+})
 
+describe('KenneyModels GLB framing', () => {
   it.each([
     ['a body shorter than the headers', () => new ArrayBuffer(4), 'Truncated'],
     [
@@ -165,7 +171,9 @@ describe('KenneyModels', () => {
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain(message)
   })
+})
 
+describe('KenneyModels manifest validation', () => {
   it.each([
     ['a manifest that is not JSON', '{', 'JSON'],
     ['a glTF version other than 2.0', '{"asset":{"version":"1.0"}}', '2.0'],
@@ -209,7 +217,9 @@ describe('KenneyModels', () => {
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain(message)
   })
+})
 
+describe('KenneyModels default scene and decoding', () => {
   it('accepts the default scene when its index is omitted', async () => {
     const manifest = '{"asset":{"version":"2.0"},"scenes":[{}]}'
     const response = new Response(makeGlb(manifest))

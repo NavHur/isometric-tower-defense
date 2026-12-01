@@ -80,7 +80,7 @@ describe('hovered tile', () => {
   })
 })
 
-describe('placement', () => {
+describe('placement activation and previews', () => {
   it('rejects activation with nothing selected and changes nothing', () => {
     const idle = enterTile(IDLE_BUILD_MODE, GRASS)
     const outcome = place(idle, GRASS)
@@ -123,7 +123,9 @@ describe('placement', () => {
       legal: false,
     })
   })
+})
 
+describe('built tile suppression', () => {
   it('ends the built tile suppression when another tile is entered', () => {
     const built = place(enterTile(selecting, GRASS), GRASS)
     const elsewhere = enterTile(built.mode, OTHER_GRASS)
@@ -157,7 +159,9 @@ describe('placement', () => {
       'A tower already occupies that hex.',
     )
   })
+})
 
+describe('build mode and run completion', () => {
   it('puts the build tool away when the run ends', () => {
     expect(followPhase(selecting, 'intermission')).toBe(selecting)
     expect(followPhase(selecting, 'victory').selectedBuild).toBeNull()

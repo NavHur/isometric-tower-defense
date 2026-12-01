@@ -10,7 +10,7 @@ import {
   rotateDirection,
 } from './hexCoordinates'
 
-describe('hex coordinates', () => {
+describe('axial coordinates', () => {
   it('maps axial neighbors to Kenney pointy-hex spacing', () => {
     expect(hexToWorld({ q: 1, r: 0 })).toStrictEqual([1, 0, 0])
     const [x, y, z] = hexToWorld({ q: 0, r: 1 })
@@ -29,7 +29,9 @@ describe('hex coordinates', () => {
     expect(hexDistance({ q: 0, r: 0 }, { q: 2, r: -2 })).toBe(2)
     expect(hexDistance({ q: -1, r: -1 }, { q: 1, r: 1 })).toBe(4)
   })
+})
 
+describe('hex directions', () => {
   it('steps to the neighbour in each direction', () => {
     expect(hexNeighbour({ q: 2, r: 3 }, 'northeast')).toStrictEqual({
       q: 3,
@@ -59,7 +61,9 @@ describe('hex coordinates', () => {
     expect(directionSeparation('east', 'northwest')).toBe(2)
     expect(directionSeparation('east', 'west')).toBe(3)
   })
+})
 
+describe('island centering', () => {
   it('centers the complete island around the scene origin', () => {
     const positions = MAP_POSITIONS.map((position) => {
       const [x, , z] = hexToWorld(position)

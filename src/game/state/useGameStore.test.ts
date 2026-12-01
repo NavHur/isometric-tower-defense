@@ -20,7 +20,7 @@ function projectileLandingIn(
   }
 }
 
-describe('useGameStore', () => {
+describe('useGameStore placements and restart', () => {
   beforeEach(() => useGameStore.getState().restart())
 
   it('builds the selected tower on the activated tile', () => {
@@ -61,6 +61,10 @@ describe('useGameStore', () => {
     useGameStore.getState().selectBuild('pulseTower')
     expect(buildCursor(useGameStore.getState().buildMode)).toBe('default')
   })
+})
+
+describe('useGameStore ignored build interactions', () => {
+  beforeEach(() => useGameStore.getState().restart())
 
   it('rejects placement without a selected tool and leaves state unchanged', () => {
     const state = useGameStore.getState()
@@ -77,6 +81,10 @@ describe('useGameStore', () => {
     state.leaveTile({ q: -4, r: 1 })
     expect(useGameStore.getState()).toBe(state)
   })
+})
+
+describe('useGameStore build mode through waves', () => {
+  beforeEach(() => useGameStore.getState().restart())
 
   it.each([
     [
@@ -109,6 +117,10 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().phase).toBe('wave-active')
     expect(useGameStore.getState().buildMode.selectedBuild).toBe('pulseTower')
   })
+})
+
+describe('useGameStore wave controls', () => {
+  beforeEach(() => useGameStore.getState().restart())
 
   it('drops the last placement outcome when a wave starts', () => {
     useGameStore.getState().selectBuild('pulseTower')
@@ -126,12 +138,21 @@ describe('useGameStore', () => {
     ready.startWave()
     useGameStore.getState().togglePause()
     expect(useGameStore.getState().isPaused).toBe(true)
+    useGameStore.getState().togglePause()
+    expect(useGameStore.getState().isPaused).toBe(false)
+  })
+
+  it('ignores simulation steps while paused', () => {
+    useGameStore.getState().startWave()
+    useGameStore.getState().togglePause()
     const paused = useGameStore.getState()
     paused.advanceGame(1)
     expect(useGameStore.getState()).toBe(paused)
-    paused.togglePause()
-    expect(useGameStore.getState().isPaused).toBe(false)
   })
+})
+
+describe('useGameStore event subscribers', () => {
+  beforeEach(() => useGameStore.getState().restart())
 
   it('keeps the events of every fixed step in a frame for subscribers', () => {
     useGameStore.setState({
@@ -156,6 +177,10 @@ describe('useGameStore', () => {
       [{ kind: 'impact', projectileId: 'projectile-2' }],
     ])
   })
+})
+
+describe('useGameStore event reset', () => {
+  beforeEach(() => useGameStore.getState().restart())
 
   it('clears stale step events when a later step is ignored', () => {
     useGameStore.setState({

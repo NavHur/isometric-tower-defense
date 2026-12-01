@@ -61,7 +61,7 @@ function sideSeparation(cell: HexPosition) {
   return directionSeparation(entry, exit)
 }
 
-describe('route', () => {
+describe('route geometry', () => {
   it('runs from the rune gate at (-9, 2) to the castle at (9, -8)', () => {
     expect(GATE).toStrictEqual({ q: -9, r: 2 })
     expect(CASTLE).toStrictEqual({ q: 9, r: -8 })
@@ -101,7 +101,9 @@ describe('route', () => {
     expect(isOnRoute(OFF_ROUTE)).toBe(false)
     expect(routeSidesAt(OFF_ROUTE)).toBeUndefined()
   })
+})
 
+describe('route movement and progress', () => {
   it('interpolates between neighbouring cell centres', () => {
     expect(STEPS.map(({ index }) => routePointAt(index + 0.5))).toStrictEqual(
       STEPS.map(({ from, to }) => ({
