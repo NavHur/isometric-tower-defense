@@ -42,8 +42,8 @@ jobs:
       - name: Format
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp fmt --check
-      # `vp run lint` runs oxlint, which also type-checks through tsgolint
-      # (TypeScript 7's own checker), then the whole-tree complexity check.
+      # `vp run lint` runs oxlint, which also type-checks through tsrs-lint,
+      # then the whole-tree complexity check.
       - name: Lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp run lint

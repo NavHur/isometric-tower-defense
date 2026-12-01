@@ -106,7 +106,7 @@ const reactCompilerRules = {
   'react/only-export-components': ['error', { allowConstantExport: true }],
 } as const satisfies OxlintConfig['rules']
 
-/** The Oxlint config `vp lint` and `vp check` run, type-aware through tsgolint. */
+/** The Oxlint config `vp lint` and `vp check` run, type-aware through tsrs-lint. */
 export const lint: OxlintConfig = {
   plugins: [
     'oxc',
