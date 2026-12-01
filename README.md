@@ -37,7 +37,9 @@ vp run test:e2e     # Playwright against the build, served by workerd
 
 `vp run check` runs format, lint, typecheck, react-doctor, unit tests, and the Vite build in order. `vp check --fix` applies formatting and lint fixes. `vp run typecheck:tsc` runs tsc 7 directly; where tsrs and tsc disagree, tsc is the truth.
 
-The lint rules live in `tools/oxlint/config.ts`: every category but restriction and nursery runs at error, with cyclomatic complexity capped at 18 (`complexity`) and cognitive complexity at 6 (`pbp/cognitive-complexity`, derived from fleet's pedro-best-practices skill at ee9727e and maintained here in `tools/oxlint-plugin/pbp.mjs`, its scores pinned by `tools/complexity/pbp.test.ts`). `vp run lint` also checks every tracked JS/TS function, including the scorer and tests, using those same limits. Run `vp run complexity:check` for that check alone.
+The lint rules live in `tools/oxlint/config.ts`: every category but restriction and nursery runs at error, with cyclomatic complexity capped at 18 (`complexity`) and cognitive complexity at 6 (`pbp/cognitive-complexity`, derived from fleet's pedro-best-practices skill at ee9727e and maintained here in `tools/oxlint-plugin/pbp.ts`, its scores pinned by `tools/complexity/pbp.test.ts`). `vp run lint` also checks every tracked JS/TS function, including the scorer and tests, using those same limits. Run `vp run complexity:check` for that check alone.
+
+The same size rules apply to application code, tests, and maintained tooling: at most 10 statements and 50 lines per function, and JSX nesting depth at most 2. CI also caps hand-written files at 20,000 bytes. Generated `bun.lock` and the binary third-party Kenney models under `public/models/kenney` are not hand-written source; they are marked generated or vendored in `.gitattributes` and kept separate from source code. The lint configuration retains deliberate rule choices for the stack and coding conventions, not file-specific size or complexity exemptions.
 
 ## Deployment
 
