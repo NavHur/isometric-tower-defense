@@ -21,7 +21,7 @@ const check = Effect.gen(function* checkComplexity() {
     JSON.stringify({
       categories: { correctness: 'off' },
       jsPlugins: [
-        { name: 'pbp', specifier: path.resolve('tools/oxlint-plugin/pbp.mjs') },
+        { name: 'pbp', specifier: path.resolve('tools/oxlint-plugin/pbp.ts') },
       ],
       rules: yield* requireComplexityRules(lint.rules),
     }),

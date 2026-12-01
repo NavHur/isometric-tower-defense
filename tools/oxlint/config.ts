@@ -27,12 +27,10 @@ const offRules = {
   curly: 'off',
   'func-style': 'off',
   'id-length': 'off',
-  'max-statements': 'off',
   'no-ternary': 'off',
   'one-var': 'off',
   'sort-imports': 'off',
   'sort-keys': 'off',
-  'react/jsx-max-depth': 'off',
   'unicorn/filename-case': 'off',
   // Tests import their globals from vitest (prefer-importing-vitest-globals).
   'vitest/no-importing-vitest-globals': 'off',
@@ -126,16 +124,10 @@ export const lint: OxlintConfig = {
     style: 'error',
   },
   env: { builtin: true, browser: true },
-  ignorePatterns: [
-    'dist',
-    'playwright-report',
-    'test-results',
-    // Derived from fleet's pedro-best-practices skill and edited here; see its header.
-    'tools/oxlint-plugin',
-  ],
+  ignorePatterns: ['dist', 'playwright-report', 'test-results'],
   jsPlugins: [
     { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
-    { name: 'pbp', specifier: './tools/oxlint-plugin/pbp.mjs' },
+    { name: 'pbp', specifier: './tools/oxlint-plugin/pbp.ts' },
   ],
   rules: {
     ...offRules,
@@ -143,6 +135,9 @@ export const lint: OxlintConfig = {
     ...reactCompilerRules,
     complexity: ['error', { max: 18, variant: 'classic' }],
     'pbp/cognitive-complexity': ['error', { max: 6 }],
+    'max-statements': ['error', { max: 10 }],
+    'max-lines-per-function': ['error', { max: 50, IIFEs: true }],
+    'react/jsx-max-depth': ['error', { max: 2 }],
     'typescript/no-confusing-void-expression': [
       'error',
       { ignoreArrowShorthand: true },
@@ -161,11 +156,6 @@ export const lint: OxlintConfig = {
     'vite-plus/prefer-vite-plus-imports': 'error',
   },
   overrides: [
-    {
-      // A describe block holds a file's tests; its length is not a smell.
-      files: ['**/*.test.{ts,tsx}', 'tests/**'],
-      rules: { 'max-lines-per-function': 'off' },
-    },
     {
       // The setup file registers a global afterEach(cleanup); it has no suite.
       files: ['src/test/setup.ts'],
