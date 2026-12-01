@@ -34,7 +34,7 @@ const offRules = {
   'unicorn/filename-case': 'off',
   // Tests import their globals from vitest (prefer-importing-vitest-globals).
   'vitest/no-importing-vitest-globals': 'off',
-  // Two suites reset the shared store in beforeEach; setup.ts runs afterEach(cleanup).
+  // Store tests reset state in beforeEach; setup.ts runs afterEach(cleanup).
   'vitest/no-hooks': 'off',
   // Suites keep a plain title naming the function or component under test.
   'vitest/prefer-describe-function-title': 'off',

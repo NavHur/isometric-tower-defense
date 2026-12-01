@@ -116,7 +116,7 @@ async function buildTower(page: Page): Promise<number> {
 }
 
 async function recordFrameRate(page: Page): Promise<void> {
-  // Recorded so a timeout below can be told apart from a combat regression.
+  // Distinguishes a slow kill poll from a combat regression.
   const framesPerSecond = await page.evaluate<number>(
     COUNT_FRAMES_FOR_ONE_SECOND,
   )
