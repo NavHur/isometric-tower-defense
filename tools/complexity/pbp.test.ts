@@ -194,7 +194,7 @@ describe('cognitive complexity plugin', () => {
 
   it('rejects an invalid fixture rather than reporting zero scores', async () => {
     await expect(diagnostics('function f( {', 0)).rejects.toThrow(
-      /Expected.*EOF/u,
+      /^Unexpected lint diagnostic: /u,
     )
   })
 })

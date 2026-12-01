@@ -106,10 +106,10 @@ class ComplexityScore {
       this.visitConditional(node, nesting)
     else if (node.type === 'SwitchStatement') this.visitSwitch(node, nesting)
     else if (node.type === 'CatchClause') this.visitCatch(node, nesting)
-    else this.visitFlatNode(node, nesting)
+    else this.visitNonNestingNode(node, nesting)
   }
 
-  visitFlatNode(node: AstNode, nesting: number) {
+  visitNonNestingNode(node: AstNode, nesting: number) {
     if (node.type === 'LogicalExpression') this.countLogicalChain(node)
     else if (
       node.type === 'BreakStatement' ||

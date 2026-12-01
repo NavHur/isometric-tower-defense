@@ -6,11 +6,14 @@ import type { Context, FunctionNode, Rule } from './ast.ts'
 import { functionName } from './functionNames.ts'
 import { score } from './score.ts'
 
+// SonarSource's default threshold, used when the rule is configured without `max`.
+const DEFAULT_MAXIMUM = 15
+
 function configuredMaximum(context: Context) {
   const [options] = context.options
   if (typeof options !== 'object' || options === null || Array.isArray(options))
-    return 15
-  return typeof options.max === 'number' ? options.max : 15
+    return DEFAULT_MAXIMUM
+  return typeof options.max === 'number' ? options.max : DEFAULT_MAXIMUM
 }
 
 const cognitiveComplexity: Rule = {
