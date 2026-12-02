@@ -11,3 +11,12 @@ updates:
       third-party-actions:
         patterns:
           - '*'
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      bun-minor-patch:
+        update-types:
+          - minor
+          - patch
