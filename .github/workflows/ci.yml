@@ -1,8 +1,12 @@
 name: CI
+# Light checks on pull requests ready for review (drafts skip): file size, complexity, format, lint, and
+# typecheck. Each push to main runs the full set: those plus React Doctor, unit tests, the build, and the browser
+# tests. No scheduled runs.
 on:
-  pull_request:
   push:
     branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   contents: read
 # A newer push to the same branch or pull request cancels this run, main included: only the latest commit is checked.
@@ -15,6 +19,7 @@ concurrency:
 jobs:
   verify:
     name: Verify
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -51,21 +56,23 @@ jobs:
       - name: Typecheck (tsrs)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp run typecheck
+      # The full set below runs on main pushes only; the browser-test steps
+      # skip with the build and the version read.
       # Full react-doctor scan, local only (see doctor.config.ts); a new error
       # outside tests and stories fails the job.
       - name: React Doctor
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
         run: vp run doctor
       - name: Unit tests
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
         run: vp test run
       - name: Build
         id: build
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
         run: vp build
       - name: Read Playwright and runner image versions
         id: versions
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
         run: |
           version=$(node -p "require('@playwright/test/package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
