@@ -43,7 +43,7 @@
     "jsdom": "^29.1.1",
     "oxlint": "1.94.0",
     "react-doctor": "0.9.23",
-    "tsrs": "7.1.0-beta.tsrs4",
+    "tsrs": "7.1.0-beta.tsrs6",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "vite-plus": "1.8.0",
