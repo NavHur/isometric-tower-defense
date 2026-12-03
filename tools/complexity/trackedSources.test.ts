@@ -15,6 +15,7 @@ function listFilesWith(stdout: string, exitCode: number) {
   const handle = makeHandle({
     pid: processIdOf(1),
     exitCode: Effect.succeed(exitCodeOf(exitCode)),
+    exitStatus: Effect.succeed({ _tag: 'Exited', code: exitCodeOf(exitCode) }),
     isRunning: Effect.succeed(false),
     kill: () => unused,
     stdin: Sink.drain,
