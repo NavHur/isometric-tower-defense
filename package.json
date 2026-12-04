@@ -41,7 +41,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^29.1.1",
-    "oxlint": "1.95.0",
+    "oxlint": "1.94.0",
     "react-doctor": "0.9.23",
     "tsrs": "7.1.0-beta.tsrs4",
     "typescript": "7.0.2",
