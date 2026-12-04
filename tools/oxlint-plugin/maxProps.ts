@@ -1,13 +1,9 @@
 // Ported from fleet cop10 props-rule; port local fixes back to the canonical copy.
+// React-only: this repo has no Svelte or Astro sources, so those visitors are not ported.
 // Counting semantics are pinned by ../complexity/maxProps.test.ts.
 
 import type { Context, ESTree, Rule } from 'vite-plus/lint/plugins'
-import {
-  collectTypes,
-  countNamed,
-  countType,
-  lastSegment,
-} from './propsTypes.ts'
+import { collectTypes, countType, lastSegment } from './propsTypes.ts'
 import type { LocalTypes, MaybeType } from './propsTypes.ts'
 
 type ComponentFunction = ESTree.Function | ESTree.ArrowFunctionExpression
@@ -28,6 +24,8 @@ const MEMO = 'memo'
 const FORWARD_REF = 'forwardRef'
 // forwardRef<Ref, Props>: the props type is the second type argument.
 const FORWARD_REF_PROPS_ARGUMENT = 1
+// memo<Props>: the props type is the first type argument.
+const MEMO_PROPS_ARGUMENT = 0
 
 function configuredMaximum(context: Context) {
   const [options] = context.options
@@ -76,10 +74,9 @@ function wrappedComponent(call: ESTree.CallExpression): Component | undefined {
       ? undefined
       : componentOf(first)
   if (inner === undefined) return undefined
-  const ownHint =
-    callee === FORWARD_REF
-      ? call.typeArguments?.params[FORWARD_REF_PROPS_ARGUMENT]
-      : undefined
+  const propsArgument =
+    callee === FORWARD_REF ? FORWARD_REF_PROPS_ARGUMENT : MEMO_PROPS_ARGUMENT
+  const ownHint = call.typeArguments?.params[propsArgument]
   return { fn: inner.fn, propsTypeHint: inner.propsTypeHint ?? ownHint }
 }
 
@@ -138,81 +135,8 @@ function reactVisitor(reporter: Reporter) {
   }
 }
 
-function isRunesProps(node: ESTree.VariableDeclarator) {
-  return (
-    node.init?.type === 'CallExpression' &&
-    lastSegment(node.init.callee) === '$props'
-  )
-}
-
-function exportedLets(program: ESTree.Program) {
-  return program.body.flatMap((statement) => {
-    if (statement.type !== 'ExportNamedDeclaration') return []
-    const { declaration } = statement
-    return declaration?.type === 'VariableDeclaration' &&
-      declaration.kind === 'let'
-      ? declaration.declarations
-      : []
-  })
-}
-
-function svelteVisitor(reporter: Reporter, name: string) {
-  return {
-    'Program:exit'(program: ESTree.Program) {
-      const lets = exportedLets(program)
-      const [first] = lets
-      if (first !== undefined) reporter.check(first, name, lets.length)
-    },
-    VariableDeclarator(node: ESTree.VariableDeclarator) {
-      if (isRunesProps(node))
-        reporter.check(
-          node,
-          name,
-          bindingCount(node.id, undefined, reporter.types),
-        )
-    },
-  }
-}
-
-function isAstroProps(node: ESTree.MemberExpression) {
-  return (
-    node.object.type === 'Identifier' &&
-    node.object.name === 'Astro' &&
-    lastSegment(node) === 'props'
-  )
-}
-
-// Oxlint lints the frontmatter and each client <script> as separate programs; only the
-// frontmatter can read Astro.props, so a `Props` type elsewhere is not the component's.
-function astroVisitor(reporter: Reporter, name: string) {
-  let readsProps = false
-  return {
-    MemberExpression(node: ESTree.MemberExpression) {
-      readsProps ||= isAstroProps(node)
-    },
-    'Program:exit'() {
-      const [first] = reporter.types.get('Props') ?? []
-      const frontmatter = readsProps
-      readsProps = false
-      if (first === undefined || !frontmatter) return
-      reporter.check(
-        first,
-        name,
-        countNamed('Props', reporter.types, new Set()),
-      )
-    },
-  }
-}
-
-function componentFileName(filename: string) {
-  return filename.split(/[\\/]/u).pop() ?? filename
-}
-
 function visitorFor(filename: string, reporter: Reporter) {
-  const name = componentFileName(filename)
   if (/\.[jt]sx$/u.test(filename)) return reactVisitor(reporter)
-  if (filename.endsWith('.svelte')) return svelteVisitor(reporter, name)
-  if (filename.endsWith('.astro')) return astroVisitor(reporter, name)
   return {}
 }
 
