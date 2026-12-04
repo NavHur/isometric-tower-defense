@@ -1,6 +1,5 @@
 // Ported from fleet cop10 props-rule; port local fixes back to the canonical copy.
-// React-only: this repo has no Svelte or Astro sources, so those visitors are not ported.
-// Counting semantics are pinned by ../complexity/maxProps.test.ts.
+// React-only port; counting semantics are pinned by ../complexity/maxProps.test.ts.
 
 import type { Context, ESTree, Rule } from 'vite-plus/lint/plugins'
 import { collectTypes, countType, lastSegment } from './propsTypes.ts'

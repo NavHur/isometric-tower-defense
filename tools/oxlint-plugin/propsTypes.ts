@@ -1,4 +1,4 @@
-// Count props-type members declared in this file (script block).
+// Count props-type members declared in this file.
 // Imported and library types contribute no application-defined props.
 
 import type { ESTree } from 'vite-plus/lint/plugins'
@@ -86,7 +86,7 @@ function countReference(
   return countNamed(name, types, seen)
 }
 
-export function countNamed(
+function countNamed(
   name: string,
   types: LocalTypes,
   seen: ReadonlySet<string>,
