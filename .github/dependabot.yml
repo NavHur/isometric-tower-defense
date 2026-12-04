@@ -16,6 +16,17 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # vite-plus pins oxlint exactly (oxlint-version.test.ts checks the root
+      # copy matches), and tsrs-lint must know every type-aware rule that
+      # oxlint enables, so the toolchain moves in one PR.
+      vite-plus-toolchain:
+        patterns:
+          - 'vite-plus'
+          - 'vite'
+          - 'oxlint'
+          - 'oxlint-tsgolint'
+          - '@oxlint/*'
+          - 'tsrs'
       bun-minor-patch:
         update-types:
           - minor
