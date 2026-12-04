@@ -1,24 +1,5 @@
-// Oxlint JS plugin rule `max-props`: at most `max` (default 8) application-defined
-// props per UI component. Canonical source: fleet cop10 props-rule; max-props.mjs is
-// generated from this file by build.mjs, so edit here.
-// Vendored here with its type counting split into ./propsTypes.ts and restyled for
-// this repo's lint; behavior unchanged, pinned by ../complexity/maxProps.test.ts.
-//
-// Counted forms, one report per component:
-// - React (.tsx/.jsx): a PascalCase function declaration, or a PascalCase const bound to
-//   an arrow/function expression, optionally wrapped in memo/forwardRef.
-// - Svelte 5 (.svelte): `let { ... } = $props()`, or `let props: Props = $props()`.
-// - Svelte 4 (.svelte): every `export let` declarator in the instance script.
-// - Astro (.astro): `interface Props` or `type Props` in a frontmatter that reads Astro.props.
-//
-// Oxlint lints each .svelte/.astro <script> block as its own program, so a type declared
-// in another block (a Svelte module script) is not seen, and counts as external.
-//
-// A component's count is the larger of its destructured names (a rest element excluded)
-// and the members of its props type as far as this file declares them: type literals,
-// local interfaces and type aliases, intersections (summed), unions (largest part),
-// local `extends`, and Readonly/Partial/Required. Imported and library types such as
-// ComponentProps<'button'> contribute nothing, so forwarded props are not counted.
+// Ported from fleet cop10 props-rule; port local fixes back to the canonical copy.
+// Counting semantics are pinned by ../complexity/maxProps.test.ts.
 
 import type { Context, ESTree, Rule } from 'vite-plus/lint/plugins'
 import {

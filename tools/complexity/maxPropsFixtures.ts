@@ -1,6 +1,5 @@
-// Fixture table for max-props, ported from fleet cop10 props-rule/fixtures.mjs: each form
-// renders a component with `n` application-defined props. maxProps.test.ts lints every
-// form at the limit (ok/) and one above it (bad/).
+// Ported from fleet cop10 props-rule/fixtures.mjs; maxProps.test.ts lints each
+// boundary form at the limit (ok/) and one above it (bad/).
 
 const NEVER_REPORTED_PROPS = 12
 const BASE_PROPS = 4
@@ -23,6 +22,8 @@ const reactForms: Record<string, (n: number) => string> = {
     `export function Card(props: { ${members(names(n))} }) {\n  return <div>{props.p1}</div>\n}\n`,
   'react-function-interface.tsx': (n) =>
     `interface CardProps { ${members(names(n))} }\nexport default function Card(props: CardProps) {\n  return <div>{props.p1}</div>\n}\n`,
+  'react-default-exported-interface.tsx': (n) =>
+    `export default interface CardProps { ${members(names(n))} }\nexport function Card(props: CardProps) {\n  return <div>{props.p1}</div>\n}\n`,
   'react-type-alias.tsx': (n) =>
     `export type CardProps = { ${members(names(n))} }\nexport function Card(props: CardProps) {\n  return <div>{props.p1}</div>\n}\n`,
   'react-intersection.tsx': (n) => {

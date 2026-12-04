@@ -1,6 +1,5 @@
-// Props-type member counting for `max-props` (./maxProps.ts): how many members a props
-// type has as far as this file (script block) declares it. Imported and library types
-// count 0, so props forwarded from them are not application-defined.
+// Count props-type members declared in this file (script block).
+// Imported and library types contribute no application-defined props.
 
 import type { ESTree } from 'vite-plus/lint/plugins'
 
@@ -28,7 +27,8 @@ export function lastSegment(node: ESTree.Node | null | undefined): string {
 
 function typeDeclarationOf(statement: ESTree.Statement) {
   const declaration =
-    statement.type === 'ExportNamedDeclaration'
+    statement.type === 'ExportNamedDeclaration' ||
+    statement.type === 'ExportDefaultDeclaration'
       ? statement.declaration
       : statement
   if (

@@ -11,15 +11,6 @@ const ABOVE_LIMIT = LIMIT + 1
 const REPORT =
   /^Component `.+` has (?<count>\d+) application-defined props, above the limit of \d+\.$/u
 
-const fixtureOutput = Schema.Struct({
-  diagnostics: Schema.Array(
-    Schema.Struct({ filename: Schema.String, message: Schema.String }),
-  ),
-})
-const decodeOutput = Schema.decodeUnknownSync(
-  Schema.fromJsonString(fixtureOutput),
-)
-
 const boundaryFiles = Object.keys(boundaryForms)
 const expectations: [string, number][] = [
   ...boundaryFiles.map((file): [string, number] => [`bad/${file}`, 1]),
@@ -29,6 +20,21 @@ const expectations: [string, number][] = [
     0,
   ]),
 ]
+
+const diagnosticSchema = Schema.Struct({
+  filename: Schema.String,
+  message: Schema.String,
+  code: Schema.Literal('pbp(max-props)'),
+  severity: Schema.Literal('error'),
+})
+const fixtureOutput = Schema.Struct({
+  diagnostics: Schema.Array(diagnosticSchema),
+  number_of_files: Schema.Literal(expectations.length),
+  number_of_rules: Schema.Literal(1),
+})
+const decodeOutput = Schema.decodeUnknownSync(
+  Schema.fromJsonString(fixtureOutput),
+)
 
 function fixtureFiles() {
   return [
@@ -83,13 +89,18 @@ const prepareFixtures = Effect.gen(function* prepareMaxPropsFixtures() {
 const lintFixtures = Effect.gen(function* runMaxPropsFixtures() {
   const spawner = yield* ChildProcessSpawner
   const child = yield* spawner.spawn(yield* prepareFixtures)
-  const [stdout, stderr] = yield* Effect.all(
+  const [stdout, stderr, exitCode] = yield* Effect.all(
     [
       child.stdout.pipe(Stream.decodeText, Stream.mkString),
       child.stderr.pipe(Stream.decodeText, Stream.mkString),
+      child.exitCode,
     ],
     { concurrency: 'unbounded' },
   )
+  if (exitCode !== 1)
+    throw new Error(
+      `Unexpected lint exit code ${exitCode}: ${stdout} ${stderr}`,
+    )
   return { diagnostics: decodeOutput(stdout).diagnostics, stderr }
 })
 
