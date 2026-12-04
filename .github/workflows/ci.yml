@@ -82,7 +82,7 @@ jobs:
       - name: Restore Playwright browser
         id: playwright-cache
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.versions.outputs.image }}-${{ runner.arch }}-${{ steps.versions.outputs.version }}-chromium-headless-shell
@@ -97,7 +97,7 @@ jobs:
       # doesn't throw the download away.
       - name: Save Playwright browser
         if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' }}
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
@@ -107,7 +107,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.playwright-cache.outcome == 'success' && steps.playwright-install.outcome != 'failure' }}
         run: vp run test:e2e
       - if: ${{ failure() && steps.e2e.outcome == 'failure' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: playwright-report
