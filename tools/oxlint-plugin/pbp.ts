@@ -1,9 +1,11 @@
 // Oxlint plugin `pbp`: SonarSource Cognitive Complexity v1.7, derived from fleet's
 // pedro-best-practices oxlint-plugin/pbp.mjs at ee9727e; scores pinned by ../complexity/pbp.test.ts.
+// Also carries `max-props`, the UI component props cap (./maxProps.ts).
 
 import { enclosedByFunction } from './ast.ts'
 import type { Context, FunctionNode, Rule } from './ast.ts'
 import { functionName } from './functionNames.ts'
+import { maxProps } from './maxProps.ts'
 import { score } from './score.ts'
 
 // SonarSource's default threshold, used when the rule is configured without `max`.
@@ -53,6 +55,6 @@ const cognitiveComplexity: Rule = {
 
 const plugin = {
   meta: { name: 'pbp' },
-  rules: { 'cognitive-complexity': cognitiveComplexity },
+  rules: { 'cognitive-complexity': cognitiveComplexity, 'max-props': maxProps },
 }
 export default plugin

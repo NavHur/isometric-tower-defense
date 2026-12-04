@@ -6,6 +6,7 @@ import { lint } from './config.ts'
 const sizeAndComplexityRules = {
   complexity: ['error', { max: 18, variant: 'classic' }],
   'pbp/cognitive-complexity': ['error', { max: 6 }],
+  'pbp/max-props': ['error', { max: 8 }],
   'max-statements': ['error', { max: 10 }],
   'max-lines-per-function': ['error', { max: 50, IIFEs: true }],
   'react/jsx-max-depth': ['error', { max: 2 }],
