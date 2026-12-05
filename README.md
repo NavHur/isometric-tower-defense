@@ -8,7 +8,7 @@ React, TypeScript, Three.js, React Three Fiber, Drei, Zustand, Testing Library, 
 
 ## Setup
 
-Requires [Vite+](https://viteplus.dev/guide/) and a browser with WebGL support. If you use Node 22, use 22.19.0 or newer for the complexity check. `vp` installs the Bun version pinned in `package.json`.
+Requires [Vite+](https://viteplus.dev/guide/) and a browser with WebGL support. The staged commit hook requires Node 22.22.1+ in the 22.x line or Node 24.11.0+, and Git 2.32.0+. `vp` installs the Bun version pinned in `package.json`.
 
 ```bash
 vp install
@@ -36,6 +36,8 @@ vp run test:e2e     # Playwright against the build, served by workerd
 ```
 
 `vp run check` runs format, lint, typecheck, react-doctor, unit tests, and the Vite build in order. `vp check --fix` applies formatting and lint fixes. `vp run typecheck:tsc` runs tsc 7 directly; where tsrs and tsc disagree, tsc is the truth.
+
+`vp install` sets up the git hooks in `.vite-hooks/`. Pre-commit formats the staged files and lint-fixes them without type information (`VP_FAST_LINT=1 vp staged`). Pre-push runs the format check, the type-aware lint, the type check, react-doctor, and the unit tests the branch changes since `origin/main` can affect. A ready pull request runs format, lint, typecheck, and the unit tests in CI; a push to main also runs react-doctor, the build, and the browser tests.
 
 The lint rules live in `tools/oxlint/config.ts`: every category but restriction and nursery runs at error, with cyclomatic complexity capped at 18 (`complexity`) and cognitive complexity at 6 (`pbp/cognitive-complexity`, derived from fleet's pedro-best-practices skill at ee9727e and maintained here in `tools/oxlint-plugin/pbp.ts`, its scores pinned by `tools/complexity/pbp.test.ts`). `vp run lint` also checks every tracked JS/TS function, including the scorer and tests, using those same limits. Run `vp run complexity:check` for that check alone.
 

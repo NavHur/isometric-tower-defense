@@ -1,0 +1,9 @@
+# Formats the staged files and lint-fixes them without type information, in a
+# second or two. pre-push runs the type-aware lint, the type check, React
+# Doctor and the affected tests.
+checks='VP_FAST_LINT=1 vp staged'
+
+if [ "${HOST_CHECK_ACTIVE:-}" != 1 ] && command -v host-check >/dev/null 2>&1; then
+  exec host-check sh -c "$checks"
+fi
+sh -c "$checks"

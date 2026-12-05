@@ -7,6 +7,7 @@
     "dev": "vp dev",
     "build": "tsrs -b && vp build",
     "preview": "vp preview",
+    "prepare": "vp config --no-agent",
     "typecheck": "tsrs -b --pretty",
     "typecheck:tsc": "tsc -b --pretty",
     "lint": "vp lint && node tools/complexity/check.ts",
@@ -47,7 +48,8 @@
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "vite-plus": "1.8.0",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.169.1",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
