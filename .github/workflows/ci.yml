@@ -69,16 +69,20 @@ jobs:
         run: |
           version=$(node -p "require('./node_modules/@playwright/test/package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:?}-${ImageVersion:?}" >> "$GITHUB_OUTPUT"
       - name: Restore Playwright browser
         id: playwright-cache
         if: ${{ !cancelled() && steps.playwright.outcome == 'success' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.image }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+      # A cache hit skips `--with-deps` too: apt packages don't carry over
+      # between runners, so this relies on the runner image already shipping
+      # Chromium's system libraries. The image in the key re-tests that per image.
       - name: Install Playwright browser
         id: playwright-install
-        if: ${{ !cancelled() && steps.playwright-cache.outcome == 'success' && (runner.arch == 'ARM64' || steps.playwright-cache.outputs.cache-hit != 'true') }}
+        if: ${{ !cancelled() && steps.playwright-cache.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
         run: vp exec playwright install --with-deps --only-shell chromium
       - name: Save Playwright browser
         if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}

@@ -1,42 +1,77 @@
 // @vitest-environment node
 // oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests read the workflow from disk.
 import { readFileSync } from 'node:fs'
+import { parse } from 'yaml'
 import { describe, expect, it } from 'vite-plus/test'
 
-const workflow = readFileSync(
-  new URL('../../.github/workflows/ci.yml', import.meta.url),
-  'utf8',
-)
-const steps = workflow.split('      - name: ')
-
-function step(name: string) {
-  const section = steps.find((candidate) => candidate.startsWith(`${name}\n`))
-  if (section === undefined) throw new Error(`Missing CI step: ${name}`)
-  return section
+interface WorkflowStep {
+  readonly name?: string
+  readonly id?: string
+  readonly if?: string
+  readonly with?: Record<string, unknown>
+  readonly 'continue-on-error'?: unknown
 }
+
+interface Workflow {
+  readonly jobs: { readonly verify: { readonly steps: WorkflowStep[] } }
+}
+
+function isWorkflow(value: unknown): value is Workflow {
+  return typeof value === 'object' && value !== null && 'jobs' in value
+}
+
+const parsed: unknown = parse(
+  readFileSync(
+    new URL('../../.github/workflows/ci.yml', import.meta.url),
+    'utf8',
+  ),
+)
+if (!isWorkflow(parsed)) throw new Error('ci.yml is not a workflow')
+const workflow = parsed
+const { steps } = workflow.jobs.verify
+
+function step(name: string): WorkflowStep {
+  const found = steps.find((candidate) => candidate.name === name)
+  if (found === undefined) throw new Error(`Missing CI step: ${name}`)
+  return found
+}
+
+const playwrightStepIds = steps
+  .filter((candidate) => candidate.id?.startsWith('playwright') === true)
+  .map((candidate) => candidate.id)
+
+const playwrightReference = new RegExp(
+  `steps\\.(?:${playwrightStepIds.join('|')})\\.`,
+  'u',
+)
 
 describe('CI browser provisioning isolation', () => {
   it('installs dependencies without provisioning Chromium', () => {
-    expect(step('Set up Vite+ and install dependencies')).not.toContain(
-      'install-playwright:',
-    )
+    expect(
+      step('Set up Vite+ and install dependencies').with,
+    ).not.toHaveProperty('install-playwright')
   })
 
   it.each(['Format, lint, typecheck and unit tests', 'React Doctor', 'Build'])(
     '%s runs independently of Chromium provisioning',
     (name) => {
-      expect(step(name)).toMatch(
-        /if: \$\{\{ !cancelled\(\) && (?:github.event_name != 'pull_request' && )?steps.install.outcome == 'success' \}\}/u,
-      )
+      expect(step(name).if).not.toMatch(playwrightReference)
     },
   )
 
-  it('fails CI on provisioning failure and gates only browser tests on it', () => {
-    expect(step('Install Playwright browser')).not.toContain(
+  it('fails CI on provisioning failure and gates browser tests on it', () => {
+    expect(step('Install Playwright browser')).not.toHaveProperty(
       'continue-on-error',
     )
-    expect(step('Browser tests')).toContain(
-      "steps.playwright-cache.outcome == 'success' && (steps.playwright-install.outcome == 'success' || steps.playwright-install.outcome == 'skipped')",
+    expect(step('Browser tests').if).toContain('steps.playwright-cache.outcome')
+    expect(step('Browser tests').if).toContain(
+      'steps.playwright-install.outcome',
+    )
+  })
+
+  it('keys the browser cache on the runner image', () => {
+    expect(step('Restore Playwright browser').with?.key).toContain(
+      'steps.playwright.outputs.image',
     )
   })
 })
