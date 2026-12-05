@@ -7,6 +7,7 @@
     "dev": "vp dev",
     "build": "tsrs -b && vp build",
     "preview": "vp preview",
+    "prepare": "vp config --no-agent",
     "typecheck": "tsrs -b --pretty",
     "typecheck:tsc": "tsc -b --pretty",
     "lint": "vp lint && node tools/complexity/check.ts",

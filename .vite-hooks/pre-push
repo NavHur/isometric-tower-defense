@@ -1,0 +1,8 @@
+# Lint also runs the type-aware rules and the whole-tree complexity check.
+# Vitest runs only the tests the uncommitted and branch changes can affect.
+checks='vp fmt --check && vp run lint && vp run typecheck && vp run doctor && vp test run --changed origin/main --passWithNoTests'
+
+if [ "${HOST_CHECK_ACTIVE:-}" != 1 ] && command -v host-check >/dev/null 2>&1; then
+  exec host-check sh -c "$checks"
+fi
+sh -c "$checks"
