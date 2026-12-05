@@ -77,12 +77,12 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.image }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
-      # A cache hit skips `--with-deps` too: apt packages don't carry over
-      # between runners, so this relies on the runner image already shipping
-      # Chromium's system libraries. The image in the key re-tests that per image.
+      # Runs on cache hits too: apt packages don't carry over between runners,
+      # so `--with-deps` must reinstall them. Playwright skips the download
+      # when the browser is already cached.
       - name: Install Playwright browser
         id: playwright-install
-        if: ${{ !cancelled() && steps.playwright-cache.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.playwright-cache.outcome == 'success' }}
         run: vp exec playwright install --with-deps --only-shell chromium
       - name: Save Playwright browser
         if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}

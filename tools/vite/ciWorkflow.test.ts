@@ -8,6 +8,7 @@ interface WorkflowStep {
   readonly name?: string
   readonly id?: string
   readonly if?: string
+  readonly run?: string
   readonly with?: Record<string, unknown>
   readonly 'continue-on-error'?: unknown
 }
@@ -67,6 +68,12 @@ describe('CI browser provisioning isolation', () => {
     expect(step('Browser tests').if).toContain(
       'steps.playwright-install.outcome',
     )
+  })
+
+  it('installs system dependencies even on a cache hit', () => {
+    const install = step('Install Playwright browser')
+    expect(install.if).not.toContain('cache-hit')
+    expect(install.run).toContain('--with-deps')
   })
 
   it('keys the browser cache on the runner image', () => {
