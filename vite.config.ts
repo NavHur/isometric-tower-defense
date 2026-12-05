@@ -22,7 +22,7 @@ export default defineConfig({
     ? { ...lint, options: { typeAware: false, typeCheck: false } }
     : lint,
   staged: {
-    '*.{ts,tsx,js,jsx,mjs,cjs}': [
+    '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}': [
       'vp fmt --no-error-on-unmatched-pattern',
       'vp lint --fix --deny-warnings --no-error-on-unmatched-pattern',
     ],

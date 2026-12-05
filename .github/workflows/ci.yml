@@ -35,9 +35,7 @@ jobs:
           fetch-depth: 0
       - name: File size and complexity
         uses: NavHur/actions/checks@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
-      # vp installs the bun version pinned in packageManager. Only the full
-      # suite runs the browser tests, so only it installs Chromium's headless
-      # shell.
+      # vp installs the bun version pinned in packageManager.
       - name: Set up Vite+ and install dependencies
         id: install
         if: ${{ !cancelled() }}
@@ -46,7 +44,6 @@ jobs:
           node-version: lts
           cache: 'true'
           cache-toolchain: 'true'
-          install-playwright: ${{ github.event_name != 'pull_request' && 'true' || 'false' }}
       # Each check runs to the end in its own log group. `vp run lint` runs
       # the type-aware oxlint, then the whole-tree complexity check.
       - name: Format, lint, typecheck and unit tests
@@ -58,18 +55,42 @@ jobs:
             lint=vp run lint
             typecheck=vp run typecheck
             unit=vp test run
-      # The full suite below runs on main and manual runs. React Doctor scans
-      # locally (see doctor.config.ts); the browser tests preview the build
-      # through workerd.
-      - name: React Doctor, build and browser tests
-        id: full
+      # Only the browser tests depend on Chromium provisioning.
+      - name: React Doctor
         if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.install.outcome == 'success' }}
-        uses: NavHur/actions/run-parallel@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        run: vp run doctor
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.install.outcome == 'success' }}
+        run: vp build
+      - name: Read Playwright version
+        id: playwright
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.install.outcome == 'success' }}
+        run: |
+          version=$(node -p "require('./node_modules/@playwright/test/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright browser
+        id: playwright-cache
+        if: ${{ !cancelled() && steps.playwright.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          commands: |
-            doctor=vp run doctor
-            build-browser=vp build && vp run test:e2e
-      - if: ${{ failure() && steps.full.outcome == 'failure' }}
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+      - name: Install Playwright browser
+        id: playwright-install
+        if: ${{ !cancelled() && steps.playwright-cache.outcome == 'success' && (runner.arch == 'ARM64' || steps.playwright-cache.outputs.cache-hit != 'true') }}
+        run: vp exec playwright install --with-deps --only-shell chromium
+      - name: Save Playwright browser
+        if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+      - name: Browser tests
+        id: e2e
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.playwright-cache.outcome == 'success' && (steps.playwright-install.outcome == 'success' || steps.playwright-install.outcome == 'skipped') }}
+        run: vp run test:e2e
+      - if: ${{ failure() && steps.e2e.outcome == 'failure' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report

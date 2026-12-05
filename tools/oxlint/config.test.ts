@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import viteConfig from '../../vite.config.ts'
 import { lint } from './config.ts'
 
@@ -47,5 +47,43 @@ describe('size and complexity policy', () => {
       'test-results',
       'bun.lock',
     ])
+  })
+})
+
+describe('effective lint policy', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it('retains type-aware lint and type checking by default', async () => {
+    vi.stubEnv('VP_FAST_LINT', '')
+    delete process.env.VP_FAST_LINT
+    vi.resetModules()
+    const { default: config } = await import('../../vite.config.ts')
+    expect(config.lint?.options).toStrictEqual({
+      typeAware: true,
+      typeCheck: true,
+    })
+    expect(config.lint).toStrictEqual(lint)
+  })
+
+  it('disables only type-aware lint and type checking for staged files', async () => {
+    vi.stubEnv('VP_FAST_LINT', '1')
+    vi.resetModules()
+    const { default: config } = await import('../../vite.config.ts')
+    expect(config.lint).toStrictEqual({
+      ...lint,
+      options: { ...lint.options, typeAware: false, typeCheck: false },
+    })
+  })
+
+  it('formats and lints every tracked source extension when staged', () => {
+    expect(viteConfig.staged).toMatchObject({
+      '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}': [
+        'vp fmt --no-error-on-unmatched-pattern',
+        'vp lint --fix --deny-warnings --no-error-on-unmatched-pattern',
+      ],
+    })
   })
 })
