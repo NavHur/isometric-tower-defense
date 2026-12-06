@@ -10,9 +10,9 @@ The run session (`src/game/session/runSession.ts`) turns each rendered frame's t
 
 ## Axial hex island and route
 
-The island is the union of five authored axial-coordinate lobes. Its 149 terrain hexes form a broad asymmetric crescent, while the neighboring water ring is derived automatically from missing axial neighbors. Enemies follow an authored 26-cell S-curve whose direction changes are limited to gentle 60-degree turns.
+The island is the union of five authored axial-coordinate lobes. Its 149 terrain hexes form a broad asymmetric crescent, while the neighboring water ring is derived automatically from missing axial neighbors. `src/game/terrain.ts` owns the island, its scenery, and the water ring, and `terrainAt` says what any hex is: route, scenery, open ground, or water. Placement and the board both read it, and towers stand only on open ground. Enemies follow an authored 26-cell S-curve whose direction changes are limited to gentle 60-degree turns.
 
-`src/game/route.ts` owns the authored legs and answers every route question: the cells and length, whether a path progress has reached the castle, the fractional axial point and heading at a path progress, whether a hex is on the route, and the sides each route cell connects. Enemy position is stored as scalar `pathProgress`, which callers turn into a point for range checks and rendering through that module. `hexToWorld` maps pointy axial coordinates to the Kenney tile dimensions only at the rendering boundary. A derived board offset centers the irregular island without putting Three.js vectors into game state.
+`src/game/route.ts` owns the authored legs and answers every route question: the cells and length, whether a path progress has reached the castle, the fractional axial point and heading at a path progress, and the sides each route cell connects. Enemy position is stored as scalar `pathProgress`, which callers turn into a point for range checks and rendering through that module. `hexToWorld` maps pointy axial coordinates to the Kenney tile dimensions only at the rendering boundary. A derived board offset centers the irregular island without putting Three.js vectors into game state.
 
 ## Rules and rendering boundary
 

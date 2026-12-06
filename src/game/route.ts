@@ -66,11 +66,6 @@ const SIDES_BY_KEY = new Map(
   ROUTE_CELLS.map((cell, index) => [hexKey(cell), sidesAt(index)]),
 )
 
-/** Whether `position` is a route cell, where nothing may be built. */
-export function isOnRoute(position: HexPosition): boolean {
-  return SIDES_BY_KEY.has(hexKey(position))
-}
-
 /** The sides the route passes through at `position`, or undefined off it. */
 export function routeSidesAt(position: HexPosition): RouteSides | undefined {
   return SIDES_BY_KEY.get(hexKey(position))
