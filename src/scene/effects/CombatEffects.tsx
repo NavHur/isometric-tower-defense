@@ -173,10 +173,14 @@ function impactBursts(
 
 export function CombatEffects() {
   const frameEvents = useGameStore((state) => state.frameEvents)
+  // Events already on the store at mount belong to a frame before this one.
+  const shownEvents = useRef(frameEvents)
   const nextImpactBatch = useRef(0)
   const [impacts, setImpacts] = useState<readonly ImpactEffect[]>([])
 
   useEffect(() => {
+    if (frameEvents === shownEvents.current) return
+    shownEvents.current = frameEvents
     const landed = impactBursts(frameEvents, nextImpactBatch.current)
     if (landed.length === 0) return
     nextImpactBatch.current += 1

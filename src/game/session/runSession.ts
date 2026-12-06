@@ -87,8 +87,8 @@ function runFixedSteps(simulation: SimulationState, seconds: number) {
  * MAX_FRAME_DELTA_SECONDS, is spent in fixed steps, and what falls short of
  * a step carries into the next frame. Reports every event of those steps
  * and puts the build tool away if the run ended. While the run is not
- * running, no time carries, and the same session comes back once stale
- * events are cleared.
+ * running, the frame's time is dropped, any carried remainder is kept
+ * as is, and the same session comes back once stale events are cleared.
  */
 export function advanceFrame(
   session: RunSession,

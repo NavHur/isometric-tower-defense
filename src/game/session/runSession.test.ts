@@ -64,7 +64,7 @@ describe('advanceFrame timing', () => {
     expect(travelLeft(next)).toBeCloseTo(1 - MAX_FRAME_DELTA_SECONDS)
   })
 
-  it('stands still while paused, carrying no time', () => {
+  it('stands still while paused, dropping the frame time', () => {
     const paused = togglePause(waveUnderFire(projectileLandingIn('p', 1)))
     expect(advanceFrame(paused, FIXED_STEP_SECONDS * 3)).toBe(paused)
   })
