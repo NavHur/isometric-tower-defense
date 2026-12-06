@@ -7,7 +7,7 @@ import {
 } from '../buildMode/buildMode'
 import {
   activateTile,
-  advanceStep,
+  advanceFrame,
   newRunSession,
   startWave,
   togglePause,
@@ -29,7 +29,7 @@ export type GameState = RunSession & {
   activateTile: (position: HexPosition) => PlacementAttempt
   startWave: () => void
   togglePause: () => void
-  advanceGame: (deltaSeconds: number) => void
+  advanceFrame: (frameSeconds: number) => void
   restart: () => void
 }
 
@@ -49,7 +49,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
   startWave: () => set(startWave),
   togglePause: () => set(togglePause),
-  advanceGame: (deltaSeconds) =>
-    set((state) => advanceStep(state, deltaSeconds)),
+  advanceFrame: (frameSeconds) =>
+    set((state) => advanceFrame(state, frameSeconds)),
   restart: () => set(newRunSession()),
 }))
