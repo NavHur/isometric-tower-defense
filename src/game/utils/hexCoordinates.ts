@@ -81,3 +81,8 @@ export function worldDistance(left: HexPoint, right: HexPoint) {
 export function hexKey(position: HexPoint) {
   return `${position.q}:${position.r}`
 }
+
+/** Whether two positions name the same hex. */
+export function positionsMatch(left: HexPoint, right: HexPoint) {
+  return left.q === right.q && left.r === right.r
+}

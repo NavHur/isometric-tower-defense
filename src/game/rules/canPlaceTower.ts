@@ -1,7 +1,7 @@
 import { DECORATION_CELLS } from '../config/map'
 import { TOWER_STATS } from '../config/balance'
 import { isOnRoute } from '../route'
-import { hexKey } from '../utils/hexCoordinates'
+import { hexKey, positionsMatch } from '../utils/hexCoordinates'
 import type {
   HexPosition,
   PlacementFailure,
@@ -10,10 +10,6 @@ import type {
 } from '../types/towerDefense'
 
 const DECORATION_KEYS = new Set(DECORATION_CELLS.map((cell) => hexKey(cell)))
-
-export function positionsMatch(left: HexPosition, right: HexPosition) {
-  return left.q === right.q && left.r === right.r
-}
 
 export function getPlacementFailure(
   state: SimulationState,

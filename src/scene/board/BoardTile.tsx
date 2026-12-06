@@ -1,6 +1,6 @@
 import { DECORATION_CELLS } from '../../game/config/map'
 import { routeSidesAt } from '../../game/route'
-import { positionsMatch } from '../../game/rules/canPlaceTower'
+import { positionsMatch } from '../../game/utils/hexCoordinates'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { BuildTile } from './BuildTile'
 import { PathTile } from './PathTile'
