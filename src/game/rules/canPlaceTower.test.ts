@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createInitialState } from '../state/useGameStore'
+import { createInitialState } from '../session/runSession'
 import { WATER_POSITIONS } from '../terrain'
 import { getPlacementFailure } from './canPlaceTower'
 

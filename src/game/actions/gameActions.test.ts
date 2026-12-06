@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { TOWER_STATS } from '../config/balance'
 import { ROUTE_LENGTH } from '../route'
-import { createInitialState } from '../state/useGameStore'
+import { createInitialState } from '../session/runSession'
 import type { HexPosition, SimulationState } from '../types/towerDefense'
 import { advanceGame, startNextWave } from './advanceGame'
 import { placeTower } from './placeTower'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ENEMY_STATS } from '../config/balance'
 import { ROUTE_LENGTH, routePointAt } from '../route'
-import { createInitialState } from '../state/useGameStore'
+import { createInitialState } from '../session/runSession'
 import type {
   EnemyState,
   ProjectileState,
