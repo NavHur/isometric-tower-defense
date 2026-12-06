@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { BOARD_CENTER_OFFSET, MAP_POSITIONS } from '../config/map'
+import { BOARD_CENTER_OFFSET } from '../config/map'
+import { MAP_POSITIONS } from '../terrain'
 import {
   directionSeparation,
   HEX_DIRECTIONS,

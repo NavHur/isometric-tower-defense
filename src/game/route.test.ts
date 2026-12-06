@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { MAP_POSITIONS } from './config/map'
+import { MAP_POSITIONS } from './terrain'
 import {
   hasReachedCastle,
   isOnRoute,
