@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createInitialState } from '../state/useGameStore'
+import { WATER_POSITIONS } from '../terrain'
 import { getPlacementFailure } from './canPlaceTower'
 
 describe('getPlacementFailure', () => {
@@ -21,7 +22,21 @@ describe('getPlacementFailure', () => {
       'not-buildable',
     )
   })
+})
 
+describe('getPlacementFailure off the island', () => {
+  it('rejects water, whether beside the island or far out at sea', () => {
+    const state = createInitialState()
+    expect(getPlacementFailure(state, 'pulseTower', WATER_POSITIONS[0])).toBe(
+      'not-buildable',
+    )
+    expect(getPlacementFailure(state, 'pulseTower', { q: 100, r: 100 })).toBe(
+      'not-buildable',
+    )
+  })
+})
+
+describe('getPlacementFailure for buildable land', () => {
   it('rejects occupied and unaffordable tiles', () => {
     const state = createInitialState()
     const occupied = {

@@ -14,8 +14,7 @@ export function getPlacementFailure(
   position: HexPosition,
 ): PlacementFailure | null {
   if (state.phase === 'victory' || state.phase === 'defeat') return 'game-ended'
-  const terrain = terrainAt(position).kind
-  if (terrain === 'route' || terrain === 'scenery') return 'not-buildable'
+  if (terrainAt(position).kind !== 'open') return 'not-buildable'
   if (state.towers.some((tower) => positionsMatch(tower.position, position))) {
     return 'occupied'
   }
