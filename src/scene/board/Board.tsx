@@ -1,9 +1,6 @@
-import {
-  BOARD_CENTER_OFFSET,
-  MAP_POSITIONS,
-  WATER_POSITIONS,
-} from '../../game/config/map'
+import { BOARD_CENTER_OFFSET } from '../../game/config/map'
 import { ROUTE_CELLS } from '../../game/route'
+import { MAP_POSITIONS, WATER_POSITIONS } from '../../game/terrain'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { hexKey, hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'

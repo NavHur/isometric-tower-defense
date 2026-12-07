@@ -90,7 +90,7 @@ const COUNT_FRAMES_FOR_ONE_SECOND = `new Promise((resolve) => {
 
 /**
  * Wave 1's first kill from the build hex takes 11.05 s of game time
- * (simulated in advanceGame). GameLoop advances at most 0.25 s per rendered
+ * (simulated in advanceGame). The run session advances at most 0.25 s per
  * frame, so the kill needs at least 44 frames: about 11 s at 4 fps or more,
  * but 44 s at 1 fps on a software-rendered CI runner.
  */

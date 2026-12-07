@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { createInitialState } from '../state/useGameStore'
+import { createInitialState } from '../session/runSession'
 import type { HexPosition } from '../types/towerDefense'
 import {
   IDLE_BUILD_MODE,

@@ -154,7 +154,7 @@ function ImpactBurst({ id, position, onComplete }: ImpactBurstProps) {
   )
 }
 
-/** One burst per impact the step reported, keyed apart from earlier runs. */
+/** One burst per impact the frame reported, keyed apart from earlier runs. */
 function impactBursts(
   events: readonly StepEvent[],
   batch: number,
@@ -172,20 +172,20 @@ function impactBursts(
 }
 
 export function CombatEffects() {
+  const frameEvents = useGameStore((state) => state.frameEvents)
+  // Events already on the store at mount belong to a frame before this one.
+  const shownEvents = useRef(frameEvents)
   const nextImpactBatch = useRef(0)
   const [impacts, setImpacts] = useState<readonly ImpactEffect[]>([])
 
-  useEffect(
-    () =>
-      useGameStore.subscribe((state, previousState) => {
-        if (state.stepEvents === previousState.stepEvents) return
-        const landed = impactBursts(state.stepEvents, nextImpactBatch.current)
-        if (landed.length === 0) return
-        nextImpactBatch.current += 1
-        setImpacts((current) => [...current, ...landed].slice(-MAX_IMPACTS))
-      }),
-    [],
-  )
+  useEffect(() => {
+    if (frameEvents === shownEvents.current) return
+    shownEvents.current = frameEvents
+    const landed = impactBursts(frameEvents, nextImpactBatch.current)
+    if (landed.length === 0) return
+    nextImpactBatch.current += 1
+    setImpacts((current) => [...current, ...landed].slice(-MAX_IMPACTS))
+  }, [frameEvents])
 
   const removeImpact = useCallback((id: string) => {
     setImpacts((current) => current.filter((impact) => impact.id !== id))

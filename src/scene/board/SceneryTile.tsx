@@ -1,45 +1,35 @@
+import type { SceneryKind } from '../../game/terrain'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
 
-const SCENERY_MODELS = [
-  MODEL_PATHS.grassForest,
-  MODEL_PATHS.village,
-  MODEL_PATHS.grassHill,
-  MODEL_PATHS.grassForest,
-  MODEL_PATHS.stoneRocks,
-  MODEL_PATHS.farm,
-  MODEL_PATHS.archery,
-  MODEL_PATHS.grassForest,
-  MODEL_PATHS.stoneMountain,
-  MODEL_PATHS.grassHill,
-  MODEL_PATHS.cabin,
-  MODEL_PATHS.grassForest,
-  MODEL_PATHS.mill,
-  MODEL_PATHS.stoneRocks,
-  MODEL_PATHS.mine,
-  MODEL_PATHS.grassForest,
-  MODEL_PATHS.market,
-  MODEL_PATHS.grassHill,
-  MODEL_PATHS.sheep,
-  MODEL_PATHS.grassForest,
-  MODEL_PATHS.wizardTower,
-  MODEL_PATHS.stoneRocks,
-  MODEL_PATHS.grassHill,
-  MODEL_PATHS.grassForest,
-] as const
+const SCENERY_MODELS: Record<SceneryKind, string> = {
+  forest: MODEL_PATHS.grassForest,
+  hill: MODEL_PATHS.grassHill,
+  rocks: MODEL_PATHS.stoneRocks,
+  mountain: MODEL_PATHS.stoneMountain,
+  village: MODEL_PATHS.village,
+  farm: MODEL_PATHS.farm,
+  archery: MODEL_PATHS.archery,
+  cabin: MODEL_PATHS.cabin,
+  mill: MODEL_PATHS.mill,
+  mine: MODEL_PATHS.mine,
+  market: MODEL_PATHS.market,
+  sheepfold: MODEL_PATHS.sheep,
+  wizardTower: MODEL_PATHS.wizardTower,
+}
 
 interface SceneryTileProps {
-  index: number
+  scenery: SceneryKind
   position: HexPosition
 }
 
-export function SceneryTile({ index, position }: SceneryTileProps) {
+export function SceneryTile({ scenery, position }: SceneryTileProps) {
   const [x, , z] = hexToWorld(position)
   return (
     <group position={[x, 0, z]} scale={1.025}>
-      <KenneyModel path={SCENERY_MODELS[index % SCENERY_MODELS.length]} />
+      <KenneyModel path={SCENERY_MODELS[scenery]} />
     </group>
   )
 }

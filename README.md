@@ -49,12 +49,14 @@ The same size rules apply to application code, tests, and maintained tooling: at
 
 ## Project map
 
-- `src/game/config` — axial island, waves, and balance values
+- `src/game/config` — board offset, waves, and balance values
+- `src/game/terrain.ts` — island, scenery, and water classification
 - `src/game/route.ts` — the authored route and every route query
 - `src/game/utils` — axial coordinate helpers
 - `src/game/rules` — pure placement and targeting decisions
 - `src/game/actions` — deterministic simulation transitions
-- `src/game/state` — serializable Zustand state and named actions
+- `src/game/session` — run transitions and frame timing
+- `src/game/state` — Zustand adapter holding the run session
 - `src/scene` — React Three Fiber world, fantasy actors, and effects
 - `src/ui` — accessible resources, building, wave, and end-state controls
 - `public/models/kenney` — runtime Kenney assets and licenses

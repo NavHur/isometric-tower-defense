@@ -1,7 +1,6 @@
-import { DECORATION_CELLS } from '../../game/config/map'
-import { routeSidesAt } from '../../game/route'
-import { positionsMatch } from '../../game/rules/canPlaceTower'
+import { terrainAt } from '../../game/terrain'
 import type { HexPosition } from '../../game/types/towerDefense'
+import { hexKey } from '../../game/utils/hexCoordinates'
 import { BuildTile } from './BuildTile'
 import { PathTile } from './PathTile'
 import { SceneryTile } from './SceneryTile'
@@ -12,15 +11,15 @@ interface TileProps {
 
 /** The land tile for one map hex: castle, path, scenery, or open grass. */
 export function BoardTile({ position }: TileProps) {
-  const routeSides = routeSidesAt(position)
-  if (routeSides) {
-    return <PathTile position={position} sides={routeSides} />
+  const terrain = terrainAt(position)
+  if (terrain.kind === 'route') {
+    return <PathTile position={position} sides={terrain.sides} />
   }
-  const sceneryIndex = DECORATION_CELLS.findIndex((cell) =>
-    positionsMatch(cell, position),
-  )
-  if (sceneryIndex !== -1) {
-    return <SceneryTile index={sceneryIndex} position={position} />
+  if (terrain.kind === 'scenery') {
+    return <SceneryTile scenery={terrain.scenery} position={position} />
+  }
+  if (terrain.kind === 'water') {
+    throw new Error(`Board hex ${hexKey(position)} is not land`)
   }
   return <BuildTile position={position} />
 }

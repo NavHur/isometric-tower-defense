@@ -203,6 +203,11 @@ function reported(events: readonly StepEvent[]): readonly StepEvent[] {
   return events.length === 0 ? NO_STEP_EVENTS : events
 }
 
+/** Whether time moves for the run: a wave is under way and not paused. */
+function isRunning(state: SimulationState): boolean {
+  return state.phase === 'wave-active' && !state.isPaused
+}
+
 /**
  * Runs one fixed step and reports what happened in it. A step that ends the
  * run in defeat stops after movement, so it reports leaks but no impacts.
@@ -211,8 +216,7 @@ export function advanceGame(
   state: SimulationState,
   delta: number,
 ): StepOutcome {
-  if (state.phase !== 'wave-active' || state.isPaused || delta <= 0)
-    return { state, events: NO_STEP_EVENTS }
+  if (!isRunning(state) || delta <= 0) return { state, events: NO_STEP_EVENTS }
   const spawned = spawnEnemies(state, delta)
   const moved = moveEnemies(spawned, delta)
   if (moved.state.phase === 'defeat')

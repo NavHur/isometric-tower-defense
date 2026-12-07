@@ -1,5 +1,5 @@
 import { placeTower } from '../actions/placeTower'
-import { getPlacementFailure, positionsMatch } from '../rules/canPlaceTower'
+import { getPlacementFailure } from '../rules/canPlaceTower'
 import type {
   GamePhase,
   HexPosition,
@@ -8,6 +8,7 @@ import type {
   SimulationState,
   TowerKind,
 } from '../types/towerDefense'
+import { positionsMatch } from '../utils/hexCoordinates'
 
 /** What happened the last time the player tried to build with this tool. */
 type PlacementOutcome =

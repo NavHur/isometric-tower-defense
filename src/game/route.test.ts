@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { MAP_POSITIONS } from './config/map'
+import { MAP_POSITIONS } from './terrain'
 import {
   hasReachedCastle,
-  isOnRoute,
   ROUTE_CELLS,
   ROUTE_LENGTH,
   routeHeadingAt,
@@ -96,9 +95,8 @@ describe('route geometry', () => {
   })
 
   it('lies wholly on the island and reports membership per hex', () => {
-    const onRoute = MAP_POSITIONS.filter((position) => isOnRoute(position))
+    const onRoute = MAP_POSITIONS.filter((position) => routeSidesAt(position))
     expect(onRoute).toHaveLength(ROUTE_CELLS.length)
-    expect(isOnRoute(OFF_ROUTE)).toBe(false)
     expect(routeSidesAt(OFF_ROUTE)).toBeUndefined()
   })
 })
