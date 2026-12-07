@@ -4,7 +4,7 @@
 
 **Fixed step**: one 0.05-second advance of the simulation. Every rule runs per fixed step, which keeps runs deterministic.
 
-**Frame**: one rendered frame's worth of wall time handed to the run session. A frame runs as many fixed steps as its time allows, at most 0.25 seconds of them, and carries the rest into the next frame.
+**Frame**: one rendered frame's worth of wall time handed to the run session. A frame runs as many fixed steps as its time allows, at most 0.25 seconds of them, and carries the rest into the next frame, even across restart. Inactive steps consume time without advancing the simulation.
 
 **Frame events**: the impacts, kills, and leaks of every fixed step one frame ran, in order. The scene renders these instead of diffing snapshots.
 

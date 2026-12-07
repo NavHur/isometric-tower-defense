@@ -1,7 +1,6 @@
 import {
   NO_STEP_EVENTS,
   advanceGame,
-  isRunning,
   startNextWave,
 } from '../actions/advanceGame'
 import {
@@ -56,11 +55,11 @@ export function createInitialState(): SimulationState {
 }
 
 /** A fresh run: wave one ready, nothing built, the build tool idle. */
-export function newRunSession(): RunSession {
+export function newRunSession(unsteppedSeconds = 0): RunSession {
   return {
     ...createInitialState(),
     frameEvents: NO_STEP_EVENTS,
-    unsteppedSeconds: 0,
+    unsteppedSeconds,
     buildMode: IDLE_BUILD_MODE,
   }
 }
@@ -86,23 +85,23 @@ function runFixedSteps(simulation: SimulationState, seconds: number) {
  * Advances the run by one rendered frame. The frame's time, capped at
  * MAX_FRAME_DELTA_SECONDS, is spent in fixed steps, and what falls short of
  * a step carries into the next frame. Reports every event of those steps
- * and puts the build tool away if the run ended. While the run is not
- * running, the frame's time is dropped, any carried remainder is kept
- * as is, and the same session comes back once stale events are cleared.
+ * and puts the build tool away if the run ended. Inactive steps consume
+ * time without changing the simulation.
  */
 export function advanceFrame(
   session: RunSession,
   frameSeconds: number,
 ): RunSession {
-  if (!isRunning(session)) {
-    return session.frameEvents === NO_STEP_EVENTS
-      ? session
-      : { ...session, frameEvents: NO_STEP_EVENTS }
-  }
   const { state, events, unsteppedSeconds } = runFixedSteps(
     session,
     session.unsteppedSeconds + Math.min(frameSeconds, MAX_FRAME_DELTA_SECONDS),
   )
+  if (
+    state === session &&
+    session.frameEvents === NO_STEP_EVENTS &&
+    unsteppedSeconds === session.unsteppedSeconds
+  )
+    return session
   const next = {
     ...session,
     ...state,

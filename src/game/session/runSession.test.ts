@@ -64,9 +64,24 @@ describe('advanceFrame timing', () => {
     expect(travelLeft(next)).toBeCloseTo(1 - MAX_FRAME_DELTA_SECONDS)
   })
 
-  it('stands still while paused, dropping the frame time', () => {
+  it('consumes paused steps without simulating and keeps the clock phase', () => {
     const paused = togglePause(waveUnderFire(projectileLandingIn('p', 1)))
-    expect(advanceFrame(paused, FIXED_STEP_SECONDS * 3)).toBe(paused)
+    const waited = advanceFrame(paused, FIXED_STEP_SECONDS * 2.8)
+    expect(travelLeft(waited)).toBe(1)
+    const resumed = advanceFrame(togglePause(waited), FIXED_STEP_SECONDS * 0.4)
+    expect(travelLeft(resumed)).toBeCloseTo(1 - FIXED_STEP_SECONDS)
+  })
+
+  it.each([
+    newRunSession(),
+    { ...newRunSession(), phase: 'intermission' as const, currentWave: 1 },
+  ])('carries inactive frame time into the next wave ($phase)', (session) => {
+    const waiting = advanceFrame(session, FIXED_STEP_SECONDS * 1.8)
+    expect(waiting.enemies).toHaveLength(0)
+    const started = startWave(waiting)
+    expect(
+      advanceFrame(started, FIXED_STEP_SECONDS * 0.4).enemies,
+    ).toHaveLength(1)
   })
 })
 

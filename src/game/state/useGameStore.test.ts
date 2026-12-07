@@ -7,7 +7,7 @@ import { useGameStore } from './useGameStore'
 const OPEN_TILE = { q: -4, r: 1 }
 
 describe('useGameStore actions', () => {
-  beforeEach(() => useGameStore.getState().restart())
+  beforeEach(() => useGameStore.setState(useGameStore.getInitialState()))
 
   it('returns the placement attempt and keeps the built tower', () => {
     useGameStore.getState().selectBuild('pulseTower')
@@ -33,7 +33,7 @@ describe('useGameStore actions', () => {
 })
 
 describe('useGameStore restart', () => {
-  beforeEach(() => useGameStore.getState().restart())
+  beforeEach(() => useGameStore.setState(useGameStore.getInitialState()))
 
   it('restarts the complete run', () => {
     useGameStore.getState().startWave()
@@ -67,14 +67,22 @@ describe('useGameStore restart', () => {
       towers: [],
       enemies: [],
       frameEvents: [],
-      unsteppedSeconds: 0,
       buildMode: { selectedBuild: null, hoveredTile: null, lastOutcome: null },
     })
+  })
+
+  it('preserves the step cadence through restart', () => {
+    useGameStore.getState().startWave()
+    useGameStore.getState().advanceFrame(FIXED_STEP_SECONDS * 1.5)
+    useGameStore.getState().restart()
+    useGameStore.getState().startWave()
+    useGameStore.getState().advanceFrame(FIXED_STEP_SECONDS * 0.6)
+    expect(useGameStore.getState().enemies).toHaveLength(1)
   })
 })
 
 describe('useGameStore frames', () => {
-  beforeEach(() => useGameStore.getState().restart())
+  beforeEach(() => useGameStore.setState(useGameStore.getInitialState()))
 
   it('notifies subscribers once per frame with all of its events', () => {
     useGameStore.getState().startWave()

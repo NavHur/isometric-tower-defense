@@ -51,5 +51,5 @@ export const useGameStore = create<GameState>((set, get) => ({
   togglePause: () => set(togglePause),
   advanceFrame: (frameSeconds) =>
     set((state) => advanceFrame(state, frameSeconds)),
-  restart: () => set(newRunSession()),
+  restart: () => set((state) => newRunSession(state.unsteppedSeconds)),
 }))
