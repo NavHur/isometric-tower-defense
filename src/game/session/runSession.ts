@@ -28,8 +28,8 @@ import type {
 export type RunSession = SimulationState & {
   /**
    * Every event of the fixed steps the last frame ran, in order, and empty
-   * when it ran none. A frame replaces it once, so a selector sees each
-   * frame's events as a new array.
+   * when it reported none. Event-bearing frames publish a new array;
+   * eventless frames share NO_STEP_EVENTS.
    */
   frameEvents: readonly StepEvent[]
   /** Frame time not yet spent on a fixed step; always under one step. */
