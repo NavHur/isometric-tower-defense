@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ROUTE_CELLS, routeSidesAt } from './route'
 import { MAP_POSITIONS, terrainAt, WATER_POSITIONS } from './terrain'
+import type { Terrain } from './terrain'
 
-function landCount(kind: string) {
+function landCount(kind: Terrain['kind']) {
   return MAP_POSITIONS.filter((position) => terrainAt(position).kind === kind)
     .length
 }

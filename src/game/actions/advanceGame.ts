@@ -204,7 +204,7 @@ function reported(events: readonly StepEvent[]): readonly StepEvent[] {
 }
 
 /** Whether time moves for the run: a wave is under way and not paused. */
-export function isRunning(state: SimulationState): boolean {
+function isRunning(state: SimulationState): boolean {
   return state.phase === 'wave-active' && !state.isPaused
 }
 
