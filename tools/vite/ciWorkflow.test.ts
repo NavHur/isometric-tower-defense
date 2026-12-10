@@ -1,4 +1,6 @@
 // @vitest-environment node
+// oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests execute the deployment shell step.
+import { execFileSync } from 'node:child_process'
 // oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests read the workflow from disk.
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
@@ -20,6 +22,7 @@ interface Workflow {
       readonly needs: string
       readonly if: string
       readonly concurrency: { readonly 'cancel-in-progress': boolean }
+      readonly steps: WorkflowStep[]
     }
   }
 }
@@ -90,6 +93,29 @@ describe('CI browser provisioning isolation', () => {
   })
 })
 
+function runDeployStep(mainSha: string): string {
+  const script = workflow.jobs.deploy.steps.find(
+    (candidate) => candidate.name === 'Deploy Cloudflare Worker',
+  )?.run
+  if (script === undefined) throw new Error('Missing deployment script')
+  return execFileSync(
+    'bash',
+    [
+      '-e',
+      '-c',
+      `
+    git() { [[ "$*" == "ls-remote --exit-code origin refs/heads/main" && -n "$MAIN_SHA" ]] || return 2; printf '%s\\trefs/heads/main\\n' "$MAIN_SHA"; }
+    vp() { echo "Published $GITHUB_SHA"; }
+    ${script}
+  `,
+    ],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_SHA: 'verified-sha', MAIN_SHA: mainSha },
+    },
+  )
+}
+
 describe('CI production deployment gate', () => {
   it('requires successful verification', () => {
     expect(workflow.jobs.deploy.needs).toBe('verify')
@@ -99,6 +125,22 @@ describe('CI production deployment gate', () => {
     expect(workflow.jobs.deploy.if).toBe(
       "github.ref == 'refs/heads/main' && github.event_name == 'push'",
     )
+  })
+
+  it('queues retries without replacing pending deployments', () => {
+    expect(workflow.jobs.deploy.concurrency).toHaveProperty('queue', 'max')
+  })
+
+  it('skips a stale retry even if newer main has not passed verification', () => {
+    expect(runDeployStep('new-main-sha')).not.toContain('Published')
+  })
+
+  it('publishes the verified commit when it is still main', () => {
+    expect(runDeployStep('verified-sha')).toContain('Published verified-sha')
+  })
+
+  it('fails rather than publishing when main cannot be read', () => {
+    expect(() => runDeployStep('')).toThrow('Command failed')
   })
 
   it('never cancels a deployment in flight', () => {
