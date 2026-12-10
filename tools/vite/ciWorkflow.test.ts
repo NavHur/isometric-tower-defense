@@ -20,6 +20,10 @@ interface Workflow {
     readonly verify: { readonly steps: WorkflowStep[] }
     readonly deploy: {
       readonly needs: string
+      readonly environment: {
+        readonly name: string
+        readonly deployment: boolean
+      }
       readonly if: string
       readonly concurrency: { readonly 'cancel-in-progress': boolean }
       readonly steps: WorkflowStep[]
@@ -125,6 +129,13 @@ describe('CI production deployment gate', () => {
     expect(workflow.jobs.deploy.if).toBe(
       "github.ref == 'refs/heads/main' && github.event_name == 'push'",
     )
+  })
+
+  it('retains the production environment without recording skipped publishes', () => {
+    expect(workflow.jobs.deploy.environment).toMatchObject({
+      name: 'production',
+      deployment: false,
+    })
   })
 
   it('serializes all production deployments in one shared group', () => {

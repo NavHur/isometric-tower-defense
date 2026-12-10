@@ -117,6 +117,7 @@ jobs:
     environment:
       name: production
       url: https://isometric-tower-defense.navhpedro.workers.dev
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: NavHur/actions/setup-vp-ci@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
