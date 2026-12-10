@@ -45,7 +45,7 @@ The same size rules apply to application code, tests, and maintained tooling: at
 
 ## Deployment
 
-`wrangler.jsonc` declares an assets-only Worker with single-page-app fallback. After `vp run build`, `vp exec wrangler deploy` publishes `dist/` using the generated `dist/wrangler.json`.
+`wrangler.jsonc` declares an assets-only Worker with single-page-app fallback. After `vp run build`, `vp exec wrangler deploy` publishes `dist/` using the generated `dist/wrangler.json`. CI does this after its checks pass on every push to `main`.
 
 ## Project map
 
