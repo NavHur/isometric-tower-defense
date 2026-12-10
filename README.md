@@ -45,7 +45,7 @@ The same size rules apply to application code, tests, and maintained tooling: at
 
 ## Deployment
 
-`wrangler.jsonc` declares an assets-only Worker with single-page-app fallback. After `vp run build`, `vp exec wrangler deploy` publishes `dist/` using the generated `dist/wrangler.json`.
+`wrangler.jsonc` declares an assets-only Worker with single-page-app fallback. After `vp run build`, `vp exec wrangler deploy` publishes `dist/` using the generated `dist/wrangler.json`. CI deploys a push to `main` after its checks pass, provided its commit is still the head of `main` when publishing begins. Superseded commits are skipped, even if the latest commit has not passed CI yet. Cloudflare records actual publishes; automatic GitHub deployment records are disabled so skipped jobs do not appear as successful publishes.
 
 ## Project map
 
