@@ -14,7 +14,14 @@ interface WorkflowStep {
 }
 
 interface Workflow {
-  readonly jobs: { readonly verify: { readonly steps: WorkflowStep[] } }
+  readonly jobs: {
+    readonly verify: { readonly steps: WorkflowStep[] }
+    readonly deploy: {
+      readonly needs: string
+      readonly if: string
+      readonly concurrency: { readonly 'cancel-in-progress': boolean }
+    }
+  }
 }
 
 function isWorkflow(value: unknown): value is Workflow {
@@ -79,6 +86,25 @@ describe('CI browser provisioning isolation', () => {
   it('keys the browser cache on the runner image', () => {
     expect(step('Restore Playwright browser').with?.key).toContain(
       'steps.playwright.outputs.image',
+    )
+  })
+})
+
+describe('CI production deployment gate', () => {
+  it('requires successful verification', () => {
+    expect(workflow.jobs.deploy.needs).toBe('verify')
+  })
+
+  it('deploys only on main pushes', () => {
+    expect(workflow.jobs.deploy.if).toBe(
+      "github.ref == 'refs/heads/main' && github.event_name == 'push'",
+    )
+  })
+
+  it('never cancels a deployment in flight', () => {
+    expect(workflow.jobs.deploy.concurrency).toHaveProperty(
+      'cancel-in-progress',
+      false,
     )
   })
 })

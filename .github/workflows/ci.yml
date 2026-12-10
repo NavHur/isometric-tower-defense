@@ -12,10 +12,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-# One job: each job bills at least a whole minute and repeats checkout and
-# Vite+ setup, so every check shares one runner and one build. The repo is
-# public, so GitHub's standard runners cost nothing here.
 jobs:
+  # Verify shares one runner and one build to avoid repeated checkout and setup.
   verify:
     name: Verify
     if: ${{ !github.event.pull_request.draft }}
@@ -104,6 +102,7 @@ jobs:
   # Ships main after its checks pass. It rebuilds from the same commit, as the
   # manual deploy did, rather than passing an artifact between jobs.
   deploy:
+    name: Deploy
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     # Deploys run one at a time and never cut off one in flight.
