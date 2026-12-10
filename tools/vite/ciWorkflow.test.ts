@@ -127,6 +127,13 @@ describe('CI production deployment gate', () => {
     )
   })
 
+  it('serializes all production deployments in one shared group', () => {
+    expect(workflow.jobs.deploy.concurrency).toHaveProperty(
+      'group',
+      'deploy-production',
+    )
+  })
+
   it('queues retries without replacing pending deployments', () => {
     expect(workflow.jobs.deploy.concurrency).toHaveProperty('queue', 'max')
   })
