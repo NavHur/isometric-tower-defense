@@ -33,6 +33,12 @@ describe('GameHud', () => {
     ).toBeInTheDocument()
   })
 
+  it('disables the build tool once the run has ended', () => {
+    useGameStore.setState({ phase: 'defeat' })
+    render(<GameHud />)
+    expect(screen.getByRole('button', { name: 'Build tower' })).toBeDisabled()
+  })
+
   it('starts and pauses a wave', () => {
     render(<GameHud />)
     fireEvent.click(screen.getByRole('button', { name: 'Start wave 1' }))

@@ -14,7 +14,7 @@ import {
   selectBuild as selectBuildTool,
 } from '../buildMode/buildMode'
 import type { BuildMode } from '../buildMode/buildMode'
-import { pauseToggled } from '../runPhase'
+import { hasRunEnded, pauseToggled } from '../runPhase'
 import {
   FIXED_STEP_SECONDS,
   MAX_FRAME_DELTA_SECONDS,
@@ -143,8 +143,9 @@ function withBuildMode(session: RunSession, buildMode: BuildMode): RunSession {
   return buildMode === session.buildMode ? session : { ...session, buildMode }
 }
 
-/** Takes up the build tool for `kind`. */
+/** Takes up the build tool for `kind`, unless the run has ended. */
 export function selectBuild(session: RunSession, kind: TowerKind): RunSession {
+  if (hasRunEnded(session.phase)) return session
   return withBuildMode(session, selectBuildTool(session.buildMode, kind))
 }
 

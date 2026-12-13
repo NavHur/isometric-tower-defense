@@ -175,6 +175,14 @@ describe('run session building', () => {
     })
   })
 
+  it.each(['victory', 'defeat'] as const)(
+    'refuses the build tool once the run ends in %s',
+    (phase) => {
+      const ended = { ...newRunSession(), phase }
+      expect(selectBuild(ended, 'pulseTower')).toBe(ended)
+    },
+  )
+
   it('keeps the same session when the tool does not change', () => {
     const session = newRunSession()
     expect(cancelBuild(session)).toBe(session)
