@@ -92,6 +92,8 @@ describe('combat outcomes', () => {
       ...createInitialState(),
       phase: 'wave-active' as const,
       lives: 1,
+      pendingSpawns: [{ kind: 'normal' as const, delay: 5 }],
+      spawnCountdown: 5,
       enemies: [
         {
           id: 'enemy-1',
@@ -102,8 +104,12 @@ describe('combat outcomes', () => {
       ],
     }
     const result = advanceGame(state, 0.05).state
-    expect(result.lives).toBe(0)
-    expect(result.phase).toBe('defeat')
+    expect(result).toMatchObject({
+      lives: 0,
+      phase: 'defeat',
+      pendingSpawns: [],
+      projectiles: [],
+    })
   })
 
   it('resolves projectile damage and grants a reward once', () => {

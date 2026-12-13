@@ -3,6 +3,7 @@ import { WAVES } from '../config/waves'
 import { hasReachedCastle, routePointAt } from '../route'
 import { selectTarget } from '../rules/selectTarget'
 import { canStartWave, hasRunEnded, isWaveRunning } from '../runPhase'
+import type { RunOutcome } from '../runPhase'
 import type {
   EnemyState,
   ImpactEvent,
@@ -18,6 +19,11 @@ import { worldDistance } from '../utils/hexCoordinates'
 
 /** Shared by every step that reports nothing, so the reference stays stable. */
 export const NO_STEP_EVENTS: readonly StepEvent[] = []
+
+/** Ends the run: nothing more spawns and nothing still in flight lands. */
+function endRun(state: SimulationState, outcome: RunOutcome): SimulationState {
+  return { ...state, phase: outcome, pendingSpawns: [], projectiles: [] }
+}
 
 function spawnEnemies(state: SimulationState, delta: number): SimulationState {
   let countdown = state.spawnCountdown - delta
@@ -65,15 +71,8 @@ function moveEnemies(
     return [{ ...enemy, pathProgress }]
   })
 
-  const moved: SimulationState = {
-    ...state,
-    enemies,
-    lives,
-    phase: lives === 0 ? 'defeat' : state.phase,
-    pendingSpawns: lives === 0 ? [] : state.pendingSpawns,
-    projectiles: lives === 0 ? [] : state.projectiles,
-  }
-  return { state: moved, leaks }
+  const moved = { ...state, enemies, lives }
+  return { state: lives === 0 ? endRun(moved, 'defeat') : moved, leaks }
 }
 
 /** Advances projectiles in flight; one whose target is gone vanishes unreported. */
@@ -191,11 +190,8 @@ function resolveWave(state: SimulationState): SimulationState {
   ) {
     return state
   }
-  const isFinalWave = state.currentWave >= WAVES.length
-  return {
-    ...state,
-    phase: isFinalWave ? 'victory' : 'intermission',
-  }
+  if (state.currentWave >= WAVES.length) return endRun(state, 'victory')
+  return { ...state, phase: 'intermission' }
 }
 
 function reported(events: readonly StepEvent[]): readonly StepEvent[] {
