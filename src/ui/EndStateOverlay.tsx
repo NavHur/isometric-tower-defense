@@ -1,4 +1,4 @@
-import { hasRunEnded } from '../game/runPhase'
+import { hasPlayerWon, hasRunEnded } from '../game/runPhase'
 import { useGameStore } from '../game/state/useGameStore'
 
 export function EndStateOverlay() {
@@ -6,7 +6,7 @@ export function EndStateOverlay() {
   const restart = useGameStore((state) => state.restart)
   if (!hasRunEnded(phase)) return null
 
-  const won = phase === 'victory'
+  const won = hasPlayerWon(phase)
   return (
     <dialog open className="end-overlay" aria-labelledby="end-title">
       <p className="utility-label">{won ? 'Realm secure' : 'Defense failed'}</p>

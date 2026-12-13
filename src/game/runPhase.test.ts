@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   canStartWave,
   canTogglePause,
+  hasPlayerWon,
   hasRunEnded,
+  isWavePaused,
   isWaveRunning,
   pauseToggled,
 } from './runPhase'
@@ -17,6 +19,8 @@ describe('run phase questions', () => {
     { phase: 'victory', ended: true, start: false, pause: false },
     { phase: 'defeat', ended: true, start: false, pause: false },
   ])('$phase: ended $ended, start $start, pause $pause', (row) => {
+    expect(isWavePaused(row.phase)).toBe(row.phase === 'paused')
+    expect(hasPlayerWon(row.phase)).toBe(row.phase === 'victory')
     expect(hasRunEnded(row.phase)).toBe(row.ended)
     expect(canStartWave(row.phase)).toBe(row.start)
     expect(canTogglePause(row.phase)).toBe(row.pause)

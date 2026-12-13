@@ -183,7 +183,7 @@ function fireTowers(state: SimulationState, delta: number): SimulationState {
 
 function resolveWave(state: SimulationState): SimulationState {
   if (
-    state.phase !== 'wave-active' ||
+    !isWaveRunning(state.phase) ||
     state.pendingSpawns.length > 0 ||
     state.enemies.length > 0 ||
     state.projectiles.length > 0

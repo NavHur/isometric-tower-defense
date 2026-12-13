@@ -108,7 +108,6 @@ describe('combat outcomes', () => {
       lives: 0,
       phase: 'defeat',
       pendingSpawns: [],
-      projectiles: [],
     })
   })
 

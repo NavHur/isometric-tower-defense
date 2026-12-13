@@ -97,6 +97,7 @@ describe('enemy leak events', () => {
       STEP,
     )
     expect(state.phase).toBe('defeat')
+    expect(state.projectiles).toHaveLength(0)
     expect(events).toStrictEqual([
       {
         kind: 'leak',
