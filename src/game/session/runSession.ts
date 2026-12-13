@@ -6,8 +6,12 @@ import {
 import {
   IDLE_BUILD_MODE,
   activateTile as activateBuildTile,
+  cancelBuild as cancelBuildTool,
   clearOutcome,
+  enterTile as enterBuildTile,
   followPhase,
+  leaveTile as leaveBuildTile,
+  selectBuild as selectBuildTool,
 } from '../buildMode/buildMode'
 import type { BuildMode } from '../buildMode/buildMode'
 import { pauseToggled } from '../runPhase'
@@ -22,6 +26,7 @@ import type {
   PlacementAttempt,
   SimulationState,
   StepEvent,
+  TowerKind,
 } from '../types/towerDefense'
 
 /** One run of the game: the simulation, the build tool, and the last report. */
@@ -62,6 +67,14 @@ export function newRunSession(unsteppedSeconds = 0): RunSession {
     unsteppedSeconds,
     buildMode: IDLE_BUILD_MODE,
   }
+}
+
+/**
+ * Throws the run away and starts a fresh one. Frame time not yet stepped
+ * carries over, so restarting keeps the fixed-step cadence.
+ */
+export function restart(session: RunSession): RunSession {
+  return newRunSession(session.unsteppedSeconds)
 }
 
 /** Spends `seconds` in fixed steps, collecting their events in order. */
@@ -125,13 +138,35 @@ export function togglePause(session: RunSession): RunSession {
   return phase === session.phase ? session : { ...session, phase }
 }
 
-/** Applies a build tool transition, keeping the session when nothing changed. */
-export function updateBuildMode(
-  session: RunSession,
-  transition: (mode: BuildMode) => BuildMode,
-): RunSession {
-  const buildMode = transition(session.buildMode)
+/** Keeps the session when the build tool did not change. */
+function withBuildMode(session: RunSession, buildMode: BuildMode): RunSession {
   return buildMode === session.buildMode ? session : { ...session, buildMode }
+}
+
+/** Takes up the build tool for `kind`. */
+export function selectBuild(session: RunSession, kind: TowerKind): RunSession {
+  return withBuildMode(session, selectBuildTool(session.buildMode, kind))
+}
+
+/** Puts the build tool away; the pointer's hover survives it. */
+export function cancelBuild(session: RunSession): RunSession {
+  return withBuildMode(session, cancelBuildTool(session.buildMode))
+}
+
+/** The pointer entered the build target at `position`. */
+export function enterTile(
+  session: RunSession,
+  position: HexPosition,
+): RunSession {
+  return withBuildMode(session, enterBuildTile(session.buildMode, position))
+}
+
+/** The pointer left the build target at `position`; a late leave is stale. */
+export function leaveTile(
+  session: RunSession,
+  position: HexPosition,
+): RunSession {
+  return withBuildMode(session, leaveBuildTile(session.buildMode, position))
 }
 
 /** Uses the build tool on `position`, building there when it is legal. */

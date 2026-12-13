@@ -1,17 +1,15 @@
 import { create } from 'zustand'
 import {
+  activateTile,
+  advanceFrame,
   cancelBuild,
   enterTile,
   leaveTile,
-  selectBuild,
-} from '../buildMode/buildMode'
-import {
-  activateTile,
-  advanceFrame,
   newRunSession,
+  restart,
+  selectBuild,
   startWave,
   togglePause,
-  updateBuildMode,
 } from '../session/runSession'
 import type { RunSession } from '../session/runSession'
 import type {
@@ -35,13 +33,10 @@ export type GameState = RunSession & {
 
 export const useGameStore = create<GameState>((set, get) => ({
   ...newRunSession(),
-  selectBuild: (kind) =>
-    set((state) => updateBuildMode(state, (mode) => selectBuild(mode, kind))),
-  cancelBuild: () => set((state) => updateBuildMode(state, cancelBuild)),
-  enterTile: (position) =>
-    set((state) => updateBuildMode(state, (mode) => enterTile(mode, position))),
-  leaveTile: (position) =>
-    set((state) => updateBuildMode(state, (mode) => leaveTile(mode, position))),
+  selectBuild: (kind) => set((state) => selectBuild(state, kind)),
+  cancelBuild: () => set(cancelBuild),
+  enterTile: (position) => set((state) => enterTile(state, position)),
+  leaveTile: (position) => set((state) => leaveTile(state, position)),
   activateTile: (position) => {
     const { session, attempt } = activateTile(get(), position)
     set(session)
@@ -51,5 +46,5 @@ export const useGameStore = create<GameState>((set, get) => ({
   togglePause: () => set(togglePause),
   advanceFrame: (frameSeconds) =>
     set((state) => advanceFrame(state, frameSeconds)),
-  restart: () => set((state) => newRunSession(state.unsteppedSeconds)),
+  restart: () => set(restart),
 }))
