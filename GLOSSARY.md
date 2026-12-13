@@ -2,6 +2,8 @@
 
 **Run session**: one run of the game from wave one to victory, defeat, or restart. It holds the simulation, the build tool, the last frame's events, and the frame time not yet stepped, and it owns the rules that span them. `src/game/session/runSession.ts`. _Avoid_: store (the Zustand store only holds a run session).
 
+**Run phase**: where a run stands: ready, a wave active or paused, the intermission between waves, or ended in victory or defeat. Paused is a phase of its own, not a flag beside one. `src/game/runPhase.ts` answers whether the run has ended, whether a wave can start, and whether the player can pause. _Avoid_: game phase, game state.
+
 **Fixed step**: one 0.05-second advance of the simulation. Every rule runs per fixed step, which keeps runs deterministic.
 
 **Frame**: one rendered frame's worth of wall time handed to the run session. A frame runs as many fixed steps as its time allows, at most 0.25 seconds of them, and carries the rest into the next frame, even across restart. Inactive steps consume time without advancing the simulation.
