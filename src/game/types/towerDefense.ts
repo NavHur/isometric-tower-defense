@@ -59,7 +59,6 @@ export type PlacementAttempt =
 
 export interface SimulationState {
   phase: RunPhase
-  isPaused: boolean
   currency: number
   lives: number
   currentWave: number

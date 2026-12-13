@@ -148,7 +148,7 @@ describe('ignored step events', () => {
   it('reports nothing while paused', () => {
     const { events } = advanceGame(
       combat({
-        isPaused: true,
+        phase: 'paused',
         enemies: [enemy()],
         projectiles: [projectile()],
       }),

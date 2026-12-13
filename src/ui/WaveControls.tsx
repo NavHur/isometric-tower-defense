@@ -5,6 +5,7 @@ import { useGameStore } from '../game/state/useGameStore'
 const PHASE_LABELS = {
   ready: 'Guardians ready',
   'wave-active': 'Wave in progress',
+  paused: 'Simulation paused',
   intermission: 'The pass is clear',
   victory: 'All waves cleared',
   defeat: 'Stronghold breached',
@@ -12,7 +13,6 @@ const PHASE_LABELS = {
 
 export function WaveControls() {
   const phase = useGameStore((state) => state.phase)
-  const isPaused = useGameStore((state) => state.isPaused)
   const currentWave = useGameStore((state) => state.currentWave)
   const startWave = useGameStore((state) => state.startWave)
   const togglePause = useGameStore((state) => state.togglePause)
@@ -22,7 +22,7 @@ export function WaveControls() {
       <div>
         <p className="utility-label">Status</p>
         <p className="phase-label" aria-live="polite">
-          {isPaused ? 'Simulation paused' : PHASE_LABELS[phase]}
+          {PHASE_LABELS[phase]}
         </p>
       </div>
       <div className="wave-actions">
@@ -37,7 +37,7 @@ export function WaveControls() {
             className="secondary-action"
             onClick={togglePause}
           >
-            {isPaused ? 'Resume' : 'Pause'}
+            {phase === 'paused' ? 'Resume' : 'Pause'}
           </button>
         ) : null}
       </div>

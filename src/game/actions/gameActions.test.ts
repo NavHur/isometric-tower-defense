@@ -78,7 +78,10 @@ describe('tower placement and wave control', () => {
   })
 
   it('does not advance while paused', () => {
-    const state = { ...startNextWave(createInitialState()), isPaused: true }
+    const state = {
+      ...startNextWave(createInitialState()),
+      phase: 'paused' as const,
+    }
     expect(advanceGame(state, 1).state).toBe(state)
   })
 })

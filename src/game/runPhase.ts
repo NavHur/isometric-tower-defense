@@ -2,6 +2,8 @@
 export type RunPhase =
   | 'ready'
   | 'wave-active'
+  /** A wave under way that the player paused; its time stands still. */
+  | 'paused'
   | 'intermission'
   | 'victory'
   | 'defeat'
@@ -21,5 +23,17 @@ export function canStartWave(phase: RunPhase): boolean {
 
 /** Whether a wave is under way, so the player may pause or resume it. */
 export function canTogglePause(phase: RunPhase): boolean {
+  return phase === 'wave-active' || phase === 'paused'
+}
+
+/** Pauses a running wave or resumes a paused one; other phases stay put. */
+export function pauseToggled(phase: RunPhase): RunPhase {
+  if (phase === 'wave-active') return 'paused'
+  if (phase === 'paused') return 'wave-active'
+  return phase
+}
+
+/** Whether time moves for the run: a wave is under way and not paused. */
+export function isWaveRunning(phase: RunPhase): boolean {
   return phase === 'wave-active'
 }

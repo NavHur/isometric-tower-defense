@@ -2,7 +2,7 @@ import { ENEMY_STATS, TOWER_STATS } from '../config/balance'
 import { WAVES } from '../config/waves'
 import { hasReachedCastle, routePointAt } from '../route'
 import { selectTarget } from '../rules/selectTarget'
-import { canStartWave, hasRunEnded } from '../runPhase'
+import { canStartWave, hasRunEnded, isWaveRunning } from '../runPhase'
 import type {
   EnemyState,
   ImpactEvent,
@@ -70,7 +70,6 @@ function moveEnemies(
     enemies,
     lives,
     phase: lives === 0 ? 'defeat' : state.phase,
-    isPaused: lives === 0 ? false : state.isPaused,
     pendingSpawns: lives === 0 ? [] : state.pendingSpawns,
     projectiles: lives === 0 ? [] : state.projectiles,
   }
@@ -196,17 +195,11 @@ function resolveWave(state: SimulationState): SimulationState {
   return {
     ...state,
     phase: isFinalWave ? 'victory' : 'intermission',
-    isPaused: false,
   }
 }
 
 function reported(events: readonly StepEvent[]): readonly StepEvent[] {
   return events.length === 0 ? NO_STEP_EVENTS : events
-}
-
-/** Whether time moves for the run: a wave is under way and not paused. */
-function isRunning(state: SimulationState): boolean {
-  return state.phase === 'wave-active' && !state.isPaused
 }
 
 /**
@@ -217,7 +210,8 @@ export function advanceGame(
   state: SimulationState,
   delta: number,
 ): StepOutcome {
-  if (!isRunning(state) || delta <= 0) return { state, events: NO_STEP_EVENTS }
+  if (!isWaveRunning(state.phase) || delta <= 0)
+    return { state, events: NO_STEP_EVENTS }
   const spawned = spawnEnemies(state, delta)
   const moved = moveEnemies(spawned, delta)
   if (hasRunEnded(moved.state.phase))

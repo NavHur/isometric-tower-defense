@@ -10,7 +10,7 @@ import {
   followPhase,
 } from '../buildMode/buildMode'
 import type { BuildMode } from '../buildMode/buildMode'
-import { canTogglePause } from '../runPhase'
+import { pauseToggled } from '../runPhase'
 import {
   FIXED_STEP_SECONDS,
   MAX_FRAME_DELTA_SECONDS,
@@ -40,7 +40,6 @@ export type RunSession = SimulationState & {
 export function createInitialState(): SimulationState {
   return {
     phase: 'ready',
-    isPaused: false,
     currency: STARTING_CURRENCY,
     lives: STARTING_LIVES,
     currentWave: 0,
@@ -122,8 +121,8 @@ export function startWave(session: RunSession): RunSession {
 
 /** Pauses or resumes an active wave; outside one there is nothing to pause. */
 export function togglePause(session: RunSession): RunSession {
-  if (!canTogglePause(session.phase)) return session
-  return { ...session, isPaused: !session.isPaused }
+  const phase = pauseToggled(session.phase)
+  return phase === session.phase ? session : { ...session, phase }
 }
 
 /** Applies a build tool transition, keeping the session when nothing changed. */
