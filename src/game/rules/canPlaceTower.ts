@@ -1,4 +1,5 @@
 import { TOWER_STATS } from '../config/balance'
+import { hasRunEnded } from '../runPhase'
 import { terrainAt } from '../terrain'
 import { positionsMatch } from '../utils/hexCoordinates'
 import type {
@@ -13,7 +14,7 @@ export function getPlacementFailure(
   kind: TowerKind,
   position: HexPosition,
 ): PlacementFailure | null {
-  if (state.phase === 'victory' || state.phase === 'defeat') return 'game-ended'
+  if (hasRunEnded(state.phase)) return 'game-ended'
   if (terrainAt(position).kind !== 'open') return 'not-buildable'
   if (state.towers.some((tower) => positionsMatch(tower.position, position))) {
     return 'occupied'

@@ -10,6 +10,7 @@ import {
   followPhase,
 } from '../buildMode/buildMode'
 import type { BuildMode } from '../buildMode/buildMode'
+import { canTogglePause } from '../runPhase'
 import {
   FIXED_STEP_SECONDS,
   MAX_FRAME_DELTA_SECONDS,
@@ -121,7 +122,7 @@ export function startWave(session: RunSession): RunSession {
 
 /** Pauses or resumes an active wave; outside one there is nothing to pause. */
 export function togglePause(session: RunSession): RunSession {
-  if (session.phase !== 'wave-active') return session
+  if (!canTogglePause(session.phase)) return session
   return { ...session, isPaused: !session.isPaused }
 }
 

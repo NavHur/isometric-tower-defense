@@ -1,7 +1,8 @@
 import { placeTower } from '../actions/placeTower'
 import { getPlacementFailure } from '../rules/canPlaceTower'
+import { hasRunEnded } from '../runPhase'
+import type { RunPhase } from '../runPhase'
 import type {
-  GamePhase,
   HexPosition,
   PlacementAttempt,
   PlacementFailure,
@@ -96,9 +97,8 @@ export function clearOutcome(mode: BuildMode): BuildMode {
 }
 
 /** Puts the build tool away once the run is won or lost. */
-export function followPhase(mode: BuildMode, phase: GamePhase): BuildMode {
-  const runEnded = phase === 'victory' || phase === 'defeat'
-  return runEnded ? cancelBuild(mode) : mode
+export function followPhase(mode: BuildMode, phase: RunPhase): BuildMode {
+  return hasRunEnded(phase) ? cancelBuild(mode) : mode
 }
 
 /** Builds the selected tower on `position`, recording the outcome. */

@@ -1,4 +1,5 @@
 import { WAVES } from '../game/config/waves'
+import { canStartWave, canTogglePause } from '../game/runPhase'
 import { useGameStore } from '../game/state/useGameStore'
 
 const PHASE_LABELS = {
@@ -15,7 +16,6 @@ export function WaveControls() {
   const currentWave = useGameStore((state) => state.currentWave)
   const startWave = useGameStore((state) => state.startWave)
   const togglePause = useGameStore((state) => state.togglePause)
-  const canStart = phase === 'ready' || phase === 'intermission'
 
   return (
     <section className="wave-controls" aria-label="Wave controls">
@@ -26,12 +26,12 @@ export function WaveControls() {
         </p>
       </div>
       <div className="wave-actions">
-        {canStart ? (
+        {canStartWave(phase) ? (
           <button type="button" className="primary-action" onClick={startWave}>
             Start wave {Math.min(currentWave + 1, WAVES.length)}
           </button>
         ) : null}
-        {phase === 'wave-active' ? (
+        {canTogglePause(phase) ? (
           <button
             type="button"
             className="secondary-action"

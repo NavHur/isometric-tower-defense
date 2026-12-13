@@ -1,9 +1,10 @@
+import { hasRunEnded } from '../game/runPhase'
 import { useGameStore } from '../game/state/useGameStore'
 
 export function EndStateOverlay() {
   const phase = useGameStore((state) => state.phase)
   const restart = useGameStore((state) => state.restart)
-  if (phase !== 'victory' && phase !== 'defeat') return null
+  if (!hasRunEnded(phase)) return null
 
   const won = phase === 'victory'
   return (

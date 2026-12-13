@@ -2,6 +2,7 @@ import { ENEMY_STATS, TOWER_STATS } from '../config/balance'
 import { WAVES } from '../config/waves'
 import { hasReachedCastle, routePointAt } from '../route'
 import { selectTarget } from '../rules/selectTarget'
+import { canStartWave, hasRunEnded } from '../runPhase'
 import type {
   EnemyState,
   ImpactEvent,
@@ -219,7 +220,7 @@ export function advanceGame(
   if (!isRunning(state) || delta <= 0) return { state, events: NO_STEP_EVENTS }
   const spawned = spawnEnemies(state, delta)
   const moved = moveEnemies(spawned, delta)
-  if (moved.state.phase === 'defeat')
+  if (hasRunEnded(moved.state.phase))
     return { state: moved.state, events: reported(moved.leaks) }
   const hit = resolveProjectiles(moved.state, delta)
   const fired = fireTowers(hit.state, delta)
@@ -230,7 +231,7 @@ export function advanceGame(
 }
 
 export function startNextWave(state: SimulationState): SimulationState {
-  if (state.phase !== 'ready' && state.phase !== 'intermission') return state
+  if (!canStartWave(state.phase)) return state
   const wave = WAVES.at(state.currentWave)
   if (wave === undefined) return state
   return {
