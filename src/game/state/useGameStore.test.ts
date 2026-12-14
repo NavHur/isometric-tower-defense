@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { FIXED_STEP_SECONDS } from '../config/balance'
-import { ROUTE_LENGTH } from '../route'
 import type { StepEvent } from '../types/towerDefense'
 import { useGameStore } from './useGameStore'
 
@@ -29,55 +28,6 @@ describe('useGameStore actions', () => {
     state.advanceFrame(FIXED_STEP_SECONDS)
     unsubscribe()
     expect(notified).toBe(0)
-  })
-})
-
-describe('useGameStore restart', () => {
-  beforeEach(() => useGameStore.setState(useGameStore.getInitialState()))
-
-  it('restarts the complete run', () => {
-    useGameStore.getState().startWave()
-    useGameStore.getState().selectBuild('pulseTower')
-    useGameStore.getState().enterTile(OPEN_TILE)
-    useGameStore.getState().activateTile(OPEN_TILE)
-    useGameStore.setState({
-      enemies: [
-        {
-          id: 'leaking-enemy',
-          kind: 'normal',
-          health: 60,
-          pathProgress: ROUTE_LENGTH,
-        },
-      ],
-    })
-    useGameStore.getState().advanceFrame(FIXED_STEP_SECONDS * 1.5)
-    expect(useGameStore.getState()).toMatchObject({
-      currentWave: 1,
-      lives: 9,
-      enemies: [expect.objectContaining({ id: 'enemy-1' })],
-      frameEvents: [expect.objectContaining({ kind: 'leak' })],
-      buildMode: { hoveredTile: OPEN_TILE, lastOutcome: { kind: 'placed' } },
-    })
-    useGameStore.getState().restart()
-    expect(useGameStore.getState()).toMatchObject({
-      phase: 'ready',
-      currency: 150,
-      lives: 10,
-      currentWave: 0,
-      towers: [],
-      enemies: [],
-      frameEvents: [],
-      buildMode: { selectedBuild: null, hoveredTile: null, lastOutcome: null },
-    })
-  })
-
-  it('preserves the step cadence through restart', () => {
-    useGameStore.getState().startWave()
-    useGameStore.getState().advanceFrame(FIXED_STEP_SECONDS * 1.5)
-    useGameStore.getState().restart()
-    useGameStore.getState().startWave()
-    useGameStore.getState().advanceFrame(FIXED_STEP_SECONDS * 0.6)
-    expect(useGameStore.getState().enemies).toHaveLength(1)
   })
 })
 

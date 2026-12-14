@@ -1,5 +1,6 @@
 import { TOWER_STATS } from '../game/config/balance'
 import { usePlacementMessage } from '../game/buildMode/useBuildMode'
+import { canSelectBuild } from '../game/session/runSession'
 import { useGameStore } from '../game/state/useGameStore'
 
 interface BuildButtonState {
@@ -28,6 +29,7 @@ export function BuildTray() {
   const selectedBuild = useGameStore((state) => state.buildMode.selectedBuild)
   const placementMessage = usePlacementMessage()
   const currency = useGameStore((state) => state.currency)
+  const canBuild = useGameStore(canSelectBuild)
   const selectBuild = useGameStore((state) => state.selectBuild)
   const cancelBuild = useGameStore((state) => state.cancelBuild)
   const isSelected = selectedBuild === 'pulseTower'
@@ -44,7 +46,7 @@ export function BuildTray() {
           type="button"
           className={`build-button${isSelected ? ' is-selected' : ''}`}
           aria-pressed={isSelected}
-          disabled={!canAfford && !isSelected}
+          disabled={!canBuild || (!canAfford && !isSelected)}
           onClick={() =>
             isSelected ? cancelBuild() : selectBuild('pulseTower')
           }

@@ -52,6 +52,7 @@ The same size rules apply to application code, tests, and maintained tooling: at
 - `src/game/config` — board offset, waves, and balance values
 - `src/game/terrain.ts` — island, scenery, and water classification
 - `src/game/route.ts` — the authored route and every route query
+- `src/game/runPhase.ts` — run outcomes, wave starts, and pause controls
 - `src/game/utils` — axial coordinate helpers
 - `src/game/rules` — pure placement and targeting decisions
 - `src/game/actions` — deterministic simulation transitions

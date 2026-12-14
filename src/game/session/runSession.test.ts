@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { selectBuild } from '../buildMode/buildMode'
 import { FIXED_STEP_SECONDS, MAX_FRAME_DELTA_SECONDS } from '../config/balance'
 import { WAVES } from '../config/waves'
 import { ROUTE_LENGTH } from '../route'
@@ -7,17 +6,22 @@ import type { ProjectileState } from '../types/towerDefense'
 import {
   activateTile,
   advanceFrame,
+  canSelectBuild,
+  cancelBuild,
+  enterTile,
   newRunSession,
+  placementMessage,
+  restart,
+  selectBuild,
   startWave,
   togglePause,
-  updateBuildMode,
 } from './runSession'
 import type { RunSession } from './runSession'
 
 const OPEN_TILE = { q: -4, r: 1 }
 
 function withTool(session: RunSession = newRunSession()) {
-  return updateBuildMode(session, (mode) => selectBuild(mode, 'pulseTower'))
+  return selectBuild(session, 'pulseTower')
 }
 
 function projectileLandingIn(
@@ -173,9 +177,25 @@ describe('run session building', () => {
     })
   })
 
+  it.each(['victory', 'defeat'] as const)(
+    'refuses the build tool once the run ends in %s',
+    (phase) => {
+      const ended = { ...newRunSession(), phase }
+      expect(selectBuild(ended, 'pulseTower')).toBe(ended)
+      expect(canSelectBuild(ended)).toBe(false)
+      expect(placementMessage(ended)).toBeNull()
+    },
+  )
+
+  it('offers the build tool and its prompt while the run is live', () => {
+    const session = newRunSession()
+    expect(canSelectBuild(session)).toBe(true)
+    expect(placementMessage(session)).toBeTypeOf('string')
+  })
+
   it('keeps the same session when the tool does not change', () => {
     const session = newRunSession()
-    expect(updateBuildMode(session, (mode) => mode)).toBe(session)
+    expect(cancelBuild(session)).toBe(session)
   })
 })
 
@@ -192,7 +212,46 @@ describe('run session wave controls', () => {
     const ready = newRunSession()
     expect(togglePause(ready)).toBe(ready)
     const paused = togglePause(startWave(ready))
-    expect(paused.isPaused).toBe(true)
-    expect(togglePause(paused).isPaused).toBe(false)
+    expect(paused.phase).toBe('paused')
+    expect(togglePause(paused).phase).toBe('wave-active')
+  })
+})
+
+describe('run session restart', () => {
+  it('starts a fresh run, dropping the wave, towers, events, and hover', () => {
+    const hovering = enterTile(startWave(withTool()), OPEN_TILE)
+    const built = activateTile(hovering, OPEN_TILE).session
+    const leaking = {
+      ...built,
+      lives: 1,
+      enemies: [
+        {
+          id: 'leaking-enemy',
+          kind: 'normal' as const,
+          health: 60,
+          pathProgress: ROUTE_LENGTH,
+        },
+      ],
+    }
+    const defeated = advanceFrame(leaking, FIXED_STEP_SECONDS)
+    expect(defeated).toMatchObject({
+      phase: 'defeat',
+      towers: [expect.anything()],
+      frameEvents: [expect.objectContaining({ kind: 'leak' })],
+      buildMode: { hoveredTile: OPEN_TILE },
+    })
+    expect(restart(defeated)).toStrictEqual(newRunSession())
+  })
+
+  it('carries frame time not yet stepped into the new run', () => {
+    const midStep = advanceFrame(
+      startWave(newRunSession()),
+      FIXED_STEP_SECONDS * 1.5,
+    )
+    const restarted = startWave(restart(midStep))
+    expect(restarted.unsteppedSeconds).toBeCloseTo(FIXED_STEP_SECONDS / 2)
+    expect(
+      advanceFrame(restarted, FIXED_STEP_SECONDS * 0.6).enemies,
+    ).toHaveLength(1)
   })
 })

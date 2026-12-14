@@ -6,10 +6,16 @@ import {
 import {
   IDLE_BUILD_MODE,
   activateTile as activateBuildTile,
+  cancelBuild as cancelBuildTool,
   clearOutcome,
+  enterTile as enterBuildTile,
   followPhase,
+  leaveTile as leaveBuildTile,
+  placementMessage as buildPlacementMessage,
+  selectBuild as selectBuildTool,
 } from '../buildMode/buildMode'
 import type { BuildMode } from '../buildMode/buildMode'
+import { hasRunEnded, pauseToggled } from '../runPhase'
 import {
   FIXED_STEP_SECONDS,
   MAX_FRAME_DELTA_SECONDS,
@@ -21,6 +27,7 @@ import type {
   PlacementAttempt,
   SimulationState,
   StepEvent,
+  TowerKind,
 } from '../types/towerDefense'
 
 /** One run of the game: the simulation, the build tool, and the last report. */
@@ -39,7 +46,6 @@ export type RunSession = SimulationState & {
 export function createInitialState(): SimulationState {
   return {
     phase: 'ready',
-    isPaused: false,
     currency: STARTING_CURRENCY,
     lives: STARTING_LIVES,
     currentWave: 0,
@@ -62,6 +68,14 @@ export function newRunSession(unsteppedSeconds = 0): RunSession {
     unsteppedSeconds,
     buildMode: IDLE_BUILD_MODE,
   }
+}
+
+/**
+ * Throws the run away and starts a fresh one. Frame time not yet stepped
+ * carries over, so restarting keeps the fixed-step cadence.
+ */
+export function restart(session: RunSession): RunSession {
+  return newRunSession(session.unsteppedSeconds)
 }
 
 /** Spends `seconds` in fixed steps, collecting their events in order. */
@@ -121,17 +135,54 @@ export function startWave(session: RunSession): RunSession {
 
 /** Pauses or resumes an active wave; outside one there is nothing to pause. */
 export function togglePause(session: RunSession): RunSession {
-  if (session.phase !== 'wave-active') return session
-  return { ...session, isPaused: !session.isPaused }
+  const phase = pauseToggled(session.phase)
+  return phase === session.phase ? session : { ...session, phase }
 }
 
-/** Applies a build tool transition, keeping the session when nothing changed. */
-export function updateBuildMode(
-  session: RunSession,
-  transition: (mode: BuildMode) => BuildMode,
-): RunSession {
-  const buildMode = transition(session.buildMode)
+/** Keeps the session when the build tool did not change. */
+function withBuildMode(session: RunSession, buildMode: BuildMode): RunSession {
   return buildMode === session.buildMode ? session : { ...session, buildMode }
+}
+
+/** Whether the build tool can be taken up; an ended run has none. */
+export function canSelectBuild(session: Pick<RunSession, 'phase'>): boolean {
+  return !hasRunEnded(session.phase)
+}
+
+/** The placement prompt, or null once the run has ended. */
+export function placementMessage(
+  session: Pick<RunSession, 'phase' | 'buildMode'>,
+): string | null {
+  return canSelectBuild(session)
+    ? buildPlacementMessage(session.buildMode)
+    : null
+}
+
+/** Takes up the build tool for `kind`, unless the run has ended. */
+export function selectBuild(session: RunSession, kind: TowerKind): RunSession {
+  if (!canSelectBuild(session)) return session
+  return withBuildMode(session, selectBuildTool(session.buildMode, kind))
+}
+
+/** Puts the build tool away; the pointer's hover survives it. */
+export function cancelBuild(session: RunSession): RunSession {
+  return withBuildMode(session, cancelBuildTool(session.buildMode))
+}
+
+/** The pointer entered the build target at `position`. */
+export function enterTile(
+  session: RunSession,
+  position: HexPosition,
+): RunSession {
+  return withBuildMode(session, enterBuildTile(session.buildMode, position))
+}
+
+/** The pointer left the build target at `position`; a late leave is stale. */
+export function leaveTile(
+  session: RunSession,
+  position: HexPosition,
+): RunSession {
+  return withBuildMode(session, leaveBuildTile(session.buildMode, position))
 }
 
 /** Uses the build tool on `position`, building there when it is legal. */

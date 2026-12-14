@@ -1,3 +1,5 @@
+import type { RunPhase } from '../runPhase'
+
 export interface HexPosition {
   q: number
   r: number
@@ -7,13 +9,6 @@ export interface HexPoint {
   q: number
   r: number
 }
-
-export type GamePhase =
-  | 'ready'
-  | 'wave-active'
-  | 'intermission'
-  | 'victory'
-  | 'defeat'
 
 export type EnemyKind = 'normal' | 'fast'
 export type TowerKind = 'pulseTower'
@@ -63,8 +58,7 @@ export type PlacementAttempt =
   | { ok: false; reason: 'no-build-selected' }
 
 export interface SimulationState {
-  phase: GamePhase
-  isPaused: boolean
+  phase: RunPhase
   currency: number
   lives: number
   currentWave: number

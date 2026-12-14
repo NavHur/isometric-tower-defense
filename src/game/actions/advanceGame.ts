@@ -2,6 +2,8 @@ import { ENEMY_STATS, TOWER_STATS } from '../config/balance'
 import { WAVES } from '../config/waves'
 import { hasReachedCastle, routePointAt } from '../route'
 import { selectTarget } from '../rules/selectTarget'
+import { canStartWave, hasRunEnded, isWaveRunning } from '../runPhase'
+import type { RunOutcome } from '../runPhase'
 import type {
   EnemyState,
   ImpactEvent,
@@ -17,6 +19,11 @@ import { worldDistance } from '../utils/hexCoordinates'
 
 /** Shared by every step that reports nothing, so the reference stays stable. */
 export const NO_STEP_EVENTS: readonly StepEvent[] = []
+
+/** Ends the run: nothing more spawns and nothing still in flight lands. */
+function endRun(state: SimulationState, outcome: RunOutcome): SimulationState {
+  return { ...state, phase: outcome, pendingSpawns: [], projectiles: [] }
+}
 
 function spawnEnemies(state: SimulationState, delta: number): SimulationState {
   let countdown = state.spawnCountdown - delta
@@ -64,16 +71,8 @@ function moveEnemies(
     return [{ ...enemy, pathProgress }]
   })
 
-  const moved: SimulationState = {
-    ...state,
-    enemies,
-    lives,
-    phase: lives === 0 ? 'defeat' : state.phase,
-    isPaused: lives === 0 ? false : state.isPaused,
-    pendingSpawns: lives === 0 ? [] : state.pendingSpawns,
-    projectiles: lives === 0 ? [] : state.projectiles,
-  }
-  return { state: moved, leaks }
+  const moved = { ...state, enemies, lives }
+  return { state: lives === 0 ? endRun(moved, 'defeat') : moved, leaks }
 }
 
 /** Advances projectiles in flight; one whose target is gone vanishes unreported. */
@@ -184,28 +183,19 @@ function fireTowers(state: SimulationState, delta: number): SimulationState {
 
 function resolveWave(state: SimulationState): SimulationState {
   if (
-    state.phase !== 'wave-active' ||
+    !isWaveRunning(state.phase) ||
     state.pendingSpawns.length > 0 ||
     state.enemies.length > 0 ||
     state.projectiles.length > 0
   ) {
     return state
   }
-  const isFinalWave = state.currentWave >= WAVES.length
-  return {
-    ...state,
-    phase: isFinalWave ? 'victory' : 'intermission',
-    isPaused: false,
-  }
+  if (state.currentWave >= WAVES.length) return endRun(state, 'victory')
+  return { ...state, phase: 'intermission' }
 }
 
 function reported(events: readonly StepEvent[]): readonly StepEvent[] {
   return events.length === 0 ? NO_STEP_EVENTS : events
-}
-
-/** Whether time moves for the run: a wave is under way and not paused. */
-function isRunning(state: SimulationState): boolean {
-  return state.phase === 'wave-active' && !state.isPaused
 }
 
 /**
@@ -216,10 +206,11 @@ export function advanceGame(
   state: SimulationState,
   delta: number,
 ): StepOutcome {
-  if (!isRunning(state) || delta <= 0) return { state, events: NO_STEP_EVENTS }
+  if (!isWaveRunning(state.phase) || delta <= 0)
+    return { state, events: NO_STEP_EVENTS }
   const spawned = spawnEnemies(state, delta)
   const moved = moveEnemies(spawned, delta)
-  if (moved.state.phase === 'defeat')
+  if (hasRunEnded(moved.state.phase))
     return { state: moved.state, events: reported(moved.leaks) }
   const hit = resolveProjectiles(moved.state, delta)
   const fired = fireTowers(hit.state, delta)
@@ -230,7 +221,7 @@ export function advanceGame(
 }
 
 export function startNextWave(state: SimulationState): SimulationState {
-  if (state.phase !== 'ready' && state.phase !== 'intermission') return state
+  if (!canStartWave(state.phase)) return state
   const wave = WAVES.at(state.currentWave)
   if (wave === undefined) return state
   return {

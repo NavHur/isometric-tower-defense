@@ -97,6 +97,7 @@ describe('enemy leak events', () => {
       STEP,
     )
     expect(state.phase).toBe('defeat')
+    expect(state.projectiles).toHaveLength(0)
     expect(events).toStrictEqual([
       {
         kind: 'leak',
@@ -148,7 +149,7 @@ describe('ignored step events', () => {
   it('reports nothing while paused', () => {
     const { events } = advanceGame(
       combat({
-        isPaused: true,
+        phase: 'paused',
         enemies: [enemy()],
         projectiles: [projectile()],
       }),

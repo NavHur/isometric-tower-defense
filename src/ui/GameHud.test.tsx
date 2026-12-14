@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useGameStore } from '../game/state/useGameStore'
 import { GameHud } from './GameHud'
 
+const selectionPrompt = 'Select the tower, then choose an open grass hex.'
+
 describe('GameHud', () => {
   beforeEach(() => useGameStore.getState().restart())
 
@@ -28,10 +30,20 @@ describe('GameHud', () => {
     expect(
       screen.getByRole('button', { name: 'Build tower' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Select the tower, then choose an open grass hex.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText(selectionPrompt)).toBeInTheDocument()
   })
+
+  it.each(['victory', 'defeat'] as const)(
+    'disables building and clears the prompt after %s until restart',
+    (phase) => {
+      useGameStore.setState({ phase })
+      render(<GameHud />)
+      expect(screen.getByRole('button', { name: 'Build tower' })).toBeDisabled()
+      expect(screen.queryByText(selectionPrompt)).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+      expect(screen.getByText(selectionPrompt)).toBeInTheDocument()
+    },
+  )
 
   it('starts and pauses a wave', () => {
     render(<GameHud />)
