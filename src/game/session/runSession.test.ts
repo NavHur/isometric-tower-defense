@@ -6,9 +6,11 @@ import type { ProjectileState } from '../types/towerDefense'
 import {
   activateTile,
   advanceFrame,
+  canSelectBuild,
   cancelBuild,
   enterTile,
   newRunSession,
+  placementMessage,
   restart,
   selectBuild,
   startWave,
@@ -180,8 +182,16 @@ describe('run session building', () => {
     (phase) => {
       const ended = { ...newRunSession(), phase }
       expect(selectBuild(ended, 'pulseTower')).toBe(ended)
+      expect(canSelectBuild(ended)).toBe(false)
+      expect(placementMessage(ended)).toBeNull()
     },
   )
+
+  it('offers the build tool and its prompt while the run is live', () => {
+    const session = newRunSession()
+    expect(canSelectBuild(session)).toBe(true)
+    expect(placementMessage(session)).toBeTypeOf('string')
+  })
 
   it('keeps the same session when the tool does not change', () => {
     const session = newRunSession()

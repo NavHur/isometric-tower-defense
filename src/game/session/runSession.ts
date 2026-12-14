@@ -11,6 +11,7 @@ import {
   enterTile as enterBuildTile,
   followPhase,
   leaveTile as leaveBuildTile,
+  placementMessage as buildPlacementMessage,
   selectBuild as selectBuildTool,
 } from '../buildMode/buildMode'
 import type { BuildMode } from '../buildMode/buildMode'
@@ -143,9 +144,23 @@ function withBuildMode(session: RunSession, buildMode: BuildMode): RunSession {
   return buildMode === session.buildMode ? session : { ...session, buildMode }
 }
 
+/** Whether the build tool can be taken up; an ended run has none. */
+export function canSelectBuild(session: Pick<RunSession, 'phase'>): boolean {
+  return !hasRunEnded(session.phase)
+}
+
+/** The placement prompt, or null once the run has ended. */
+export function placementMessage(
+  session: Pick<RunSession, 'phase' | 'buildMode'>,
+): string | null {
+  return canSelectBuild(session)
+    ? buildPlacementMessage(session.buildMode)
+    : null
+}
+
 /** Takes up the build tool for `kind`, unless the run has ended. */
 export function selectBuild(session: RunSession, kind: TowerKind): RunSession {
-  if (hasRunEnded(session.phase)) return session
+  if (!canSelectBuild(session)) return session
   return withBuildMode(session, selectBuildTool(session.buildMode, kind))
 }
 
