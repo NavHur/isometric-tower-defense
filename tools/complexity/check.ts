@@ -16,13 +16,15 @@ const check = Effect.gen(function* checkComplexity() {
     prefix: 'tower-defense-complexity-',
   })
   const config = path.join(directory, '.oxlintrc.json')
+  // The config sits in a temporary directory, so the plugin resolves from here.
+  const plugin = yield* path.fromFileUrl(
+    new URL(import.meta.resolve('@navhur/oxlint-rules/cognitive-complexity')),
+  )
   yield* fs.writeFileString(
     config,
     JSON.stringify({
       categories: { correctness: 'off' },
-      jsPlugins: [
-        { name: 'pbp', specifier: path.resolve('tools/oxlint-plugin/pbp.ts') },
-      ],
+      jsPlugins: [{ name: 'pbp', specifier: plugin }],
       rules: yield* requireComplexityRules(lint.rules),
     }),
   )
