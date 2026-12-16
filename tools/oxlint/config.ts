@@ -127,7 +127,8 @@ export const lint: OxlintConfig = {
   ignorePatterns: ['dist', 'playwright-report', 'test-results'],
   jsPlugins: [
     { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
-    { name: 'pbp', specifier: './tools/oxlint-plugin/pbp.ts' },
+    { name: 'pbp', specifier: '@navhur/oxlint-rules/cognitive-complexity' },
+    { name: 'props', specifier: '@navhur/oxlint-rules/max-props' },
   ],
   rules: {
     ...offRules,
@@ -135,7 +136,7 @@ export const lint: OxlintConfig = {
     ...reactCompilerRules,
     complexity: ['error', { max: 18, variant: 'classic' }],
     'pbp/cognitive-complexity': ['error', { max: 6 }],
-    'pbp/max-props': ['error', { max: 8 }],
+    'props/max-props': ['error', { max: 8 }],
     'max-statements': ['error', { max: 10 }],
     'max-lines-per-function': ['error', { max: 50, IIFEs: true }],
     'react/jsx-max-depth': ['error', { max: 2 }],
