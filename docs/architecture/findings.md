@@ -6,7 +6,8 @@ Reviewed 2026-12-19 on main at `b127cefbd6a5a597fd5cbdaeb80fffa1b8a2ab22`.
 
 - **Count Fixed steps consistently across Frames (Strong, open).** On a fresh active wave, advanceFrame ran two steps for 100 ms but only one for 51 ms followed by 49 ms. Enemy progress was 0.085 versus 0.0425. The inputs sum to the same number, but subtracting a step left the split run with 0.049999999999999996 seconds. In the Run session’s runFixedSteps, normalize the remainder after subtraction by rounding values within floating-point tolerance of a full step to that step. Compare progress and carry for equivalent frame sequences, including pause and restart. (src/game/session/runSession.ts)
 
-- **Settle shots when their target dies (Strong, open).** A second shot at the last enemy stays in flight after the first kills it. The scene hides the shot, but the simulation waits one more Fixed step for intermission or victory. Reopened from December 5 (Speculative, marked possibly resolved December 12). The scene still looks up the source tower and target. Have projectile resolution discard shots whose targets died in this step. In a two-shot fixture with 50 ms and 150 ms remaining, check for one reward and immediate wave completion on both an intermediate and the final wave. (src/game/actions/advanceGame.ts, src/scene/projectiles/Projectile.tsx)
+- **Settle shots when their target dies (Strong, open).** A second shot at the last enemy stays in flight after the first kills it. The scene hides the shot, but the simulation waits one more Fixed step for intermission or victory. Earlier finding — Settle projectile flight in the simulation (Speculative, marked possibly resolved December 12). (first seen 2026-12-05) The scene still looks up the source tower and target. Have projectile resolution discard shots whose targets died in this step. In a two-shot fixture with 50 ms and 150 ms remaining, check for one reward and immediate wave completion on both an intermediate and the final wave. (src/game/actions/advanceGame.ts, src/scene/projectiles/Projectile.tsx)
+- **Right-click cancels the build despite stopPropagation (Worth fixing, reopened).** Marked possibly resolved December 12, still open today: BuildTile.tsx:44 stops only the R3F event, so the DOM handler in GameCanvas still cancels the build. See 'Earlier findings'.
 
 ## Earlier findings
 
@@ -16,9 +17,9 @@ Reviewed 2026-12-19 on main at `b127cefbd6a5a597fd5cbdaeb80fffa1b8a2ab22`.
 
 - [possibly resolved 2026-12-05, not raised; build mode reworked] Bug: Escape/right-click cancel leaves crosshair cursor until pointer leaves the tile (read, not run). (first seen 2026-11-29)
 
-- **2026-12-19** Possibly resolved. activateTile now reports no-build-selected. Earlier finding — [possibly resolved 2026-12-05, not raised] Bug: placing with no tower selected reports 'not-buildable' (useGameStore.ts); a test locks it in. (first seen 2026-11-29)
+- **2026-12-19** Possibly resolved. activateTile (src/game/buildMode/buildMode.ts) now reports no-build-selected. Earlier finding — [possibly resolved 2026-12-05, not raised] Bug: placing with no tower selected reports 'not-buildable' (useGameStore.ts:57); a test locks it in. (first seen 2026-11-29)
 
-- [possibly resolved 2026-12-05, not raised; related: projectile flight row] Simulation should report what happened — combat effects infer impacts from frame diffs, duplicating advanceGame's hit rule (Strong). (first seen 2026-11-29)
+- [possibly resolved 2026-12-05, not raised; related: 'Settle shots when their target dies' above] Simulation should report what happened — combat effects infer impacts from frame diffs, duplicating advanceGame's hit rule (Strong). (first seen 2026-11-29)
 
 - [possibly resolved 2026-12-05, not raised] Bug: on defeat all projectiles clear, so an impact burst plays for bolts that did no damage (inferred, not run). (first seen 2026-11-29)
 
@@ -28,7 +29,7 @@ Reviewed 2026-12-19 on main at `b127cefbd6a5a597fd5cbdaeb80fffa1b8a2ab22`.
 
 - **2026-12-19** Still open. Board and tile components repeat scale 1.025, while ArcaneTower and PlacementPreview still choose their own heights. Earlier finding — [open 2026-12-12 as Worth exploring 'One scene module for board space': heights/scale hard-coded ~10 places, board offset applied twice, pose math untested inside React components, map.ts pass-through] [open, upgraded to Worth exploring 2026-12-05: surface heights 0.215/0.205/0.202 per placer, tile scale 1.025 x4, render offset in game/config] One hex-to-world placement module — nine scene files hand-pick heights; rules borrow world-space distance (Speculative). (first seen 2026-11-29)
 
-- **2026-12-19** Resolved. GLOSSARY.md defines the Run session, Run phase, Fixed step and Terrain. Earlier finding — [open, still none 2026-12-05] No GLOSSARY.md or docs/adr/. (first seen 2026-11-29)
+- **2026-12-19** Resolved. GLOSSARY.md defines the Run session, Run phase, Fixed step and Terrain. The docs/adr/ half is withdrawn: docs/agents/domain.md says ADRs are created only when needed and their absence isn't flagged. Earlier finding — [open, still none 2026-12-05] No GLOSSARY.md or docs/adr/. (first seen 2026-11-29)
 
 - **2026-12-19** Resolved. The store now applies one update per Frame. “Count Fixed steps consistently across Frames” above covers a separate rounding bug in the Run session. Earlier finding — [possibly resolved 2026-12-12, not raised (PR #39 merged 12-06)] [previously open] Game turns frame time into fixed steps (Strong, top pick): GameLoop step loop can update the store several times per frame, forcing a 'subscribe and compare, don't select' rule on all step-event readers; 4 commits fixed/re-explained it; step loop untested. (first seen 2026-12-05)
 
