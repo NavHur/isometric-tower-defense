@@ -85,22 +85,20 @@ export function restart(session: RunSession): RunSession {
  */
 const STEP_ROUNDING_TOLERANCE_SECONDS = 1e-9
 
-/**
- * Snaps time that rounding error left just off a whole number of fixed steps
- * onto it, so 51 ms then 49 ms makes two steps, as one 100 ms frame does.
- */
-function withoutRoundingError(seconds: number): number {
-  const wholeSteps =
+/** Snaps durations less than 1 ns from a fixed-step boundary to that boundary. */
+function snapToWholeFixedSteps(seconds: number): number {
+  const nearestStepBoundarySeconds =
     Math.round(seconds / FIXED_STEP_SECONDS) * FIXED_STEP_SECONDS
-  return Math.abs(seconds - wholeSteps) < STEP_ROUNDING_TOLERANCE_SECONDS
-    ? wholeSteps
+  return Math.abs(seconds - nearestStepBoundarySeconds) <
+    STEP_ROUNDING_TOLERANCE_SECONDS
+    ? nearestStepBoundarySeconds
     : seconds
 }
 
 /** Spends `seconds` in fixed steps, collecting their events in order. */
 function runFixedSteps(simulation: SimulationState, seconds: number) {
   let state = simulation
-  let unsteppedSeconds = withoutRoundingError(seconds)
+  let unsteppedSeconds = snapToWholeFixedSteps(seconds)
   const events: StepEvent[] = []
   while (unsteppedSeconds >= FIXED_STEP_SECONDS) {
     const { state: stepped, events: stepEvents } = advanceGame(
@@ -109,7 +107,7 @@ function runFixedSteps(simulation: SimulationState, seconds: number) {
     )
     events.push(...stepEvents)
     state = stepped
-    unsteppedSeconds = withoutRoundingError(
+    unsteppedSeconds = snapToWholeFixedSteps(
       unsteppedSeconds - FIXED_STEP_SECONDS,
     )
   }

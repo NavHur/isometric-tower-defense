@@ -22,6 +22,37 @@ function clockOutcome(session: RunSession) {
   }
 }
 
+describe('advanceFrame fixed-step boundaries', () => {
+  it('runs two steps in 100 ms', () => {
+    const wave = startWave(newRunSession())
+    expect(clockOutcome(advanceFrame(wave, 0.1))).toStrictEqual({
+      progress: [0.085],
+      unsteppedSeconds: 0,
+    })
+  })
+
+  it('leaves no carry after spending 150 ms in three steps', () => {
+    const wave = startWave(newRunSession())
+    const whole = advanceFrame(wave, 0.15)
+    expect(whole.unsteppedSeconds).toBe(0)
+    expect(clockOutcome(whole)).toStrictEqual(
+      clockOutcome(afterFrames(wave, [0.1, 0.05])),
+    )
+  })
+
+  it('waits for the last 10 µs before spawning the first enemy', () => {
+    const short = advanceFrame(startWave(newRunSession()), 0.04999)
+    expect(clockOutcome(short)).toStrictEqual({
+      progress: [],
+      unsteppedSeconds: 0.04999,
+    })
+    expect(clockOutcome(advanceFrame(short, 0.00001))).toStrictEqual({
+      progress: [0.0425],
+      unsteppedSeconds: 0,
+    })
+  })
+})
+
 describe('advanceFrame step counting', () => {
   it.each([
     [[0.051, 0.049]],
