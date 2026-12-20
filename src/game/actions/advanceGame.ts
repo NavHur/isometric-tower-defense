@@ -194,8 +194,7 @@ function resolveWave(state: SimulationState): SimulationState {
   if (
     !isWaveRunning(state.phase) ||
     state.pendingSpawns.length > 0 ||
-    state.enemies.length > 0 ||
-    state.projectiles.length > 0
+    state.enemies.length > 0
   ) {
     return state
   }
