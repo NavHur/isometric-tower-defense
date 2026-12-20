@@ -118,9 +118,18 @@ function resolveProjectiles(
     }
     return [{ ...enemy, health }]
   })
+  const killedEnemyIds = new Set(kills.map((kill) => kill.enemyId))
 
   return {
-    state: { ...state, enemies, projectiles, currency },
+    state: {
+      ...state,
+      enemies,
+      // Shots settle in the same step that kills their target.
+      projectiles: projectiles.filter(
+        (projectile) => !killedEnemyIds.has(projectile.targetEnemyId),
+      ),
+      currency,
+    },
     events: [...impacts, ...kills],
   }
 }
@@ -185,8 +194,7 @@ function resolveWave(state: SimulationState): SimulationState {
   if (
     !isWaveRunning(state.phase) ||
     state.pendingSpawns.length > 0 ||
-    state.enemies.length > 0 ||
-    state.projectiles.length > 0
+    state.enemies.length > 0
   ) {
     return state
   }
