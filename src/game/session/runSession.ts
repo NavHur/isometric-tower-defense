@@ -78,10 +78,29 @@ export function restart(session: RunSession): RunSession {
   return newRunSession(session.unsteppedSeconds)
 }
 
+/**
+ * How far frame time may sit from a whole number of fixed steps and still
+ * count as that number. Adding and subtracting decimal seconds leaves
+ * binary rounding error near 1e-17 s; real frame time differs by far more.
+ */
+const STEP_ROUNDING_TOLERANCE_SECONDS = 1e-9
+
+/**
+ * Snaps time that rounding error left just off a whole number of fixed steps
+ * onto it, so 51 ms then 49 ms makes two steps, as one 100 ms frame does.
+ */
+function withoutRoundingError(seconds: number): number {
+  const wholeSteps =
+    Math.round(seconds / FIXED_STEP_SECONDS) * FIXED_STEP_SECONDS
+  return Math.abs(seconds - wholeSteps) < STEP_ROUNDING_TOLERANCE_SECONDS
+    ? wholeSteps
+    : seconds
+}
+
 /** Spends `seconds` in fixed steps, collecting their events in order. */
 function runFixedSteps(simulation: SimulationState, seconds: number) {
   let state = simulation
-  let unsteppedSeconds = seconds
+  let unsteppedSeconds = withoutRoundingError(seconds)
   const events: StepEvent[] = []
   while (unsteppedSeconds >= FIXED_STEP_SECONDS) {
     const { state: stepped, events: stepEvents } = advanceGame(
@@ -90,7 +109,9 @@ function runFixedSteps(simulation: SimulationState, seconds: number) {
     )
     events.push(...stepEvents)
     state = stepped
-    unsteppedSeconds -= FIXED_STEP_SECONDS
+    unsteppedSeconds = withoutRoundingError(
+      unsteppedSeconds - FIXED_STEP_SECONDS,
+    )
   }
   return { state, events, unsteppedSeconds }
 }
