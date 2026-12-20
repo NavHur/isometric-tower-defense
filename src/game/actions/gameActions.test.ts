@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { TOWER_STATS } from '../config/balance'
+import { ENEMY_STATS, TOWER_STATS } from '../config/balance'
+import { WAVES } from '../config/waves'
 import { ROUTE_LENGTH } from '../route'
 import { createInitialState } from '../session/runSession'
 import type { HexPosition, SimulationState } from '../types/towerDefense'
@@ -134,6 +135,49 @@ describe('combat outcomes', () => {
     expect(result.enemies).toHaveLength(0)
     expect(result.currency).toBe(9)
   })
+})
+
+/** The wave's last enemy, with a killing shot landing now and another behind. */
+function lastEnemyUnderTwoShots(currentWave: number): SimulationState {
+  const shot = {
+    sourceTowerId: 'tower-1',
+    targetEnemyId: 'enemy-1',
+    damage: 20,
+    travelDuration: 0.2,
+  }
+  return {
+    ...createInitialState(),
+    phase: 'wave-active',
+    currentWave,
+    currency: 0,
+    enemies: [{ id: 'enemy-1', kind: 'fast', health: 20, pathProgress: 4 }],
+    projectiles: [
+      { ...shot, id: 'projectile-1', travelRemaining: 0.05 },
+      { ...shot, id: 'projectile-2', travelRemaining: 0.15 },
+    ],
+  }
+}
+
+describe('shots at an enemy that dies', () => {
+  it.each([
+    ['an intermediate wave', 1, 'intermission'],
+    ['the final wave', WAVES.length, 'victory'],
+  ])(
+    'settles the second shot with the kill and ends %s at once',
+    (_, currentWave, endPhase) => {
+      const { state, events } = advanceGame(
+        lastEnemyUnderTwoShots(currentWave),
+        TICK_SECONDS,
+      )
+      expect(state.projectiles).toStrictEqual([])
+      expect(state.currency).toBe(ENEMY_STATS.fast.reward)
+      expect(events.map((event) => event.kind)).toStrictEqual([
+        'impact',
+        'kill',
+      ])
+      expect(state.phase).toBe(endPhase)
+    },
+  )
 })
 
 describe('victory conditions', () => {
