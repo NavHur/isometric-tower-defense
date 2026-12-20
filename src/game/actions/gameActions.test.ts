@@ -137,8 +137,8 @@ describe('combat outcomes', () => {
   })
 })
 
-/** The wave's last enemy, with a killing shot landing now and another behind. */
-function lastEnemyUnderTwoShots(currentWave: number): SimulationState {
+/** One enemy, with a killing shot landing now and another behind. */
+function enemyUnderTwoShots(currentWave: number): SimulationState {
   const shot = {
     sourceTowerId: 'tower-1',
     targetEnemyId: 'enemy-1',
@@ -159,6 +159,33 @@ function lastEnemyUnderTwoShots(currentWave: number): SimulationState {
 }
 
 describe('shots at an enemy that dies', () => {
+  it('keeps a shot in flight toward a surviving enemy', () => {
+    const initial = enemyUnderTwoShots(1)
+    const shot = {
+      id: 'projectile-3',
+      sourceTowerId: 'tower-1',
+      targetEnemyId: 'enemy-2',
+      damage: 20,
+      travelDuration: 0.2,
+      travelRemaining: 0.15,
+    }
+    const { state } = advanceGame(
+      {
+        ...initial,
+        enemies: [
+          ...initial.enemies,
+          { id: 'enemy-2', kind: 'fast', health: 20, pathProgress: 2 },
+        ],
+        projectiles: [...initial.projectiles, shot],
+      },
+      TICK_SECONDS,
+    )
+    expect(state.projectiles).toStrictEqual([
+      { ...shot, travelRemaining: shot.travelRemaining - TICK_SECONDS },
+    ])
+    expect(state.phase).toBe('wave-active')
+  })
+
   it.each([
     ['an intermediate wave', 1, 'intermission'],
     ['the final wave', WAVES.length, 'victory'],
@@ -166,7 +193,7 @@ describe('shots at an enemy that dies', () => {
     'settles the second shot with the kill and ends %s at once',
     (_, currentWave, endPhase) => {
       const { state, events } = advanceGame(
-        lastEnemyUnderTwoShots(currentWave),
+        enemyUnderTwoShots(currentWave),
         TICK_SECONDS,
       )
       expect(state.projectiles).toStrictEqual([])

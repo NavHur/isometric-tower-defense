@@ -118,15 +118,15 @@ function resolveProjectiles(
     }
     return [{ ...enemy, health }]
   })
-  const killed = new Set(kills.map((kill) => kill.enemyId))
+  const killedEnemyIds = new Set(kills.map((kill) => kill.enemyId))
 
   return {
     state: {
       ...state,
       enemies,
-      // A shot settles with its target, so none stays in flight at the dead.
+      // Shots settle in the same step that kills their target.
       projectiles: projectiles.filter(
-        (projectile) => !killed.has(projectile.targetEnemyId),
+        (projectile) => !killedEnemyIds.has(projectile.targetEnemyId),
       ),
       currency,
     },
