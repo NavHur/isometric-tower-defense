@@ -47,6 +47,10 @@ const offRules = {
   'vitest/prefer-to-be-truthy': 'off',
   // prefer-called-times covers the same calls.
   'vitest/prefer-called-once': 'off',
+  // Blank lines around each test block and expect group is house style too.
+  'vitest/padding-around-all': 'off',
+  'vitest/padding-around-expect-groups': 'off',
+  'vitest/padding-around-test-blocks': 'off',
   // Wrapping callback APIs needs `new Promise`.
   'promise/avoid-new': 'off',
 } as const satisfies OxlintConfig['rules']
