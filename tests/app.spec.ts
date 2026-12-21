@@ -45,8 +45,9 @@ class MissingGameBounds extends Data.TaggedError('MissingGameBounds') {
 
 /** Clicks the build hex through the canvas, where the raycaster finds it. */
 async function clickBuildHex(page: Page): Promise<void> {
-  const box = await page.getByTestId('game-container').boundingBox()
-  if (!box) return Effect.runPromise(Effect.fail(new MissingGameBounds()))
+  const bounds = await page.getByTestId('game-container').boundingBox()
+  const box =
+    bounds ?? (await Effect.runPromise(Effect.fail(new MissingGameBounds())))
   const zoom = baselineZoom(box.width, box.height)
   const units = buildHexScreenUnits()
   await page.mouse.click(
