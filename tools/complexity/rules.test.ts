@@ -22,6 +22,7 @@ describe('requireComplexityRules', () => {
         'no-debugger': 'error',
       }),
     )
+
     expect(rules).toStrictEqual({
       complexity: cyclomatic,
       'pbp/cognitive-complexity': cognitive,
@@ -34,6 +35,7 @@ describe('requireComplexityRules', () => {
     [{}, 'complexity'],
   ] as const)('identifies the missing rule in %o', (rules, rule) => {
     const failure = Effect.flip(requireComplexityRules(rules))
+
     expect(Effect.runSync(failure)).toMatchObject({
       _tag: 'MissingComplexityRule',
       rule,

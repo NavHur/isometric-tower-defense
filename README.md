@@ -28,10 +28,10 @@ vp dev
 ```bash
 vp fmt --check      # oxfmt
 vp run lint         # type-aware oxlint and whole-tree complexity checks
-vp run typecheck    # tsrs -b, oxc's Rust port of the TypeScript 7 checker
+vp run typecheck    # tsrs -b --fast, oxc's Rust port of the TypeScript 7 checker
 vp run doctor       # full react-doctor scan, local only (doctor.config.ts)
 vp test run         # unit tests (`vp test` watches)
-vp run build        # tsrs -b, then the Worker build in dist/
+vp run build        # tsrs -b --fast, then the Worker build in dist/
 vp run test:e2e     # Playwright against the build, served by workerd
 ```
 

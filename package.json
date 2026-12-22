@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "tsrs -b && vp build",
+    "build": "tsrs -b --fast && vp build",
     "preview": "vp preview",
     "prepare": "vp config --no-agent",
-    "typecheck": "tsrs -b --pretty",
+    "typecheck": "tsrs -b --fast --pretty",
     "typecheck:tsc": "tsc -b --pretty",
     "lint": "vp lint && node tools/complexity/check.ts",
     "complexity:check": "node tools/complexity/check.ts",
@@ -43,17 +43,18 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^29.1.1",
-    "oxlint": "1.94.0",
+    "oxlint": "1.98.0",
     "react-doctor": "0.9.23",
-    "tsrs": "7.1.0-beta.tsrs4",
+    "tsrs": "7.1.0",
     "typescript": "7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-    "vite-plus": "1.8.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1",
     "wrangler": "^4.169.1",
     "yaml": "2.9.1"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    "tsrs": "7.1.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
   },
   "packageManager": "bun@1.4.4"
 }

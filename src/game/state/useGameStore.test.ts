@@ -11,6 +11,7 @@ describe('useGameStore actions', () => {
   it('returns the placement attempt and keeps the built tower', () => {
     useGameStore.getState().selectBuild('pulseTower')
     const attempt = useGameStore.getState().activateTile(OPEN_TILE)
+
     expect(attempt.ok).toBe(true)
     expect(useGameStore.getState().towers).toHaveLength(1)
   })
@@ -27,6 +28,7 @@ describe('useGameStore actions', () => {
     state.activateTile(OPEN_TILE)
     state.advanceFrame(FIXED_STEP_SECONDS)
     unsubscribe()
+
     expect(notified).toBe(0)
   })
 })

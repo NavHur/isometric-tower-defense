@@ -91,11 +91,13 @@ describe('route geometry', () => {
     const separations = ROUTE_CELLS.slice(1, -1).map((cell) =>
       sideSeparation(cell),
     )
+
     expect(Math.min(...separations)).toBe(2)
   })
 
   it('lies wholly on the island and reports membership per hex', () => {
     const onRoute = MAP_POSITIONS.filter((position) => routeSidesAt(position))
+
     expect(onRoute).toHaveLength(ROUTE_CELLS.length)
     expect(routeSidesAt(OFF_ROUTE)).toBeUndefined()
   })
@@ -126,6 +128,7 @@ describe('route movement and progress', () => {
       const reached = STEPS.map(({ index, from }) =>
         neighbour(from, routeHeadingAt(index + offset)),
       )
+
       expect(reached).toStrictEqual(STEPS.map(({ to }) => to))
     }
   })

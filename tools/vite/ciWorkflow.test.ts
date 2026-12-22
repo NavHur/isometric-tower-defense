@@ -86,6 +86,7 @@ describe('CI browser provisioning isolation', () => {
 
   it('installs system dependencies even on a cache hit', () => {
     const install = step('Install Playwright browser')
+
     expect(install.if).not.toContain('cache-hit')
     expect(install.run).toContain('--with-deps')
   })

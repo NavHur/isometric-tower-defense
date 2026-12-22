@@ -16,6 +16,7 @@ describe('selectTarget', () => {
       { id: 'enemy-1', kind: 'normal', health: 60, pathProgress: 3 },
       { id: 'enemy-2', kind: 'normal', health: 60, pathProgress: 5 },
     ]
+
     expect(selectTarget(tower, enemies)?.id).toBe('enemy-2')
   })
 
@@ -24,6 +25,7 @@ describe('selectTarget', () => {
       { id: 'enemy-2', kind: 'normal', health: 60, pathProgress: 5 },
       { id: 'enemy-1', kind: 'normal', health: 60, pathProgress: 5 },
     ]
+
     expect(selectTarget(tower, enemies)?.id).toBe('enemy-1')
   })
 

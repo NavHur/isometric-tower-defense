@@ -60,6 +60,7 @@ function withWord(bytes: ArrayBuffer, offset: number, value: number) {
 function loadModel(response: Response) {
   const fetchModel: typeof fetch = (url) => {
     expect(url).toStrictEqual(new URL(modelUrl))
+
     return Promise.resolve(response)
   }
   return KenneyModels.pipe(
@@ -77,11 +78,13 @@ describe('KenneyModels loading and parsing', () => {
   it('loads a GLB and returns the scene parsed by Three.js', async () => {
     const response = new Response(makeGlb(validManifest))
     const result = await Effect.runPromise(loadModel(response))
+
     expect(result.scene.name).toBe('Grass')
   })
 
   it('reports a failed HTTP status as a download error', async () => {
     const failure = await loadFailure(new Response(null, { status: 404 }))
+
     expect(failure).toMatchObject({
       _tag: 'ModelLoadError',
       path: modelUrl,
@@ -93,14 +96,18 @@ describe('KenneyModels loading and parsing', () => {
   it('rejects the static host HTML fallback before parsing', async () => {
     const response = new Response('<!doctype html><html></html>')
     const failure = await loadFailure(response)
+
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain('GLB magic')
   })
+})
 
+describe('KenneyModels invalid files', () => {
   it('rejects a truncated chunk even when the header length matches', async () => {
     const bytes = makeGlb(validManifest)
     new DataView(bytes).setUint32(12, bytes.byteLength, true)
     const failure = await loadFailure(new Response(bytes))
+
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain('GLB chunk length')
   })
@@ -110,6 +117,7 @@ describe('KenneyModels loading and parsing', () => {
       '{"asset":{"version":"2.0"},"images":[{"uri":"https://example.com/texture.png"}]}'
     const response = new Response(makeGlb(manifest))
     const failure = await loadFailure(response)
+
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain('Textures/colormap.png')
   })
@@ -119,6 +127,7 @@ describe('KenneyModels loading and parsing', () => {
       '{"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}]}'
     const response = new Response(makeGlb(manifest))
     const failure = await loadFailure(response)
+
     expect(failure.stage).toBe('parse')
     expect(failure.cause).toBeInstanceOf(Error)
   })
@@ -168,6 +177,7 @@ describe('KenneyModels GLB framing', () => {
     ],
   ])('rejects %s', async (_name, build, message) => {
     const failure = await loadFailure(new Response(build()))
+
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain(message)
   })
@@ -214,6 +224,7 @@ describe('KenneyModels manifest validation', () => {
     ],
   ])('rejects %s in the manifest', async (_name, manifest, message) => {
     const failure = await loadFailure(new Response(makeGlb(manifest)))
+
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain(message)
   })
@@ -224,6 +235,7 @@ describe('KenneyModels default scene and decoding', () => {
     const manifest = '{"asset":{"version":"2.0"},"scenes":[{}]}'
     const response = new Response(makeGlb(manifest))
     const result = await Effect.runPromise(loadModel(response))
+
     expect(result.scene).toBeDefined()
   })
 
@@ -231,6 +243,7 @@ describe('KenneyModels default scene and decoding', () => {
     const json = new TextEncoder().encode(validManifest)
     json[validManifest.indexOf('Grass')] = INVALID_UTF8_BYTE
     const failure = await loadFailure(new Response(frameGlb(json)))
+
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain('JSON chunk is not valid')
     expect(failure.cause).toMatchObject({ _tag: 'GlbTextError' })

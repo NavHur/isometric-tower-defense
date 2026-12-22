@@ -14,7 +14,9 @@ import {
 describe('axial coordinates', () => {
   it('maps axial neighbors to Kenney pointy-hex spacing', () => {
     expect(hexToWorld({ q: 1, r: 0 })).toStrictEqual([1, 0, 0])
+
     const [x, y, z] = hexToWorld({ q: 0, r: 1 })
+
     expect(x).toBe(0.5)
     expect(y).toBe(0)
     expect(z).toBeCloseTo(Math.sqrt(3) / 2)
@@ -22,6 +24,7 @@ describe('axial coordinates', () => {
 
   it('supports fractional and scaled coordinates', () => {
     const [x, , z] = hexToWorld({ q: -1, r: 0.5 }, 2)
+
     expect(x).toBe(-1.5)
     expect(z).toBeCloseTo(Math.sqrt(3) / 2)
   })
@@ -38,8 +41,10 @@ describe('hex directions', () => {
       q: 3,
       r: 2,
     })
+
     for (const direction of HEX_DIRECTIONS) {
       const there = hexNeighbour({ q: 0, r: 0 }, direction)
+
       expect(hexDistance({ q: 0, r: 0 }, there)).toBe(1)
       expect(hexNeighbour(there, oppositeDirection(direction))).toStrictEqual({
         q: 0,
@@ -77,6 +82,7 @@ describe('island centering', () => {
     const maxX = Math.max(...positions.map(({ x }) => x))
     const minZ = Math.min(...positions.map(({ z }) => z))
     const maxZ = Math.max(...positions.map(({ z }) => z))
+
     expect(minX + maxX).toBeCloseTo(0)
     expect(minZ + maxZ).toBeCloseTo(0)
   })

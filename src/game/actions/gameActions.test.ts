@@ -38,10 +38,12 @@ function buildWhileAffordable(run: PlannedRun): PlannedRun {
   while (canBuildNext(next)) {
     const position = PLANNED_TOWERS[next.built]
     const { state, result } = placeTower(next.state, 'pulseTower', position)
+
     expect(
       result,
       `planned tower ${next.built} at ${position.q},${position.r}`,
     ).toMatchObject({ ok: true })
+
     next = { state, built: next.built + 1 }
   }
   return next
@@ -66,6 +68,7 @@ describe('tower placement and wave control', () => {
       q: -4,
       r: 1,
     })
+
     expect(outcome.result).toStrictEqual({ ok: true, towerId: 'tower-1' })
     expect(outcome.state.currency).toBe(100)
     expect(outcome.state.towers).toHaveLength(1)
@@ -73,6 +76,7 @@ describe('tower placement and wave control', () => {
 
   it('starts the first configured wave', () => {
     const state = startNextWave(createInitialState())
+
     expect(state.phase).toBe('wave-active')
     expect(state.currentWave).toBe(1)
     expect(state.pendingSpawns).toHaveLength(8)
@@ -83,6 +87,7 @@ describe('tower placement and wave control', () => {
       ...startNextWave(createInitialState()),
       phase: 'paused' as const,
     }
+
     expect(advanceGame(state, 1).state).toBe(state)
   })
 })
@@ -105,13 +110,16 @@ describe('combat outcomes', () => {
       ],
     }
     const result = advanceGame(state, 0.05).state
+
     expect(result).toMatchObject({
       lives: 0,
       phase: 'defeat',
       pendingSpawns: [],
     })
   })
+})
 
+describe('projectile outcomes', () => {
   it('resolves projectile damage and grants a reward once', () => {
     const state = {
       ...createInitialState(),
@@ -132,6 +140,7 @@ describe('combat outcomes', () => {
       ],
     }
     const result = advanceGame(state, 0.05).state
+
     expect(result.enemies).toHaveLength(0)
     expect(result.currency).toBe(9)
   })
@@ -180,6 +189,7 @@ describe('shots at an enemy that dies', () => {
       },
       TICK_SECONDS,
     )
+
     expect(state.projectiles).toStrictEqual([
       { ...shot, travelRemaining: shot.travelRemaining - TICK_SECONDS },
     ])
@@ -196,6 +206,7 @@ describe('shots at an enemy that dies', () => {
         enemyUnderTwoShots(currentWave),
         TICK_SECONDS,
       )
+
       expect(state.projectiles).toStrictEqual([])
       expect(state.currency).toBe(ENEMY_STATS.fast.reward)
       expect(events.map((event) => event.kind)).toStrictEqual([
@@ -213,6 +224,7 @@ describe('victory conditions', () => {
       { ...createInitialState(), phase: 'wave-active', currentWave: 3 },
       0.05,
     )
+
     expect(result.state.phase).toBe('victory')
   })
 

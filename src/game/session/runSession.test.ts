@@ -57,22 +57,29 @@ describe('advanceFrame timing', () => {
     const frame = FIXED_STEP_SECONDS * 0.4
     const once = advanceFrame(waveUnderFire(projectileLandingIn('p', 1)), frame)
     const twice = advanceFrame(once, frame)
+
     expect(travelLeft(twice)).toBe(1)
+
     const thrice = advanceFrame(twice, frame)
+
     expect(travelLeft(thrice)).toBeCloseTo(1 - FIXED_STEP_SECONDS)
     expect(thrice.unsteppedSeconds).toBeCloseTo(FIXED_STEP_SECONDS * 0.2)
   })
 
   it('caps a long frame at the most catch-up one frame may run', () => {
     const next = advanceFrame(waveUnderFire(projectileLandingIn('p', 1)), 10)
+
     expect(travelLeft(next)).toBeCloseTo(1 - MAX_FRAME_DELTA_SECONDS)
   })
 
   it('consumes paused steps without simulating and keeps the clock phase', () => {
     const paused = togglePause(waveUnderFire(projectileLandingIn('p', 1)))
     const waited = advanceFrame(paused, FIXED_STEP_SECONDS * 2.8)
+
     expect(travelLeft(waited)).toBe(1)
+
     const resumed = advanceFrame(togglePause(waited), FIXED_STEP_SECONDS * 0.4)
+
     expect(travelLeft(resumed)).toBeCloseTo(1 - FIXED_STEP_SECONDS)
   })
 
@@ -81,8 +88,11 @@ describe('advanceFrame timing', () => {
     { ...newRunSession(), phase: 'intermission' as const, currentWave: 1 },
   ])('carries inactive frame time into the next wave ($phase)', (session) => {
     const waiting = advanceFrame(session, FIXED_STEP_SECONDS * 1.8)
+
     expect(waiting.enemies).toHaveLength(0)
+
     const started = startWave(waiting)
+
     expect(
       advanceFrame(started, FIXED_STEP_SECONDS * 0.4).enemies,
     ).toHaveLength(1)
@@ -96,6 +106,7 @@ describe('advanceFrame events', () => {
       projectileLandingIn('p-2', FIXED_STEP_SECONDS * 1.5),
     )
     const next = advanceFrame(session, FIXED_STEP_SECONDS * 2)
+
     expect(next.frameEvents).toMatchObject([
       { kind: 'impact', projectileId: 'p-1' },
       { kind: 'impact', projectileId: 'p-2' },
@@ -107,8 +118,11 @@ describe('advanceFrame events', () => {
       waveUnderFire(projectileLandingIn('p', 0)),
       FIXED_STEP_SECONDS,
     )
+
     expect(hit.frameEvents).not.toHaveLength(0)
+
     const quiet = advanceFrame(hit, FIXED_STEP_SECONDS / 2)
+
     expect(quiet.frameEvents).toStrictEqual([])
   })
 
@@ -118,6 +132,7 @@ describe('advanceFrame events', () => {
       FIXED_STEP_SECONDS,
     )
     const cleared = advanceFrame(togglePause(hit), FIXED_STEP_SECONDS)
+
     expect(cleared.frameEvents).toStrictEqual([])
     expect(advanceFrame(cleared, FIXED_STEP_SECONDS)).toBe(cleared)
   })
@@ -137,12 +152,14 @@ describe('advanceFrame and the build tool', () => {
   ])('puts the tool away when the run ends in %s', (phase, ending) => {
     const session = { ...withTool(waveUnderFire()), enemies: [], ...ending }
     const next = advanceFrame(session, FIXED_STEP_SECONDS)
+
     expect(next.phase).toBe(phase)
     expect(next.buildMode.selectedBuild).toBeNull()
   })
 
   it('keeps the tool through a frame that does not end the run', () => {
     const next = advanceFrame(startWave(withTool()), FIXED_STEP_SECONDS)
+
     expect(next.phase).toBe('wave-active')
     expect(next.buildMode.selectedBuild).toBe('pulseTower')
   })
@@ -164,6 +181,7 @@ describe('run session building', () => {
 
   it('builds the selected tower on the activated tile', () => {
     const { session, attempt } = activateTile(withTool(), OPEN_TILE)
+
     expect(attempt.ok).toBe(true)
     expect(session.currency).toBe(100)
     expect(session.towers).toHaveLength(1)
@@ -171,16 +189,20 @@ describe('run session building', () => {
 
   it('rejects activation without a tool and keeps the same session', () => {
     const session = newRunSession()
+
     expect(activateTile(session, OPEN_TILE)).toStrictEqual({
       session,
       attempt: { ok: false, reason: 'no-build-selected' },
     })
   })
+})
 
+describe('run session build tool', () => {
   it.each(['victory', 'defeat'] as const)(
     'refuses the build tool once the run ends in %s',
     (phase) => {
       const ended = { ...newRunSession(), phase }
+
       expect(selectBuild(ended, 'pulseTower')).toBe(ended)
       expect(canSelectBuild(ended)).toBe(false)
       expect(placementMessage(ended)).toBeNull()
@@ -189,12 +211,14 @@ describe('run session building', () => {
 
   it('offers the build tool and its prompt while the run is live', () => {
     const session = newRunSession()
+
     expect(canSelectBuild(session)).toBe(true)
     expect(placementMessage(session)).toBeTypeOf('string')
   })
 
   it('keeps the same session when the tool does not change', () => {
     const session = newRunSession()
+
     expect(cancelBuild(session)).toBe(session)
   })
 })
@@ -202,16 +226,22 @@ describe('run session building', () => {
 describe('run session wave controls', () => {
   it('drops the last placement outcome when a wave starts', () => {
     const built = activateTile(withTool(), OPEN_TILE).session
+
     expect(built.buildMode.lastOutcome).not.toBeNull()
+
     const started = startWave(built)
+
     expect(started.buildMode.lastOutcome).toBeNull()
     expect(started.buildMode.selectedBuild).toBe('pulseTower')
   })
 
   it('only pauses during an active wave', () => {
     const ready = newRunSession()
+
     expect(togglePause(ready)).toBe(ready)
+
     const paused = togglePause(startWave(ready))
+
     expect(paused.phase).toBe('paused')
     expect(togglePause(paused).phase).toBe('wave-active')
   })
@@ -234,6 +264,7 @@ describe('run session restart', () => {
       ],
     }
     const defeated = advanceFrame(leaking, FIXED_STEP_SECONDS)
+
     expect(defeated).toMatchObject({
       phase: 'defeat',
       towers: [expect.anything()],
@@ -249,6 +280,7 @@ describe('run session restart', () => {
       FIXED_STEP_SECONDS * 1.5,
     )
     const restarted = startWave(restart(midStep))
+
     expect(restarted.unsteppedSeconds).toBeCloseTo(FIXED_STEP_SECONDS / 2)
     expect(
       advanceFrame(restarted, FIXED_STEP_SECONDS * 0.6).enemies,

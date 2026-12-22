@@ -11,13 +11,18 @@ describe('useBuildCursorAdapter', () => {
 
   it("mirrors the build tool's cursor onto the page body", () => {
     renderHook(useBuildCursorAdapter)
+
     expect(document.body.style.cursor).toBe('default')
+
     act(() => {
       useGameStore.getState().enterTile({ q: -4, r: 1 })
       useGameStore.getState().selectBuild('pulseTower')
     })
+
     expect(document.body.style.cursor).toBe('crosshair')
+
     act(() => useGameStore.getState().cancelBuild())
+
     expect(document.body.style.cursor).toBe('default')
   })
 
@@ -28,8 +33,11 @@ describe('useBuildCursorAdapter', () => {
       useGameStore.getState().enterTile({ q: -4, r: 1 })
       useGameStore.getState().selectBuild('pulseTower')
     })
+
     expect(document.body.style.cursor).toBe('crosshair')
+
     unmount()
+
     expect(document.body.style.cursor).toBe('wait')
   })
 })

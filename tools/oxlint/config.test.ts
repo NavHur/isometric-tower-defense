@@ -61,6 +61,7 @@ describe('effective lint policy', () => {
     delete process.env.VP_FAST_LINT
     vi.resetModules()
     const { default: config } = await import('../../vite.config.ts')
+
     expect(config.lint?.options).toStrictEqual({
       typeAware: true,
       typeCheck: true,
@@ -72,6 +73,7 @@ describe('effective lint policy', () => {
     vi.stubEnv('VP_FAST_LINT', '1')
     vi.resetModules()
     const { default: config } = await import('../../vite.config.ts')
+
     expect(config.lint).toStrictEqual({
       ...lint,
       options: { ...lint.options, typeAware: false, typeCheck: false },

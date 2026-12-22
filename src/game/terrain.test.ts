@@ -19,6 +19,7 @@ describe('terrainAt', () => {
 
   it('reports the sides the route passes through on a route hex', () => {
     const [gate] = ROUTE_CELLS
+
     expect(terrainAt(gate)).toStrictEqual({
       kind: 'route',
       sides: routeSidesAt(gate),
@@ -40,6 +41,7 @@ describe('terrainAt', () => {
     for (const position of WATER_POSITIONS) {
       expect(terrainAt(position)).toStrictEqual({ kind: 'water' })
     }
+
     expect(terrainAt({ q: 100, r: 100 })).toStrictEqual({ kind: 'water' })
   })
 })
