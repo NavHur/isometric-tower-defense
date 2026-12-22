@@ -176,7 +176,9 @@ describe('run session building', () => {
       attempt: { ok: false, reason: 'no-build-selected' },
     })
   })
+})
 
+describe('run session build tool', () => {
   it.each(['victory', 'defeat'] as const)(
     'refuses the build tool once the run ends in %s',
     (phase) => {

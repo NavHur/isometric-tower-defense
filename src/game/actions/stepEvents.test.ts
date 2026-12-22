@@ -122,7 +122,9 @@ describe('enemy leak events', () => {
       { kind: 'leak', enemyId: 'enemy-3', livesLost: 0 },
     ])
   })
+})
 
+describe('leaked projectile targets', () => {
   it('reports no impact for a projectile whose target leaked this step', () => {
     const { state, events } = advanceGame(
       combat({

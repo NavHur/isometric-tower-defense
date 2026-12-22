@@ -111,7 +111,9 @@ describe('combat outcomes', () => {
       pendingSpawns: [],
     })
   })
+})
 
+describe('projectile outcomes', () => {
   it('resolves projectile damage and grants a reward once', () => {
     const state = {
       ...createInitialState(),

@@ -107,7 +107,9 @@ describe('placement activation and previews', () => {
     const next = enterTile(outcome.mode, OTHER_GRASS)
     expect(buildTargetView(next, outcome.simulation, OTHER_GRASS)).toBe('legal')
   })
+})
 
+describe('previews of built tiles', () => {
   it('previews the built tile as blocked again on re-entering it', () => {
     const built = place(enterTile(selecting, GRASS), GRASS)
     const { simulation } = built

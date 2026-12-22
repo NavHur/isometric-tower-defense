@@ -32,6 +32,10 @@ describe('GameHud', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(selectionPrompt)).toBeInTheDocument()
   })
+})
+
+describe('GameHud run controls', () => {
+  beforeEach(() => useGameStore.getState().restart())
 
   it.each(['victory', 'defeat'] as const)(
     'disables building and clears the prompt after %s until restart',

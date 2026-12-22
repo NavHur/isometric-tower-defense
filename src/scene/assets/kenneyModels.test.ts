@@ -96,7 +96,9 @@ describe('KenneyModels loading and parsing', () => {
     expect(failure.stage).toBe('validation')
     expect(failure.message).toContain('GLB magic')
   })
+})
 
+describe('KenneyModels invalid files', () => {
   it('rejects a truncated chunk even when the header length matches', async () => {
     const bytes = makeGlb(validManifest)
     new DataView(bytes).setUint32(12, bytes.byteLength, true)
