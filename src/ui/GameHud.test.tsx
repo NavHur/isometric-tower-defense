@@ -5,8 +5,12 @@ import { GameHud } from './GameHud'
 
 const selectionPrompt = 'Select the tower, then choose an open grass hex.'
 
+function resetGame() {
+  useGameStore.getState().restart()
+}
+
 describe('GameHud', () => {
-  beforeEach(() => useGameStore.getState().restart())
+  beforeEach(resetGame)
 
   it('renders the initial run resources', () => {
     render(<GameHud />)
@@ -39,7 +43,7 @@ describe('GameHud', () => {
 })
 
 describe('GameHud run controls', () => {
-  beforeEach(() => useGameStore.getState().restart())
+  beforeEach(resetGame)
 
   it.each(['victory', 'defeat'] as const)(
     'disables building and clears the prompt after %s until restart',

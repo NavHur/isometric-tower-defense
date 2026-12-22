@@ -1,4 +1,4 @@
-import { Data, Effect } from 'effect'
+import { Data } from 'effect'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { BOARD_CENTER_OFFSET } from '../src/game/config/map.ts'
@@ -45,9 +45,8 @@ class MissingGameBounds extends Data.TaggedError('MissingGameBounds') {
 
 /** Clicks the build hex through the canvas, where the raycaster finds it. */
 async function clickBuildHex(page: Page): Promise<void> {
-  const bounds = await page.getByTestId('game-container').boundingBox()
-  const box =
-    bounds ?? (await Effect.runPromise(Effect.fail(new MissingGameBounds())))
+  const box = await page.getByTestId('game-container').boundingBox()
+  if (!box) throw new MissingGameBounds()
   const zoom = baselineZoom(box.width, box.height)
   const units = buildHexScreenUnits()
   await page.mouse.click(
