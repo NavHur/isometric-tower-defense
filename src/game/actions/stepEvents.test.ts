@@ -47,6 +47,7 @@ describe('projectile impact and kill events', () => {
       STEP,
     )
     const [movedTarget] = state.enemies
+
     expect(movedTarget.health).toBe(40)
     expect(events).toStrictEqual([
       {
@@ -66,6 +67,7 @@ describe('projectile impact and kill events', () => {
       }),
       STEP,
     )
+
     expect(events).toStrictEqual([])
   })
 
@@ -77,6 +79,7 @@ describe('projectile impact and kill events', () => {
       }),
       STEP,
     )
+
     expect(events.map((event) => event.kind)).toStrictEqual(['impact', 'kill'])
     expect(events[1]).toStrictEqual({
       kind: 'kill',
@@ -96,6 +99,7 @@ describe('enemy leak events', () => {
       }),
       STEP,
     )
+
     expect(state.phase).toBe('defeat')
     expect(state.projectiles).toHaveLength(0)
     expect(events).toStrictEqual([
@@ -116,6 +120,7 @@ describe('enemy leak events', () => {
       }),
       STEP,
     )
+
     expect(state.lives).toBe(0)
     expect(events).toStrictEqual([
       { kind: 'leak', enemyId: 'enemy-2', livesLost: lives },
@@ -133,6 +138,7 @@ describe('leaked projectile targets', () => {
       }),
       STEP,
     )
+
     expect(state.projectiles).toStrictEqual([])
     expect(events.map((event) => event.kind)).toStrictEqual(['leak'])
   })
@@ -144,6 +150,7 @@ describe('ignored step events', () => {
       combat({ enemies: [], projectiles: [projectile()] }),
       STEP,
     )
+
     expect(state.projectiles).toStrictEqual([])
     expect(events).toStrictEqual([])
   })
@@ -157,6 +164,7 @@ describe('ignored step events', () => {
       }),
       STEP,
     )
+
     expect(events).toStrictEqual([])
   })
 })

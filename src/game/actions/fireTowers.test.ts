@@ -29,6 +29,7 @@ describe('ready tower firing', () => {
     const state = combatState(TOWER)
     state.towers = [TOWER, { ...TOWER, id: 'tower-2' }]
     const { state: next } = advanceGame(state, DELTA)
+
     expect(next.projectiles).toStrictEqual([
       {
         id: 'projectile-7',
@@ -64,6 +65,7 @@ describe('tower cooldown and targeting', () => {
       combatState({ ...TOWER, cooldownRemaining: 0.5 }),
       DELTA,
     )
+
     expect(next.towers[0]).toStrictEqual({
       ...TOWER,
       cooldownRemaining: 0.45,
@@ -78,6 +80,7 @@ describe('tower cooldown and targeting', () => {
       combatState({ ...TOWER, cooldownRemaining: DELTA }),
       DELTA,
     )
+
     expect(next.projectiles).toHaveLength(1)
   })
 
@@ -89,6 +92,7 @@ describe('tower cooldown and targeting', () => {
     })
     state.enemies = []
     const { state: next } = advanceGame(state, DELTA)
+
     expect(next.towers[0]).toStrictEqual({
       ...TOWER,
       cooldownRemaining: 0.45,
@@ -100,6 +104,7 @@ describe('tower cooldown and targeting', () => {
     const state = combatState(TOWER)
     state.enemies = []
     const { state: next } = advanceGame(state, DELTA)
+
     expect(next.towers[0]).toBe(TOWER)
   })
 })

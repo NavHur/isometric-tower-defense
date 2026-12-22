@@ -25,6 +25,7 @@ function clockOutcome(session: RunSession) {
 describe('advanceFrame fixed-step boundaries', () => {
   it('runs two steps in 100 ms', () => {
     const wave = startWave(newRunSession())
+
     expect(clockOutcome(advanceFrame(wave, 0.1))).toStrictEqual({
       progress: [0.085],
       unsteppedSeconds: 0,
@@ -34,6 +35,7 @@ describe('advanceFrame fixed-step boundaries', () => {
   it('leaves no carry after spending 150 ms in three steps', () => {
     const wave = startWave(newRunSession())
     const whole = advanceFrame(wave, 0.15)
+
     expect(whole.unsteppedSeconds).toBe(0)
     expect(clockOutcome(whole)).toStrictEqual(
       clockOutcome(afterFrames(wave, [0.1, 0.05])),
@@ -42,6 +44,7 @@ describe('advanceFrame fixed-step boundaries', () => {
 
   it('waits for the last 10 µs before spawning the first enemy', () => {
     const short = advanceFrame(startWave(newRunSession()), 0.04999)
+
     expect(clockOutcome(short)).toStrictEqual({
       progress: [],
       unsteppedSeconds: 0.04999,
@@ -61,6 +64,7 @@ describe('advanceFrame step counting', () => {
     [Array.from({ length: 10 }, () => 0.01)],
   ])('runs as many steps for frames %j as for one 100 ms frame', (frames) => {
     const wave = startWave(newRunSession())
+
     expect(clockOutcome(afterFrames(wave, frames))).toStrictEqual(
       clockOutcome(advanceFrame(wave, 0.1)),
     )
@@ -71,6 +75,7 @@ describe('advanceFrame step counting', () => {
     const paused = togglePause(wave)
     const split = togglePause(afterFrames(paused, [0.051, 0.049]))
     const whole = togglePause(advanceFrame(paused, 0.1))
+
     expect(clockOutcome(advanceFrame(split, 0.05))).toStrictEqual(
       clockOutcome(advanceFrame(whole, 0.05)),
     )
@@ -80,6 +85,7 @@ describe('advanceFrame step counting', () => {
     const waiting = advanceFrame(newRunSession(), 0.051)
     const split = advanceFrame(startWave(restart(waiting)), 0.049)
     const whole = advanceFrame(startWave(newRunSession()), 0.05)
+
     expect(clockOutcome(split)).toStrictEqual(clockOutcome(whole))
   })
 })

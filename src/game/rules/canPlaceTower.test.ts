@@ -15,6 +15,7 @@ describe('getPlacementFailure', () => {
 
   it('rejects path and decoration tiles', () => {
     const state = createInitialState()
+
     expect(getPlacementFailure(state, 'pulseTower', { q: -6, r: 3 })).toBe(
       'not-buildable',
     )
@@ -27,6 +28,7 @@ describe('getPlacementFailure', () => {
 describe('getPlacementFailure off the island', () => {
   it('rejects water, whether beside the island or far out at sea', () => {
     const state = createInitialState()
+
     expect(getPlacementFailure(state, 'pulseTower', WATER_POSITIONS[0])).toBe(
       'not-buildable',
     )
@@ -51,6 +53,7 @@ describe('getPlacementFailure for buildable land', () => {
         },
       ],
     }
+
     expect(getPlacementFailure(occupied, 'pulseTower', { q: -4, r: 1 })).toBe(
       'occupied',
     )

@@ -106,13 +106,19 @@ const COMBAT_TEST_TIMEOUT_MS =
 async function buildTower(page: Page): Promise<number> {
   const startingGold = await readResource(page, 'Gold')
   await page.getByRole('button', { name: 'Build tower' }).click()
+
   await expect
     .poll(() => buildAndReadGold(page), { timeout: BUILD_TIMEOUT_MS })
     .toBeLessThan(startingGold)
+
   const goldAfterBuild = await readResource(page, 'Gold')
+
   await expect(page.locator('body')).toHaveCSS('cursor', 'crosshair')
+
   await page.mouse.move(0, 0)
+
   await expect(page.locator('body')).toHaveCSS('cursor', 'default')
+
   return goldAfterBuild
 }
 
@@ -121,6 +127,7 @@ async function recordFrameRate(page: Page): Promise<void> {
   const framesPerSecond = await page.evaluate<number>(
     COUNT_FRAMES_FOR_ONE_SECOND,
   )
+
   test.info().annotations.push({
     type: 'frame rate before wave 1',
     description: `${framesPerSecond} fps`,
@@ -131,12 +138,16 @@ test('places a tower and fights a wave without browser errors', async ({
   page,
 }) => {
   test.setTimeout(COMBAT_TEST_TIMEOUT_MS)
+
   const errors = collectBrowserErrors(page)
   await page.goto('/')
+
   await expect(page.getByTestId('game-container')).toBeVisible()
+
   const goldAfterBuild = await buildTower(page)
   await recordFrameRate(page)
   await page.getByRole('button', { name: 'Start wave 1' }).click()
+
   // Gold only rises above the post-build balance when the tower's shots land
   // and kill an enemy, so this proves projectiles and impacts ran.
   await expect
@@ -150,9 +161,12 @@ test('places a tower and fights a wave without browser errors', async ({
 async function exerciseWaveControls(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Start wave 1' }).click()
   await page.getByRole('button', { name: 'Pause' }).click()
+
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
   await expect(page.getByText('Simulation paused')).toBeVisible()
+
   await page.getByRole('button', { name: 'Resume' }).click()
+
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
 }
 
@@ -161,16 +175,21 @@ test('runs the tower defense controls without browser errors', async ({
 }) => {
   const errors = collectBrowserErrors(page)
   await page.goto('/')
+
   await expect(
     page.getByRole('heading', { name: 'Hold the Line' }),
   ).toBeVisible()
   await expect(page.getByTestId('game-container')).toBeVisible()
   await expect(page.getByText('150')).toBeVisible()
+
   await page.getByRole('button', { name: 'Build tower' }).click()
+
   await expect(page.getByRole('button', { name: 'Building…' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
+
   await exerciseWaveControls(page)
+
   expect(errors).toEqual([])
 })

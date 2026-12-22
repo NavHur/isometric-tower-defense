@@ -10,6 +10,7 @@ describe('GameHud', () => {
 
   it('renders the initial run resources', () => {
     render(<GameHud />)
+
     expect(
       screen.getByRole('heading', { name: 'Hold the Line' }),
     ).toBeInTheDocument()
@@ -21,12 +22,15 @@ describe('GameHud', () => {
   it('selects and cancels the tower build tool', () => {
     render(<GameHud />)
     fireEvent.click(screen.getByRole('button', { name: 'Build tower' }))
+
     expect(screen.getByRole('button', { name: 'Building…' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
     expect(screen.getByText('Choose an open grass hex.')).toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
     expect(
       screen.getByRole('button', { name: 'Build tower' }),
     ).toBeInTheDocument()
@@ -42,9 +46,12 @@ describe('GameHud run controls', () => {
     (phase) => {
       useGameStore.setState({ phase })
       render(<GameHud />)
+
       expect(screen.getByRole('button', { name: 'Build tower' })).toBeDisabled()
       expect(screen.queryByText(selectionPrompt)).not.toBeInTheDocument()
+
       fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+
       expect(screen.getByText(selectionPrompt)).toBeInTheDocument()
     },
   )
@@ -53,6 +60,7 @@ describe('GameHud run controls', () => {
     render(<GameHud />)
     fireEvent.click(screen.getByRole('button', { name: 'Start wave 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+
     expect(screen.getByRole('button', { name: 'Resume' })).toBeInTheDocument()
     expect(screen.getByText('Simulation paused')).toBeInTheDocument()
   })

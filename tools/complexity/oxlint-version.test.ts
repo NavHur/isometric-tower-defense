@@ -27,6 +27,7 @@ describe('oxlint engine', () => {
     const { actual, pinned } = await Effect.runPromise(
       Effect.provide(versions, nodeFileSystem),
     )
+
     expect(pinned).toBe(`=${actual}`)
   })
 })

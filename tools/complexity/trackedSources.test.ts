@@ -38,11 +38,13 @@ describe('trackedSources', () => {
     const files = await Effect.runPromise(
       listFilesWith('src/a.ts\0tools/b.mjs\0', 0),
     )
+
     expect(files).toStrictEqual(['src/a.ts', 'tools/b.mjs'])
   })
 
   it('lists nothing when Git prints nothing', async () => {
     const files = await Effect.runPromise(listFilesWith('', 0))
+
     expect(files).toStrictEqual([])
   })
 
@@ -50,6 +52,7 @@ describe('trackedSources', () => {
     const failure = await Effect.runPromise(
       listFilesWith('src/a.ts\0tools/b.ts', 0).pipe(Effect.flip),
     )
+
     expect(failure.message).toContain('NUL-terminated')
   })
 
@@ -57,6 +60,7 @@ describe('trackedSources', () => {
     const failure = await Effect.runPromise(
       listFilesWith('src/a.ts\0\0', 0).pipe(Effect.flip),
     )
+
     expect(failure).toMatchObject({ _tag: 'SchemaError' })
   })
 
@@ -64,6 +68,7 @@ describe('trackedSources', () => {
     const failure = await Effect.runPromise(
       listFilesWith('', 128).pipe(Effect.flip),
     )
+
     expect(failure).toMatchObject({ _tag: 'GitListError', code: 128 })
   })
 })
