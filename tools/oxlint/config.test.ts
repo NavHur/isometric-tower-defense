@@ -2,6 +2,7 @@
 import webPreset, {
   reactPreset,
   testPreset,
+  typeAwareRules,
 } from '@navhur/oxlint-rules/web-preset'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import viteConfig from '../../vite.config.ts'
@@ -57,6 +58,19 @@ describe('size and complexity policy', () => {
       'bun.lock',
     ])
   })
+})
+
+describe('type-aware policy', () => {
+  it('applies every preset type-aware rule as configured', () => {
+    expect(lint.rules).toMatchObject(typeAwareRules)
+  })
+
+  it.each(Object.keys(typeAwareRules))(
+    'does not override %s for any file glob',
+    (rule) => {
+      expect(overriddenRules).not.toContain(rule)
+    },
+  )
 })
 
 describe('effective lint policy', () => {
