@@ -1,14 +1,17 @@
+import webPreset, {
+  reactPreset,
+  testPreset,
+  typeAwareRules,
+} from '@navhur/oxlint-rules/web-preset'
 import type { OxlintConfig } from 'vite-plus/lint'
 
 /**
- * Every category except restriction and nursery runs at error. The rules
- * turned off below either fight another enabled rule or the stack (React's
- * JSX transform, react-three-fiber's props, three.js's mutable types), or
- * flag hundreds of lines of house style with no defect behind them.
+ * The shared strict web preset, plus Oxlint's style and pedantic categories.
+ * The rules turned off below either fight another enabled rule or the stack
+ * (react-three-fiber's props, three.js's mutable types), or flag hundreds of
+ * lines of house style with no defect behind them.
  */
 const offRules = {
-  // The automatic JSX runtime needs no React import.
-  'react/react-in-jsx-scope': 'off',
   // react-three-fiber elements take three.js props React does not know.
   'react/no-unknown-property': 'off',
   // three.js objects are mutable by design; readonly params fight every call.
@@ -25,7 +28,6 @@ const offRules = {
   // House style the codebase does not follow, with no defect behind it.
   'capitalized-comments': 'off',
   curly: 'off',
-  'func-style': 'off',
   'id-length': 'off',
   'no-ternary': 'off',
   'one-var': 'off',
@@ -51,111 +53,18 @@ const offRules = {
   'promise/avoid-new': 'off',
 } as const satisfies OxlintConfig['rules']
 
-/** Restriction rules worth having; the category as a whole bans async, `?.` and spread. */
-const restrictionRules = {
-  'default-case': 'error',
-  eqeqeq: 'error',
-  'no-alert': 'error',
-  'no-console': 'error',
-  'no-empty': 'error',
-  'no-empty-function': 'error',
-  'no-param-reassign': 'error',
-  'no-sequences': 'error',
-  'no-var': 'error',
-  'no-void': ['error', { allowAsStatement: true }],
-  'import/no-cycle': 'error',
-  'promise/catch-or-return': 'error',
-  'react/button-has-type': 'error',
-  'react/no-danger': 'error',
-  'typescript/no-dynamic-delete': 'error',
-  'typescript/no-explicit-any': 'error',
-  'typescript/no-non-null-assertion': 'error',
-  'typescript/no-non-null-asserted-nullish-coalescing': 'error',
-  'typescript/use-unknown-in-catch-callback-variable': 'error',
-  'unicorn/no-abusive-eslint-disable': 'error',
-  'unicorn/no-array-for-each': 'error',
-  'unicorn/no-array-reduce': 'error',
-  'unicorn/prefer-modern-math-apis': 'error',
-  'unicorn/prefer-node-protocol': 'error',
-  'unicorn/prefer-number-properties': 'error',
-  // Effect's constructors are capitalized functions called without `new`.
-  'new-cap': [
-    'error',
-    { capIsNewExceptionPattern: String.raw`^(Context|Data|Schema)\.` },
-  ],
-} as const satisfies OxlintConfig['rules']
-
-/** React Compiler checks, carried over from the ESLint react-hooks preset. */
-const reactCompilerRules = {
-  'react/rules-of-hooks': 'error',
-  'react/exhaustive-deps': 'error',
-  'react/static-components': 'error',
-  'react/use-memo': 'error',
-  'react/preserve-manual-memoization': 'error',
-  'react/incompatible-library': 'error',
-  'react/immutability': 'error',
-  'react/globals': 'error',
-  'react/refs': 'error',
-  'react/set-state-in-effect': 'error',
-  'react/error-boundaries': 'error',
-  'react/purity': 'error',
-  'react/set-state-in-render': 'error',
-  'react/unsupported-syntax': 'error',
-  'react/only-export-components': ['error', { allowConstantExport: true }],
-} as const satisfies OxlintConfig['rules']
-
 /** The Oxlint config `vp lint` and `vp check` run, type-aware through tsrs-lint. */
 export const lint: OxlintConfig = {
-  plugins: [
-    'oxc',
-    'typescript',
-    'unicorn',
-    'import',
-    'react',
-    'jsx-a11y',
-    'vitest',
-    'promise',
-  ],
-  categories: {
-    correctness: 'error',
-    suspicious: 'error',
-    perf: 'error',
-    pedantic: 'error',
-    style: 'error',
-  },
-  env: { builtin: true, browser: true },
+  extends: [webPreset, reactPreset, testPreset],
+  categories: { pedantic: 'error', style: 'error' },
   ignorePatterns: ['dist', 'playwright-report', 'test-results'],
-  jsPlugins: [
-    { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
-    { name: 'pbp', specifier: '@navhur/oxlint-rules/cognitive-complexity' },
-    { name: 'props', specifier: '@navhur/oxlint-rules/max-props' },
-  ],
   rules: {
+    ...typeAwareRules,
     ...offRules,
-    ...restrictionRules,
-    ...reactCompilerRules,
-    complexity: ['error', { max: 18, variant: 'classic' }],
-    'pbp/cognitive-complexity': ['error', { max: 6 }],
-    'props/max-props': ['error', { max: 8 }],
-    'max-statements': ['error', { max: 10 }],
-    'max-lines-per-function': ['error', { max: 50, IIFEs: true }],
-    'react/jsx-max-depth': ['error', { max: 2 }],
-    'typescript/no-confusing-void-expression': [
-      'error',
-      { ignoreArrowShorthand: true },
-    ],
-    // Type-only imports sit on their own line (consistent-type-specifier-style).
-    'no-duplicate-imports': ['error', { allowSeparateTypeImports: true }],
-    'import/no-unassigned-import': [
-      'error',
-      { allow: ['**/*.css', '@testing-library/jest-dom/vitest'] },
-    ],
-    // Top-level suites keep the name of the component or function they test.
-    'vitest/prefer-lowercase-title': [
-      'error',
-      { ignoreTopLevelDescribe: true },
-    ],
-    'vite-plus/prefer-vite-plus-imports': 'error',
+    // Stricter than the preset, whose cap skips blank lines and comments.
+    'max-lines': 'error',
+    // `style` would ask for interfaces, against the preset's types/prefer-type-alias.
+    'typescript/consistent-type-definitions': ['error', 'type'],
   },
   overrides: [
     {
@@ -177,4 +86,12 @@ export const lint: OxlintConfig = {
     },
   ],
   options: { typeAware: true, typeCheck: true },
+}
+
+/** `lint.rules` over the preset groups it extends, for tools that skip `extends`. */
+export const effectiveRules: OxlintConfig['rules'] = {
+  ...webPreset.rules,
+  ...reactPreset.rules,
+  ...testPreset.rules,
+  ...lint.rules,
 }

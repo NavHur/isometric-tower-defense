@@ -2,7 +2,7 @@ import { runMain } from '@effect/platform-node-shared/NodeRuntime'
 import { Effect, FileSystem, Path } from 'effect'
 import { ChildProcess } from 'effect/process'
 import { ChildProcessSpawner } from 'effect/process/ChildProcessSpawner'
-import { lint } from '../oxlint/config.ts'
+import { effectiveRules } from '../oxlint/config.ts'
 import { nodePlatform } from './nodePlatform.ts'
 import { requireComplexityRules } from './rules.ts'
 import { trackedSources } from './trackedSources.ts'
@@ -25,7 +25,7 @@ const check = Effect.gen(function* checkComplexity() {
     JSON.stringify({
       categories: { correctness: 'off' },
       jsPlugins: [{ name: 'pbp', specifier: plugin }],
-      rules: yield* requireComplexityRules(lint.rules),
+      rules: yield* requireComplexityRules(effectiveRules),
     }),
   )
   const oxlint = ChildProcess.make(
