@@ -89,9 +89,7 @@ export const lint: OxlintConfig = {
 }
 
 /** `lint.rules` over the preset groups it extends, for tools that skip `extends`. */
-export const effectiveRules: OxlintConfig['rules'] = {
-  ...webPreset.rules,
-  ...reactPreset.rules,
-  ...testPreset.rules,
-  ...lint.rules,
+export const effectiveRules: NonNullable<OxlintConfig['rules']> = {}
+for (const config of [...(lint.extends ?? []), lint]) {
+  Object.assign(effectiveRules, config.rules)
 }

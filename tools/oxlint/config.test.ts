@@ -1,4 +1,8 @@
 // @vitest-environment node
+import webPreset, {
+  reactPreset,
+  testPreset,
+} from '@navhur/oxlint-rules/web-preset'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import viteConfig from '../../vite.config.ts'
 import { effectiveRules, lint } from './config.ts'
@@ -7,6 +11,7 @@ const sizeAndComplexityRules = {
   complexity: ['error', { max: 18, variant: 'classic' }],
   'pbp/cognitive-complexity': ['error', { max: 6 }],
   'props/max-props': ['error', { max: 8 }],
+  'max-lines': 'error',
   'max-statements': ['error', { max: 10 }],
   'max-lines-per-function': ['error', { max: 50, IIFEs: true }],
   'react/jsx-max-depth': ['error', { max: 2 }],
@@ -17,6 +22,10 @@ const overriddenRules = [...(lint.extends ?? []), lint]
   .flatMap((override) => Object.keys(override.rules ?? {}))
 
 describe('size and complexity policy', () => {
+  it('extends the web, React and test presets in order', () => {
+    expect(lint.extends).toStrictEqual([webPreset, reactPreset, testPreset])
+  })
+
   it.each(Object.entries(sizeAndComplexityRules))(
     'enforces the exact %s configuration in all first-party sources',
     (rule, configuration) => {
