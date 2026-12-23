@@ -2,7 +2,7 @@ import { NormalBlending } from 'three'
 import type { Blending } from 'three'
 import { MAGIC_BLOOM_COLOR } from './effectPalette'
 
-interface BloomMaterialProps {
+type BloomMaterialProps = {
   opacity: number
   blending?: Blending
 }

@@ -5,7 +5,7 @@ import {
 } from '../../game/utils/hexCoordinates'
 import type { HexDirection } from '../../game/utils/hexCoordinates'
 
-export interface PathPresentation {
+export type PathPresentation = {
   kind: 'start' | 'end' | 'straight' | 'corner' | 'cornerSharp'
   rotation: number
 }

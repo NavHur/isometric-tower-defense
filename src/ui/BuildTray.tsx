@@ -3,7 +3,7 @@ import { usePlacementMessage } from '../game/buildMode/useBuildMode'
 import { canSelectBuild } from '../game/session/runSession'
 import { useGameStore } from '../game/state/useGameStore'
 
-interface BuildButtonState {
+type BuildButtonState = {
   isSelected: boolean
   canAfford: boolean
 }

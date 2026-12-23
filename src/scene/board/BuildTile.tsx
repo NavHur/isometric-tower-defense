@@ -9,7 +9,7 @@ import { BUILD_TARGET_LIFT } from './boardPresentation'
 
 const HOVER_OPACITY = 0.34
 
-interface BuildTileProps {
+type BuildTileProps = {
   position: HexPosition
 }
 

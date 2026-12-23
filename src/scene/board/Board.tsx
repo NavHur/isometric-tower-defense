@@ -11,7 +11,7 @@ import { RuneGate } from './RuneGate'
 /** Every ninth water hex carries rocks. */
 const WATER_ROCK_INTERVAL = 9
 
-interface WaterTileProps {
+type WaterTileProps = {
   position: HexPosition
   index: number
 }

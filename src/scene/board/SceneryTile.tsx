@@ -4,7 +4,7 @@ import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
 
-const SCENERY_MODELS: Record<SceneryKind, string> = {
+const SCENERY_MODELS = {
   forest: MODEL_PATHS.grassForest,
   hill: MODEL_PATHS.grassHill,
   rocks: MODEL_PATHS.stoneRocks,
@@ -18,9 +18,9 @@ const SCENERY_MODELS: Record<SceneryKind, string> = {
   market: MODEL_PATHS.market,
   sheepfold: MODEL_PATHS.sheep,
   wizardTower: MODEL_PATHS.wizardTower,
-}
+} satisfies Record<SceneryKind, string>
 
-interface SceneryTileProps {
+type SceneryTileProps = {
   scenery: SceneryKind
   position: HexPosition
 }

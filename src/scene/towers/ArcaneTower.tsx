@@ -7,7 +7,7 @@ import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
 import { TabletopShadow } from '../effects/TabletopShadow'
 
-interface ArcaneTowerProps {
+type ArcaneTowerProps = {
   tower: TowerState
 }
 

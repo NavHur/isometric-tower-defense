@@ -13,7 +13,7 @@ function GameIdentity() {
   )
 }
 
-interface ResourceProps {
+type ResourceProps = {
   label: string
   value: number | string
 }

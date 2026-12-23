@@ -6,15 +6,15 @@ import { MODEL_PATHS } from '../assets/modelPaths'
 import { getPathPresentation } from './boardPresentation'
 import type { PathPresentation } from './boardPresentation'
 
-const PATH_MODELS: Record<PathPresentation['kind'], string> = {
+const PATH_MODELS = {
   start: MODEL_PATHS.pathStart,
   end: MODEL_PATHS.pathEnd,
   corner: MODEL_PATHS.pathCorner,
   cornerSharp: MODEL_PATHS.pathCornerSharp,
   straight: MODEL_PATHS.pathStraight,
-}
+} satisfies Record<PathPresentation['kind'], string>
 
-interface PathTileProps {
+type PathTileProps = {
   position: HexPosition
   sides: RouteSides
 }

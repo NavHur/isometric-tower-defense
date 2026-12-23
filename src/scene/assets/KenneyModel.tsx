@@ -2,7 +2,7 @@ import { Clone } from '@react-three/drei'
 import { Suspense } from 'react'
 import { useKenneyModel } from './useKenneyModel'
 
-interface KenneyModelProps {
+type KenneyModelProps = {
   path: string
   castShadow?: boolean
   receiveShadow?: boolean

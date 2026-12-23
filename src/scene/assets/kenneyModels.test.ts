@@ -58,7 +58,7 @@ function withWord(bytes: ArrayBuffer, offset: number, value: number) {
 }
 
 function loadModel(response: Response) {
-  const fetchModel: typeof fetch = (url) => {
+  function fetchModel(url: RequestInfo | URL): Promise<Response> {
     expect(url).toStrictEqual(new URL(modelUrl))
 
     return Promise.resolve(response)

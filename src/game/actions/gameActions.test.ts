@@ -19,7 +19,7 @@ const TICK_SECONDS = 0.05
 const MAX_TICKS_PER_WAVE = 900
 
 /** A planned run's state and how many of PLANNED_TOWERS it has built. */
-interface PlannedRun {
+type PlannedRun = {
   state: SimulationState
   built: number
 }

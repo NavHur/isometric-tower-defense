@@ -6,7 +6,7 @@ import type { EnemyState } from '../../game/types/towerDefense'
 import { HEX_STEPS, hexToWorld } from '../../game/utils/hexCoordinates'
 import { TabletopShadow } from '../effects/TabletopShadow'
 
-interface EnemyProps {
+type EnemyProps = {
   enemy: EnemyState
 }
 

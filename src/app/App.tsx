@@ -5,7 +5,7 @@ import { GameHud } from '../ui/GameHud'
 
 export function App() {
   useEffect(() => {
-    const cancelBuild = (event: KeyboardEvent) => {
+    function cancelBuild(event: KeyboardEvent) {
       if (event.key === 'Escape') useGameStore.getState().cancelBuild()
     }
     globalThis.addEventListener('keydown', cancelBuild)
