@@ -204,11 +204,13 @@ export function leaveTile(
   return withBuildMode(session, leaveBuildTile(session.buildMode, position))
 }
 
+type SessionActivation = { session: RunSession; attempt: PlacementAttempt }
+
 /** Uses the build tool on `position`, building there when it is legal. */
 export function activateTile(
   session: RunSession,
   position: HexPosition,
-): { session: RunSession; attempt: PlacementAttempt } {
+): SessionActivation {
   const outcome = activateBuildTile(session.buildMode, session, position)
   if (outcome.mode === session.buildMode) {
     return { session, attempt: outcome.attempt }

@@ -92,7 +92,7 @@ const manifestFromJson = Schema.fromJsonString(checkedManifest)
 const decodeManifest = Schema.decodeUnknownEffect(manifestFromJson)
 
 export const decodeKenneyGlb = Effect.fn('decodeKenneyGlb')(function* decode(
-  input: unknown,
+  input: ArrayBuffer,
 ) {
   const bytes = yield* decodeContainer(input)
   const jsonLength = new DataView(bytes).getUint32(HEADER_BYTES, true)

@@ -7,10 +7,11 @@ function sequence(
   return kinds.map((kind, index) => ({ kind, delay: index === 0 ? 0 : delay }))
 }
 
-const alternating = (count: number): readonly EnemyKind[] =>
-  Array.from({ length: count }, (_, index) =>
+function alternating(count: number): readonly EnemyKind[] {
+  return Array.from({ length: count }, (_, index) =>
     index % 2 === 0 ? 'normal' : 'fast',
   )
+}
 
 export const WAVES: readonly (readonly PendingSpawn[])[] = [
   sequence(

@@ -12,14 +12,14 @@ export const HEX_DIRECTIONS = [
 export type HexDirection = (typeof HEX_DIRECTIONS)[number]
 
 /** The axial offset to the neighbour in each direction. */
-export const HEX_STEPS: Readonly<Record<HexDirection, Readonly<HexPoint>>> = {
+export const HEX_STEPS = {
   east: { q: 1, r: 0 },
   northeast: { q: 1, r: -1 },
   northwest: { q: 0, r: -1 },
   west: { q: -1, r: 0 },
   southwest: { q: -1, r: 1 },
   southeast: { q: 0, r: 1 },
-}
+} as const satisfies Readonly<Record<HexDirection, Readonly<HexPoint>>>
 
 /** The cell one step from `position` in `direction`. */
 export function hexNeighbour(

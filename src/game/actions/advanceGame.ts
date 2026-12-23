@@ -52,10 +52,9 @@ function spawnEnemies(state: SimulationState, delta: number): SimulationState {
   }
 }
 
-function moveEnemies(
-  state: SimulationState,
-  delta: number,
-): { state: SimulationState; leaks: LeakEvent[] } {
+type EnemyMovement = { state: SimulationState; leaks: LeakEvent[] }
+
+function moveEnemies(state: SimulationState, delta: number): EnemyMovement {
   let { lives } = state
   const leaks: LeakEvent[] = []
   const enemies = state.enemies.flatMap((enemy) => {

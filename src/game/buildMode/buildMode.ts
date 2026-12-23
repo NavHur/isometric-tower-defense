@@ -25,7 +25,7 @@ type PlacementOutcome =
  * The build tool's interface state: kept beside the simulation snapshot, not
  * inside it, because the simulation never reads it.
  */
-export interface BuildMode {
+export type BuildMode = {
   readonly selectedBuild: TowerKind | null
   /** The build target under the pointer, whether or not a build is selected. */
   readonly hoveredTile: HexPosition | null
@@ -37,7 +37,7 @@ export type BuildCursor = 'crosshair' | 'default'
 /** How one build target looks: hidden unless it is the previewed tile. */
 export type BuildTargetView = 'hidden' | 'legal' | 'blocked'
 
-export interface BuildPreview {
+export type BuildPreview = {
   readonly kind: TowerKind
   readonly tile: HexPosition
   readonly legal: boolean
@@ -52,12 +52,12 @@ export const IDLE_BUILD_MODE: BuildMode = {
 const SELECT_PROMPT = 'Select the tower, then choose an open grass hex.'
 const TARGET_PROMPT = 'Choose an open grass hex.'
 const PLACED_MESSAGE = 'Rune tower placed. Choose another hex or cancel.'
-const FAILURE_MESSAGES: Record<PlacementFailure, string> = {
+const FAILURE_MESSAGES = {
   'not-buildable': TARGET_PROMPT,
   occupied: 'A tower already occupies that hex.',
   'insufficient-funds': 'Not enough gold for this tower.',
   'game-ended': 'Start a new run before building.',
-}
+} satisfies Record<PlacementFailure, string>
 
 export function selectBuild(mode: BuildMode, kind: TowerKind): BuildMode {
   return { ...mode, selectedBuild: kind, lastOutcome: null }
@@ -101,12 +101,18 @@ export function followPhase(mode: BuildMode, phase: RunPhase): BuildMode {
   return hasRunEnded(phase) ? cancelBuild(mode) : mode
 }
 
+type TileActivation = {
+  mode: BuildMode
+  simulation: SimulationState
+  attempt: PlacementAttempt
+}
+
 /** Builds the selected tower on `position`, recording the outcome. */
 export function activateTile(
   mode: BuildMode,
   simulation: SimulationState,
   position: HexPosition,
-): { mode: BuildMode; simulation: SimulationState; attempt: PlacementAttempt } {
+): TileActivation {
   const kind = mode.selectedBuild
   if (kind === null) {
     return {

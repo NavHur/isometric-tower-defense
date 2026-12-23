@@ -7,11 +7,13 @@ import type {
   TowerKind,
 } from '../types/towerDefense'
 
+type Placement = { state: SimulationState; result: PlacementResult }
+
 export function placeTower(
   state: SimulationState,
   kind: TowerKind,
   position: HexPosition,
-): { state: SimulationState; result: PlacementResult } {
+): Placement {
   const failure = getPlacementFailure(state, kind, position)
   if (failure) return { state, result: { ok: false, reason: failure } }
 
