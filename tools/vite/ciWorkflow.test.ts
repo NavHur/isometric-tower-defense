@@ -3,49 +3,56 @@
 import { execFileSync } from 'node:child_process'
 // oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests read the workflow from disk.
 import { readFileSync } from 'node:fs'
+import { Schema } from 'effect'
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vite-plus/test'
 
-interface WorkflowStep {
-  readonly name?: string
-  readonly id?: string
-  readonly if?: string
-  readonly run?: string
-  readonly with?: Record<string, unknown>
-  readonly 'continue-on-error'?: unknown
-}
+const optionalString = Schema.optionalKey(Schema.String)
+const scalar = Schema.Union([Schema.String, Schema.Number, Schema.Boolean])
+const stepInputs = Schema.Record(Schema.String, scalar)
 
-interface Workflow {
-  readonly jobs: {
-    readonly verify: { readonly steps: WorkflowStep[] }
-    readonly deploy: {
-      readonly needs: string
-      readonly environment: {
-        readonly name: string
-        readonly deployment: boolean
-      }
-      readonly if: string
-      readonly concurrency: { readonly 'cancel-in-progress': boolean }
-      readonly steps: WorkflowStep[]
-    }
-  }
-}
+const WorkflowStep = Schema.Struct({
+  name: optionalString,
+  id: optionalString,
+  if: optionalString,
+  run: optionalString,
+  with: Schema.optionalKey(stepInputs),
+  'continue-on-error': Schema.optionalKey(Schema.Boolean),
+})
+const workflowSteps = Schema.Array(WorkflowStep)
 
-function isWorkflow(value: unknown): value is Workflow {
-  return typeof value === 'object' && value !== null && 'jobs' in value
-}
+const Environment = Schema.Struct({
+  name: Schema.String,
+  deployment: Schema.Boolean,
+})
 
-const parsed: unknown = parse(
-  readFileSync(
-    new URL('../../.github/workflows/ci.yml', import.meta.url),
-    'utf8',
-  ),
+const Concurrency = Schema.Struct({
+  group: Schema.String,
+  queue: Schema.String,
+  'cancel-in-progress': Schema.Boolean,
+})
+
+const Deploy = Schema.Struct({
+  needs: Schema.String,
+  environment: Environment,
+  if: Schema.String,
+  concurrency: Concurrency,
+  steps: workflowSteps,
+})
+
+const Verify = Schema.Struct({ steps: workflowSteps })
+const Jobs = Schema.Struct({ verify: Verify, deploy: Deploy })
+const Workflow = Schema.Struct({ jobs: Jobs })
+const decodeWorkflow = Schema.decodeUnknownSync(Workflow)
+
+const source = readFileSync(
+  new URL('../../.github/workflows/ci.yml', import.meta.url),
+  'utf8',
 )
-if (!isWorkflow(parsed)) throw new Error('ci.yml is not a workflow')
-const workflow = parsed
+const workflow = decodeWorkflow(parse(source))
 const { steps } = workflow.jobs.verify
 
-function step(name: string): WorkflowStep {
+function step(name: string): typeof WorkflowStep.Type {
   const found = steps.find((candidate) => candidate.name === name)
   if (found === undefined) throw new Error(`Missing CI step: ${name}`)
   return found
