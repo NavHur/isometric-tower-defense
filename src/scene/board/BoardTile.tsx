@@ -5,7 +5,7 @@ import { BuildTile } from './BuildTile'
 import { PathTile } from './PathTile'
 import { SceneryTile } from './SceneryTile'
 
-interface TileProps {
+type TileProps = {
   position: HexPosition
 }
 

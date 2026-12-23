@@ -1,7 +1,7 @@
 /** Where the isometric camera sits; it always looks at the world origin. */
 export const CAMERA_POSITION: readonly [number, number, number] = [11, 12, 12]
 
-export interface ScreenUnits {
+export type ScreenUnits = {
   /** World units to the right of the canvas centre. */
   x: number
   /** World units below the canvas centre. */

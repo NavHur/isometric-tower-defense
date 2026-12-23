@@ -13,7 +13,7 @@ const IMPACT_GLOW_SECONDS = 0.12
 
 type Vector3Tuple = readonly [number, number, number]
 
-interface GlowProps {
+type GlowProps = {
   position: Vector3Tuple
   /** 0 to 1: how intense the glow is this frame. */
   strength: number
@@ -77,7 +77,7 @@ function Bolt({ position, strength }: GlowProps) {
   )
 }
 
-interface ProjectileProps {
+type ProjectileProps = {
   projectile: ProjectileState
 }
 

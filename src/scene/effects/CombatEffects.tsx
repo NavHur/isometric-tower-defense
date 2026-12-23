@@ -29,7 +29,7 @@ const SHARD_DIRECTIONS = [
 type BloomMesh = Mesh<BufferGeometry, MeshBasicMaterial>
 
 /** How one glow mesh grows and fades over a burst. */
-interface Pulse {
+type Pulse = {
   baseScale: number
   growth: number
   peakOpacity: number
@@ -39,7 +39,7 @@ const CORE_PULSE: Pulse = { baseScale: 0.7, growth: 2.8, peakOpacity: 0.82 }
 const HALO_PULSE: Pulse = { baseScale: 0.8, growth: 3.8, peakOpacity: 0.18 }
 const RING_PULSE: Pulse = { baseScale: 0.7, growth: 5, peakOpacity: 0.7 }
 
-interface ImpactEffect {
+type ImpactEffect = {
   id: string
   position: readonly [number, number, number]
 }

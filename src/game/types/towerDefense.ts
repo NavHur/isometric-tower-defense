@@ -1,11 +1,11 @@
 import type { RunPhase } from '../runPhase'
 
-export interface HexPosition {
+export type HexPosition = {
   q: number
   r: number
 }
 
-export interface HexPoint {
+export type HexPoint = {
   q: number
   r: number
 }
@@ -13,7 +13,7 @@ export interface HexPoint {
 export type EnemyKind = 'normal' | 'fast'
 export type TowerKind = 'pulseTower'
 
-export interface TowerState {
+export type TowerState = {
   id: string
   kind: TowerKind
   position: HexPosition
@@ -21,14 +21,14 @@ export interface TowerState {
   targetEnemyId: string | null
 }
 
-export interface EnemyState {
+export type EnemyState = {
   id: string
   kind: EnemyKind
   health: number
   pathProgress: number
 }
 
-export interface ProjectileState {
+export type ProjectileState = {
   id: string
   sourceTowerId: string
   targetEnemyId: string
@@ -37,7 +37,7 @@ export interface ProjectileState {
   travelRemaining: number
 }
 
-export interface PendingSpawn {
+export type PendingSpawn = {
   kind: EnemyKind
   delay: number
 }
@@ -57,7 +57,7 @@ export type PlacementAttempt =
   | PlacementResult
   | { ok: false; reason: 'no-build-selected' }
 
-export interface SimulationState {
+export type SimulationState = {
   phase: RunPhase
   currency: number
   lives: number
@@ -73,7 +73,7 @@ export interface SimulationState {
 }
 
 /** A projectile reached its living target and dealt its damage. */
-export interface ImpactEvent {
+export type ImpactEvent = {
   kind: 'impact'
   projectileId: string
   targetEnemyId: string
@@ -82,14 +82,14 @@ export interface ImpactEvent {
 }
 
 /** An enemy's health reached zero and its reward was paid. */
-export interface KillEvent {
+export type KillEvent = {
   kind: 'kill'
   enemyId: string
   reward: number
 }
 
 /** An enemy reached the end of the route and took lives with it. */
-export interface LeakEvent {
+export type LeakEvent = {
   kind: 'leak'
   enemyId: string
   livesLost: number
@@ -99,7 +99,7 @@ export interface LeakEvent {
 export type StepEvent = ImpactEvent | KillEvent | LeakEvent
 
 /** The state after one fixed step and what happened during it, in order. */
-export interface StepOutcome {
+export type StepOutcome = {
   state: SimulationState
   events: readonly StepEvent[]
 }
