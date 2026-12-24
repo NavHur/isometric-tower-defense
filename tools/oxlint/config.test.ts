@@ -6,7 +6,7 @@ import webPreset, {
 } from '@navhur/oxlint-rules/web-preset'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import viteConfig from '../../vite.config.ts'
-import { effectiveRules, lint } from './config.ts'
+import { browserCode, effectiveRules, lint } from './config.ts'
 
 const sizeAndComplexityRules = {
   complexity: ['error', { max: 18, variant: 'classic' }],
@@ -23,8 +23,13 @@ const overriddenRules = [...(lint.extends ?? []), lint]
   .flatMap((override) => Object.keys(override.rules ?? {}))
 
 describe('size and complexity policy', () => {
-  it('extends the web, React and test presets in order', () => {
-    expect(lint.extends).toStrictEqual([webPreset, reactPreset, testPreset])
+  it('extends the web, React, test and browser presets in order', () => {
+    expect(lint.extends).toStrictEqual([
+      webPreset,
+      reactPreset,
+      testPreset,
+      browserCode,
+    ])
   })
 
   it.each(Object.entries(sizeAndComplexityRules))(
