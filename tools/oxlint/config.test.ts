@@ -1,12 +1,13 @@
 // @vitest-environment node
 import webPreset, {
+  browserPreset,
   reactPreset,
   testPreset,
   typeAwareRules,
 } from '@navhur/oxlint-rules/web-preset'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import viteConfig from '../../vite.config.ts'
-import { browserCode, effectiveRules, lint } from './config.ts'
+import { effectiveRules, lint } from './config.ts'
 
 const sizeAndComplexityRules = {
   complexity: ['error', { max: 18, variant: 'classic' }],
@@ -28,7 +29,7 @@ describe('size and complexity policy', () => {
       webPreset,
       reactPreset,
       testPreset,
-      browserCode,
+      browserPreset({ files: ['src/**'], excludeFiles: ['src/test/**'] }),
     ])
   })
 

@@ -54,15 +54,15 @@ const offRules = {
   'promise/avoid-new': 'off',
 } as const satisfies OxlintConfig['rules']
 
-/** `src` is all that ships: the Worker serves static assets and has no script. */
-export const browserCode = browserPreset({
-  files: ['src/**'],
-  excludeFiles: ['src/test/**'],
-})
-
 /** The Oxlint config `vp lint` and `vp check` run, type-aware through tsrs-lint. */
 export const lint: OxlintConfig = {
-  extends: [webPreset, reactPreset, testPreset, browserCode],
+  extends: [
+    webPreset,
+    reactPreset,
+    testPreset,
+    // `src` is all that ships: the Worker serves static assets and has no script.
+    browserPreset({ files: ['src/**'], excludeFiles: ['src/test/**'] }),
+  ],
   categories: { pedantic: 'error', style: 'error' },
   ignorePatterns: ['dist', 'playwright-report', 'test-results'],
   rules: {
