@@ -1,5 +1,6 @@
 // @vitest-environment node
 import webPreset, {
+  browserPreset,
   reactPreset,
   testPreset,
   typeAwareRules,
@@ -23,8 +24,13 @@ const overriddenRules = [...(lint.extends ?? []), lint]
   .flatMap((override) => Object.keys(override.rules ?? {}))
 
 describe('size and complexity policy', () => {
-  it('extends the web, React and test presets in order', () => {
-    expect(lint.extends).toStrictEqual([webPreset, reactPreset, testPreset])
+  it('extends the web, React, test and browser presets in order', () => {
+    expect(lint.extends).toStrictEqual([
+      webPreset,
+      reactPreset,
+      testPreset,
+      browserPreset({ files: ['src/**'], excludeFiles: ['src/test/**'] }),
+    ])
   })
 
   it.each(Object.entries(sizeAndComplexityRules))(
