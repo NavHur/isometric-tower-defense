@@ -170,10 +170,10 @@ export function canSelectBuild(session: Pick<RunSession, 'phase'>): boolean {
 
 /** The placement prompt, or null once the run has ended. */
 export function placementMessage(
-  session: Pick<RunSession, 'phase' | 'buildMode'>,
+  session: Pick<RunSession, 'phase' | 'buildMode' | 'currency'>,
 ): string | null {
   return canSelectBuild(session)
-    ? buildPlacementMessage(session.buildMode)
+    ? buildPlacementMessage(session.buildMode, session)
     : null
 }
 

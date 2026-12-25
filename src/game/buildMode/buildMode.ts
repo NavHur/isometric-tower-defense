@@ -1,5 +1,5 @@
 import { placeTower } from '../actions/placeTower'
-import { getPlacementFailure } from '../rules/canPlaceTower'
+import { canAffordTower, getPlacementFailure } from '../rules/canPlaceTower'
 import { hasRunEnded } from '../runPhase'
 import type { RunPhase } from '../runPhase'
 import type {
@@ -132,13 +132,20 @@ export function activateTile(
   return { mode: { ...mode, lastOutcome }, simulation: state, attempt: result }
 }
 
-export function placementMessage(mode: BuildMode): string {
+/** The build prompt; a gold rejection stops applying once the gold is there. */
+export function placementMessage(
+  mode: BuildMode,
+  simulation: Pick<SimulationState, 'currency'>,
+): string {
   const { selectedBuild, lastOutcome } = mode
   if (selectedBuild === null) return SELECT_PROMPT
   if (lastOutcome === null) return TARGET_PROMPT
-  return lastOutcome.kind === 'placed'
-    ? PLACED_MESSAGE
-    : FAILURE_MESSAGES[lastOutcome.reason]
+  if (lastOutcome.kind === 'placed') return PLACED_MESSAGE
+  const { reason } = lastOutcome
+  return reason === 'insufficient-funds' &&
+    canAffordTower(simulation, selectedBuild)
+    ? TARGET_PROMPT
+    : FAILURE_MESSAGES[reason]
 }
 
 export function buildCursor(mode: BuildMode): BuildCursor {
