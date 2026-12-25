@@ -10,7 +10,9 @@ type PagePoint = { x: number; y: number }
 
 /** Grass in the middle of the island. */
 const BUILD_HEX: HexPosition = { q: -1, r: 3 }
-const BOARD_LOAD_TIMEOUT_MS = 15_000
+/** CI renders in software at about one frame a second, so loading is slow. */
+const BOARD_LOAD_TIMEOUT_MS = 30_000
+const COVERAGE_TEST_TIMEOUT_MS = 60_000
 
 /** Every open and route hex centre, and every build target. */
 function playableHexPoints(viewport: Viewport): PagePoint[] {
@@ -69,6 +71,8 @@ for (const viewport of [
   test(`leaves the board uncovered at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
+    test.setTimeout(COVERAGE_TEST_TIMEOUT_MS)
+
     await page.setViewportSize(viewport)
     await page.goto('/')
 
