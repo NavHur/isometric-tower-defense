@@ -5,9 +5,15 @@ import { CAMERA_POSITION } from './cameraView'
 
 export function IsometricCamera() {
   const { height, width } = useThree((state) => state.size)
-  // Zooming moves the board under a still pointer, so raycast the hover again.
-  const refreshHover = useThree((state) => state.events.update)
+  const get = useThree((state) => state.get)
   const zoom = baselineZoom(width, height)
+
+  // Zooming moves the board under a still pointer, so raycast the hover again.
+  // A middle drag keeps zooming over the HUD, where the last position is stale.
+  function refreshHover() {
+    const { events } = get()
+    if (events.connected?.matches(':hover')) events.update?.()
+  }
 
   return (
     <>
