@@ -170,7 +170,7 @@ export function canSelectBuild(session: Pick<RunSession, 'phase'>): boolean {
 
 /** The placement prompt, or null once the run has ended. */
 export function placementMessage(
-  session: Pick<RunSession, 'phase' | 'buildMode' | 'currency'>,
+  session: SimulationState & Pick<RunSession, 'buildMode'>,
 ): string | null {
   return canSelectBuild(session)
     ? buildPlacementMessage(session.buildMode, session)
@@ -193,7 +193,10 @@ export function enterTile(
   session: RunSession,
   position: HexPosition,
 ): RunSession {
-  return withBuildMode(session, enterBuildTile(session.buildMode, position))
+  return withBuildMode(
+    session,
+    enterBuildTile(session.buildMode, session, position),
+  )
 }
 
 /** The pointer left the build target at `position`; a late leave is stale. */
@@ -201,7 +204,10 @@ export function leaveTile(
   session: RunSession,
   position: HexPosition,
 ): RunSession {
-  return withBuildMode(session, leaveBuildTile(session.buildMode, position))
+  return withBuildMode(
+    session,
+    leaveBuildTile(session.buildMode, session, position),
+  )
 }
 
 type SessionActivation = { session: RunSession; attempt: PlacementAttempt }

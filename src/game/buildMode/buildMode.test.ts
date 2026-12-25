@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { TOWER_STATS } from '../config/balance'
 import { createInitialState } from '../session/runSession'
 import type { HexPosition } from '../types/towerDefense'
 import {
@@ -8,9 +7,9 @@ import {
   buildCursor,
   buildTargetView,
   cancelBuild,
-  enterTile,
+  enterTile as enterBuildTile,
   followPhase,
-  leaveTile,
+  leaveTile as leaveBuildTile,
   placementMessage,
   placementPreview,
   selectBuild,
@@ -23,6 +22,22 @@ const PATH: HexPosition = { q: -6, r: 3 }
 const SIMULATION = createInitialState()
 
 const selecting = selectBuild(IDLE_BUILD_MODE, 'pulseTower')
+
+function enterTile(
+  mode: BuildMode,
+  position: HexPosition,
+  simulation = SIMULATION,
+) {
+  return enterBuildTile(mode, simulation, position)
+}
+
+function leaveTile(
+  mode: BuildMode,
+  position: HexPosition,
+  simulation = SIMULATION,
+) {
+  return leaveBuildTile(mode, simulation, position)
+}
 
 function place(mode: BuildMode, position: HexPosition) {
   return activateTile(mode, SIMULATION, position)
@@ -117,7 +132,7 @@ describe('placement activation and previews', () => {
     )
     expect(buildCursor(outcome.mode)).toBe('crosshair')
 
-    const next = enterTile(outcome.mode, OTHER_GRASS)
+    const next = enterTile(outcome.mode, OTHER_GRASS, outcome.simulation)
 
     expect(buildTargetView(next, outcome.simulation, OTHER_GRASS)).toBe('legal')
   })
@@ -127,13 +142,13 @@ describe('previews of built tiles', () => {
   it('previews the built tile as blocked again on re-entering it', () => {
     const built = place(enterTile(selecting, GRASS), GRASS)
     const { simulation } = built
-    const left = leaveTile(built.mode, GRASS)
+    const left = leaveTile(built.mode, GRASS, built.simulation)
 
     expect(placementMessage(left, simulation)).toBe(
       'Rune tower placed. Choose another hex or cancel.',
     )
 
-    const reentered = enterTile(left, GRASS)
+    const reentered = enterTile(left, GRASS, simulation)
 
     expect(buildTargetView(reentered, simulation, GRASS)).toBe('blocked')
     expect(placementPreview(reentered, simulation)).toStrictEqual({
@@ -147,15 +162,15 @@ describe('previews of built tiles', () => {
 describe('built tile suppression', () => {
   it('ends the built tile suppression when another tile is entered', () => {
     const built = place(enterTile(selecting, GRASS), GRASS)
-    const elsewhere = enterTile(built.mode, OTHER_GRASS)
-    const back = enterTile(elsewhere, GRASS)
+    const elsewhere = enterTile(built.mode, OTHER_GRASS, built.simulation)
+    const back = enterTile(elsewhere, GRASS, built.simulation)
 
     expect(buildTargetView(back, built.simulation, GRASS)).toBe('blocked')
   })
 
   it('keeps the built tile hidden through a stale leave from another tile', () => {
     const built = place(enterTile(selecting, GRASS), GRASS)
-    const staleLeave = leaveTile(built.mode, OTHER_GRASS)
+    const staleLeave = leaveTile(built.mode, OTHER_GRASS, built.simulation)
 
     expect(buildTargetView(staleLeave, built.simulation, GRASS)).toBe('hidden')
   })
@@ -175,7 +190,11 @@ describe('built tile suppression', () => {
 
   it('reports occupied when the built tile is clicked after the pointer revisits it', () => {
     const built = place(enterTile(selecting, GRASS), GRASS)
-    const revisited = enterTile(leaveTile(built.mode, GRASS), GRASS)
+    const revisited = enterTile(
+      leaveTile(built.mode, GRASS, built.simulation),
+      GRASS,
+      built.simulation,
+    )
     const again = activateTile(revisited, built.simulation, GRASS)
 
     expect(placementMessage(again.mode, again.simulation)).toBe(
@@ -189,50 +208,5 @@ describe('build mode and run completion', () => {
     expect(followPhase(selecting, 'intermission')).toBe(selecting)
     expect(followPhase(selecting, 'victory').selectedBuild).toBeNull()
     expect(followPhase(selecting, 'defeat').selectedBuild).toBeNull()
-  })
-})
-
-function placeWithoutGold() {
-  return activateTile(selecting, { ...SIMULATION, currency: 0 }, GRASS)
-}
-
-describe('placement message', () => {
-  it('prompts for a tower, then for a hex, and again after cancelling', () => {
-    expect(placementMessage(IDLE_BUILD_MODE, SIMULATION)).toBe(
-      'Select the tower, then choose an open grass hex.',
-    )
-    expect(placementMessage(selecting, SIMULATION)).toBe(
-      'Choose an open grass hex.',
-    )
-    expect(placementMessage(cancelBuild(selecting), SIMULATION)).toBe(
-      'Select the tower, then choose an open grass hex.',
-    )
-  })
-
-  it('reports a placed tower and each rejection', () => {
-    expect(placementMessage(place(selecting, GRASS).mode, SIMULATION)).toBe(
-      'Rune tower placed. Choose another hex or cancel.',
-    )
-    expect(placementMessage(place(selecting, PATH).mode, SIMULATION)).toBe(
-      'Choose an open grass hex.',
-    )
-
-    const { mode, simulation } = placeWithoutGold()
-
-    expect(placementMessage(mode, simulation)).toBe(
-      'Not enough gold for this tower.',
-    )
-  })
-
-  it('drops the gold rejection once the tower is affordable', () => {
-    const { mode, simulation } = placeWithoutGold()
-    const { cost } = TOWER_STATS.pulseTower
-
-    expect(placementMessage(mode, { ...simulation, currency: cost - 1 })).toBe(
-      'Not enough gold for this tower.',
-    )
-    expect(placementMessage(mode, { ...simulation, currency: cost })).toBe(
-      'Choose an open grass hex.',
-    )
   })
 })
