@@ -14,8 +14,8 @@ const ZOOM_OUT = 100
 const DRAG_POINT_PX = 30
 const BOARD_LOAD_TIMEOUT_MS = 15_000
 /**
- * Every wheel event waits for the page to handle it, and CI renders in software
- * at about one frame a second, so 24 of them outlast the default 30 s.
+ * Each wheel event can take over a second on slow CI, so two full zooms plus
+ * setup can outlast 30 s. 90 s leaves headroom, for the HUD-drag test too.
  */
 const ZOOM_TEST_TIMEOUT_MS = 90_000
 
