@@ -382,21 +382,10 @@ button {
   }
 }
 
-/* Short windows: the bottom HUD panels reach the middle of the page. */
+/* Short windows: the failure screen covers the HUD, which would hide Reload. */
 @media (max-height: 500px) {
   .board-failure {
-    align-content: start;
-    padding-top: 6rem;
-    gap: 0.5rem;
-  }
-  .board-failure p {
-    max-width: 34rem;
-    font-size: 0.875rem;
-  }
-}
-
-@media (max-height: 500px) and (max-width: 720px) {
-  .board-failure {
-    padding-top: 4.5rem;
+    position: relative;
+    z-index: 2;
   }
 }
