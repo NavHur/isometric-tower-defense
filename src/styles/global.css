@@ -297,7 +297,9 @@ button {
   margin: 0;
 }
 
-@media (max-width: 720px) {
+/* Narrow screens get compact panels, as do short landscape ones up to 1024px. */
+@media (max-width: 720px),
+  (max-width: 1024px) and (max-height: 620px) and (orientation: landscape) {
   .resource-rail {
     top: 0.6rem;
     width: calc(100vw - 1.2rem);
@@ -355,6 +357,16 @@ button {
     padding: 0.4rem 0.65rem;
     font-size: 0.74rem;
   }
+  .build-button {
+    min-width: 6.5rem;
+  }
+  /* The buttons take the heading row, so the price moves to the prompt's. */
+  .tower-cost {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.35rem;
+    padding: 0.1rem 0.4rem;
+  }
   .placement-message {
     max-width: 55%;
     margin-top: 0.45rem;
@@ -379,6 +391,46 @@ button {
     min-height: 2.25rem;
     padding: 0.4rem 0.65rem;
     font-size: 0.72rem;
+  }
+}
+
+/* The camera cannot pan, so the panels share one row below the island. */
+/* Below 35rem that row does not fit, so the panels stay stacked. */
+@media (min-width: 35rem) and (max-width: 1024px) and (max-height: 620px) and (orientation: landscape) {
+  .game-hud {
+    --wave-width: 14.5rem;
+  }
+  .build-tray {
+    right: auto;
+    /* 1.7rem is both 0.6rem screen insets and a 0.5rem gap between panels. */
+    width: min(26rem, calc(100vw - var(--wave-width) - 1.7rem));
+    padding: 0.35rem 0.75rem;
+  }
+  .build-heading .utility-label {
+    display: none;
+  }
+  .build-heading h2 {
+    margin: 0;
+    line-height: 2.25rem;
+  }
+  .build-actions {
+    top: 0.35rem;
+  }
+  .placement-message {
+    /* 4.2rem keeps the prompt clear of the price pill. */
+    max-width: calc(100% - 4.2rem);
+    /* Tight enough that a two-line prompt still clears the island. */
+    margin-top: 0.2rem;
+    line-height: 1.2;
+  }
+  .wave-controls {
+    bottom: 0.6rem;
+    left: auto;
+    width: var(--wave-width);
+    gap: 0.6rem;
+  }
+  .wave-actions {
+    white-space: nowrap;
   }
 }
 
