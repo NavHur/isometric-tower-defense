@@ -48,6 +48,7 @@ for (const viewport of [
   { width: 844, height: 390 },
   { width: 932, height: 430 },
   { width: 844, height: 600 },
+  { width: 1280, height: 600 },
   { width: 1280, height: 720 },
 ]) {
   test(`leaves the board uncovered at ${viewport.width}x${viewport.height}`, async ({
@@ -147,3 +148,10 @@ for (const viewport of [
     expect(boxes.filter((box) => overlaps(heading, box))).toEqual([])
   })
 }
+
+test('keeps the full panels on a short desktop window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.goto('/')
+
+  await expect(page.getByText('A focused crystal spire')).toBeVisible()
+})

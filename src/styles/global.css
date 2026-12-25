@@ -297,8 +297,9 @@ button {
   margin: 0;
 }
 
-/* Narrow screens, and short ones in landscape, get the compact panels. */
-@media (max-width: 720px), (max-height: 620px) and (orientation: landscape) {
+/* Narrow screens get compact panels, as do short landscape ones up to 1024px. */
+@media (max-width: 720px),
+  (max-width: 1024px) and (max-height: 620px) and (orientation: landscape) {
   .resource-rail {
     top: 0.6rem;
     width: calc(100vw - 1.2rem);
@@ -395,7 +396,7 @@ button {
 
 /* The camera cannot pan, so the panels share one row below the island. */
 /* Below 35rem that row does not fit, so the panels stay stacked. */
-@media (min-width: 35rem) and (max-height: 620px) and (orientation: landscape) {
+@media (min-width: 35rem) and (max-width: 1024px) and (max-height: 620px) and (orientation: landscape) {
   .game-hud {
     --wave-width: 14.5rem;
   }
