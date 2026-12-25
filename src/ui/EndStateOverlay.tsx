@@ -2,8 +2,7 @@ import { STARTING_LIVES } from '../game/config/balance'
 import { hasPlayerWon, hasRunEnded } from '../game/runPhase'
 import { useGameStore } from '../game/state/useGameStore'
 
-function outcomeSummary(won: boolean, lives: number) {
-  if (!won) return 'Rebuild your formation and protect the enchanted pass.'
+function victorySummary(lives: number) {
   return lives === STARTING_LIVES
     ? 'Every creature was stopped before the castle gate.'
     : `The stronghold held with ${lives} of ${STARTING_LIVES} lives left.`
@@ -22,7 +21,11 @@ export function EndStateOverlay() {
       <h2 id="end-title">
         {won ? 'All waves cleared' : 'The stronghold was breached'}
       </h2>
-      <p>{outcomeSummary(won, lives)}</p>
+      <p>
+        {won
+          ? victorySummary(lives)
+          : 'Rebuild your formation and protect the enchanted pass.'}
+      </p>
       <button type="button" className="primary-action" onClick={restart}>
         Play again
       </button>

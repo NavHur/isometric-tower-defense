@@ -1,5 +1,6 @@
 import { TOWER_STATS } from '../game/config/balance'
 import { usePlacementMessage } from '../game/buildMode/useBuildMode'
+import { canAffordTower } from '../game/rules/canPlaceTower'
 import { canSelectBuild } from '../game/session/runSession'
 import { useGameStore } from '../game/state/useGameStore'
 
@@ -33,7 +34,7 @@ export function BuildTray() {
   const selectBuild = useGameStore((state) => state.selectBuild)
   const cancelBuild = useGameStore((state) => state.cancelBuild)
   const isSelected = selectedBuild === 'pulseTower'
-  const canAfford = currency >= TOWER_STATS.pulseTower.cost
+  const canAfford = canAffordTower({ currency }, 'pulseTower')
 
   return (
     <section className="build-tray" aria-label="Build towers">

@@ -129,7 +129,7 @@ describe('previews of built tiles', () => {
     const { simulation } = built
     const left = leaveTile(built.mode, GRASS)
 
-    expect(placementMessage(left, SIMULATION)).toBe(
+    expect(placementMessage(left, simulation)).toBe(
       'Rune tower placed. Choose another hex or cancel.',
     )
 
@@ -168,7 +168,7 @@ describe('built tile suppression', () => {
     expect(again.simulation).toBe(built.simulation)
     expect(buildTargetView(again.mode, again.simulation, GRASS)).toBe('hidden')
     expect(placementPreview(again.mode, again.simulation)).toBeNull()
-    expect(placementMessage(again.mode, SIMULATION)).toBe(
+    expect(placementMessage(again.mode, again.simulation)).toBe(
       'Rune tower placed. Choose another hex or cancel.',
     )
   })
@@ -178,7 +178,7 @@ describe('built tile suppression', () => {
     const revisited = enterTile(leaveTile(built.mode, GRASS), GRASS)
     const again = activateTile(revisited, built.simulation, GRASS)
 
-    expect(placementMessage(again.mode, SIMULATION)).toBe(
+    expect(placementMessage(again.mode, again.simulation)).toBe(
       'A tower already occupies that hex.',
     )
   })
