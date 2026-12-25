@@ -2,20 +2,16 @@ import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { TOWER_STATS } from '../src/game/config/balance.ts'
 import { MAP_POSITIONS, terrainAt } from '../src/game/terrain.ts'
-import type { HexPosition } from '../src/game/types/towerDefense.ts'
-import { hexInCanvas, hexOnPage } from './hexOnPage.ts'
+import { buildAndReadGold, readResource } from './boardActions.ts'
+import { hexInCanvas } from './hexOnPage.ts'
+import type { Point, Size } from './hexOnPage.ts'
 
-type Viewport = { width: number; height: number }
-type PagePoint = { x: number; y: number }
-
-/** Grass in the middle of the island. */
-const BUILD_HEX: HexPosition = { q: -1, r: 3 }
 /** CI renders in software at about one frame a second, so loading is slow. */
 const BOARD_LOAD_TIMEOUT_MS = 30_000
 const COVERAGE_TEST_TIMEOUT_MS = 60_000
 
 /** Every open and route hex centre, and every build target. */
-function playableHexPoints(viewport: Viewport): PagePoint[] {
+function playableHexPoints(viewport: Size): Point[] {
   return MAP_POSITIONS.flatMap((hex) => {
     const { kind } = terrainAt(hex)
     if (kind !== 'open' && kind !== 'route') return []
@@ -25,8 +21,8 @@ function playableHexPoints(viewport: Viewport): PagePoint[] {
 }
 
 /** The points where something other than the board would receive a tap. */
-function coveredPoints(page: Page, points: PagePoint[]): Promise<PagePoint[]> {
-  return page.evaluate<PagePoint[]>(
+function coveredPoints(page: Page, points: Point[]): Promise<Point[]> {
+  return page.evaluate<Point[]>(
     `(${JSON.stringify(points)}).filter(
       ({ x, y }) => document.elementFromPoint(x, y)?.tagName !== 'CANVAS',
     )`,
@@ -34,26 +30,12 @@ function coveredPoints(page: Page, points: PagePoint[]): Promise<PagePoint[]> {
 }
 
 /** Waits for the canvas to take the viewport's size, then finds no cover. */
-async function expectBoardUncovered(
-  page: Page,
-  viewport: Viewport,
-): Promise<void> {
+async function expectBoardUncovered(page: Page, viewport: Size): Promise<void> {
   await expect
-    .poll(() => coveredPoints(page, playableHexPoints(viewport)))
-    .toEqual([])
-}
-
-/** Clicks the build hex until the loaded board places a tower there. */
-async function placeTower(page: Page): Promise<void> {
-  const { x, y } = await hexOnPage(page, BUILD_HEX)
-
-  await expect(async () => {
-    await page.mouse.click(x, y)
-
-    await expect(page.getByText('Rune tower placed.')).toBeVisible({
-      timeout: 500,
+    .poll(() => coveredPoints(page, playableHexPoints(viewport)), {
+      timeout: BOARD_LOAD_TIMEOUT_MS,
     })
-  }).toPass({ timeout: BOARD_LOAD_TIMEOUT_MS })
+    .toEqual([])
 }
 
 for (const viewport of [
@@ -82,7 +64,12 @@ for (const viewport of [
     await page.getByRole('button', { name: 'Build tower' }).click()
     await expectBoardUncovered(page, viewport)
 
-    await placeTower(page)
+    const startingGold = await readResource(page, 'Gold')
+
+    await expect
+      .poll(() => buildAndReadGold(page), { timeout: BOARD_LOAD_TIMEOUT_MS })
+      .toBeLessThan(startingGold)
+
     await expectBoardUncovered(page, viewport)
   })
 }
@@ -123,7 +110,7 @@ for (const viewport of [
       [
         page.getByRole('button', { name: 'Building' }),
         page.getByRole('button', { name: 'Cancel' }),
-        page.locator('.placement-message'),
+        page.getByText('Choose an open grass hex.'),
       ].map((other) => boxOf(other)),
     )
 
@@ -135,6 +122,7 @@ for (const viewport of [
   { width: 320, height: 256 },
   { width: 480, height: 320 },
   { width: 540, height: 360 },
+  { width: 568, height: 300 },
 ]) {
   test(`keeps the build controls readable at ${viewport.width}x${viewport.height}`, async ({
     page,

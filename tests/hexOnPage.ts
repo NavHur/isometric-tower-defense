@@ -7,8 +7,8 @@ import { BUILD_TARGET_LIFT } from '../src/scene/board/boardPresentation.ts'
 import { baselineZoom } from '../src/scene/camera/baselineZoom.ts'
 import { projectToScreenUnits } from '../src/scene/camera/cameraView.ts'
 
-type Size = { width: number; height: number }
-type Point = { x: number; y: number }
+export type Size = { width: number; height: number }
+export type Point = { x: number; y: number }
 
 /**
  * The pixel in a canvas of this size where `hex` shows while the camera is not
