@@ -1,21 +1,13 @@
 import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
+import { BoardErrorBoundary } from './BoardErrorBoundary'
 import { GameScene } from './GameScene'
 import { useGameStore } from '../game/state/useGameStore'
 import { BuildCursorAdapter } from './useBuildCursorAdapter'
 
 function SceneCanvas() {
   return (
-    <Canvas
-      dpr={[1, 2]}
-      shadows="basic"
-      gl={{ antialias: true }}
-      fallback={
-        <p className="webgl-fallback">
-          WebGL is required to view the game board.
-        </p>
-      }
-    >
+    <Canvas dpr={[1, 2]} shadows="basic" gl={{ antialias: true }}>
       <Suspense fallback={null}>
         <GameScene />
       </Suspense>
@@ -33,7 +25,9 @@ export function GameCanvas() {
         useGameStore.getState().cancelBuild()
       }}
     >
-      <SceneCanvas />
+      <BoardErrorBoundary>
+        <SceneCanvas />
+      </BoardErrorBoundary>
       <BuildCursorAdapter />
     </div>
   )
