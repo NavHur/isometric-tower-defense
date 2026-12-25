@@ -69,3 +69,17 @@ describe('GameHud run controls', () => {
     expect(screen.getByText('Simulation paused')).toBeInTheDocument()
   })
 })
+
+describe('GameHud victory summary', () => {
+  beforeEach(resetGame)
+
+  it.each([
+    [10, 'Every creature was stopped before the castle gate.'],
+    [7, 'The stronghold held with 7 of 10 lives left.'],
+  ])('describes a victory with %i lives left', (lives, summary) => {
+    useGameStore.setState({ phase: 'victory', lives })
+    render(<GameHud />)
+
+    expect(screen.getByText(summary)).toBeInTheDocument()
+  })
+})

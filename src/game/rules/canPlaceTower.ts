@@ -9,6 +9,14 @@ import type {
   TowerKind,
 } from '../types/towerDefense'
 
+/** Whether the run has the gold for one more tower of this kind. */
+export function canAffordTower(
+  { currency }: Pick<SimulationState, 'currency'>,
+  kind: TowerKind,
+): boolean {
+  return currency >= TOWER_STATS[kind].cost
+}
+
 export function getPlacementFailure(
   state: SimulationState,
   kind: TowerKind,
@@ -19,6 +27,6 @@ export function getPlacementFailure(
   if (state.towers.some((tower) => positionsMatch(tower.position, position))) {
     return 'occupied'
   }
-  if (state.currency < TOWER_STATS[kind].cost) return 'insufficient-funds'
+  if (!canAffordTower(state, kind)) return 'insufficient-funds'
   return null
 }

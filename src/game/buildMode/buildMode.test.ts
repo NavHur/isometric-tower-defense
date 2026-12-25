@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { TOWER_STATS } from '../config/balance'
 import { createInitialState } from '../session/runSession'
 import type { HexPosition } from '../types/towerDefense'
 import {
@@ -100,7 +101,7 @@ describe('placement activation and previews', () => {
     })
     expect(outcome.mode).toBe(idle)
     expect(outcome.simulation).toBe(SIMULATION)
-    expect(placementMessage(outcome.mode)).toBe(
+    expect(placementMessage(outcome.mode, SIMULATION)).toBe(
       'Select the tower, then choose an open grass hex.',
     )
   })
@@ -128,7 +129,7 @@ describe('previews of built tiles', () => {
     const { simulation } = built
     const left = leaveTile(built.mode, GRASS)
 
-    expect(placementMessage(left)).toBe(
+    expect(placementMessage(left, simulation)).toBe(
       'Rune tower placed. Choose another hex or cancel.',
     )
 
@@ -167,7 +168,7 @@ describe('built tile suppression', () => {
     expect(again.simulation).toBe(built.simulation)
     expect(buildTargetView(again.mode, again.simulation, GRASS)).toBe('hidden')
     expect(placementPreview(again.mode, again.simulation)).toBeNull()
-    expect(placementMessage(again.mode)).toBe(
+    expect(placementMessage(again.mode, again.simulation)).toBe(
       'Rune tower placed. Choose another hex or cancel.',
     )
   })
@@ -177,7 +178,7 @@ describe('built tile suppression', () => {
     const revisited = enterTile(leaveTile(built.mode, GRASS), GRASS)
     const again = activateTile(revisited, built.simulation, GRASS)
 
-    expect(placementMessage(again.mode)).toBe(
+    expect(placementMessage(again.mode, again.simulation)).toBe(
       'A tower already occupies that hex.',
     )
   })
@@ -191,27 +192,47 @@ describe('build mode and run completion', () => {
   })
 })
 
+function placeWithoutGold() {
+  return activateTile(selecting, { ...SIMULATION, currency: 0 }, GRASS)
+}
+
 describe('placement message', () => {
   it('prompts for a tower, then for a hex, and again after cancelling', () => {
-    expect(placementMessage(IDLE_BUILD_MODE)).toBe(
+    expect(placementMessage(IDLE_BUILD_MODE, SIMULATION)).toBe(
       'Select the tower, then choose an open grass hex.',
     )
-    expect(placementMessage(selecting)).toBe('Choose an open grass hex.')
-    expect(placementMessage(cancelBuild(selecting))).toBe(
+    expect(placementMessage(selecting, SIMULATION)).toBe(
+      'Choose an open grass hex.',
+    )
+    expect(placementMessage(cancelBuild(selecting), SIMULATION)).toBe(
       'Select the tower, then choose an open grass hex.',
     )
   })
 
   it('reports a placed tower and each rejection', () => {
-    expect(placementMessage(place(selecting, GRASS).mode)).toBe(
+    expect(placementMessage(place(selecting, GRASS).mode, SIMULATION)).toBe(
       'Rune tower placed. Choose another hex or cancel.',
     )
-    expect(placementMessage(place(selecting, PATH).mode)).toBe(
+    expect(placementMessage(place(selecting, PATH).mode, SIMULATION)).toBe(
       'Choose an open grass hex.',
     )
 
-    const broke = activateTile(selecting, { ...SIMULATION, currency: 0 }, GRASS)
+    const { mode, simulation } = placeWithoutGold()
 
-    expect(placementMessage(broke.mode)).toBe('Not enough gold for this tower.')
+    expect(placementMessage(mode, simulation)).toBe(
+      'Not enough gold for this tower.',
+    )
+  })
+
+  it('drops the gold rejection once the tower is affordable', () => {
+    const { mode, simulation } = placeWithoutGold()
+    const { cost } = TOWER_STATS.pulseTower
+
+    expect(placementMessage(mode, { ...simulation, currency: cost - 1 })).toBe(
+      'Not enough gold for this tower.',
+    )
+    expect(placementMessage(mode, { ...simulation, currency: cost })).toBe(
+      'Choose an open grass hex.',
+    )
   })
 })
