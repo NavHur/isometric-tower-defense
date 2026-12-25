@@ -13,6 +13,13 @@ const ZOOM_OUT = 100
 /** A point just inside a HUD panel, clear of its rounded corner. */
 const DRAG_POINT_PX = 30
 const BOARD_LOAD_TIMEOUT_MS = 15_000
+/**
+ * Every wheel event waits for the page to handle it, and CI renders in software
+ * at about one frame a second, so 24 of them outlast the default 30 s.
+ */
+const ZOOM_TEST_TIMEOUT_MS = 90_000
+
+test.describe.configure({ timeout: ZOOM_TEST_TIMEOUT_MS })
 
 /** Moves the pointer onto `hex` until the loaded board reports the hover. */
 async function hoverBuildHex(page: Page, hex: HexPosition): Promise<void> {
