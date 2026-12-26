@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { TOWER_STATS } from '../src/game/config/balance.ts'
 import { MAP_POSITIONS, terrainAt } from '../src/game/terrain.ts'
 import { buildAndReadGold, readResource } from './boardActions.ts'
-import { hexInCanvas } from './hexOnPage.ts'
+import { clickTargetInCanvas, tileInCanvas } from './hexOnPage.ts'
 import type { Point, Size } from './hexOnPage.ts'
 
 /** CI renders in software at about one frame a second, so loading is slow. */
@@ -15,8 +15,10 @@ function playableHexPoints(viewport: Size): Point[] {
   return MAP_POSITIONS.flatMap((hex) => {
     const { kind } = terrainAt(hex)
     if (kind !== 'open' && kind !== 'route') return []
-    const centre = hexInCanvas(hex, viewport, 0)
-    return kind === 'open' ? [centre, hexInCanvas(hex, viewport)] : [centre]
+    const centre = tileInCanvas(hex, viewport)
+    return kind === 'open'
+      ? [centre, clickTargetInCanvas(hex, viewport)]
+      : [centre]
   })
 }
 

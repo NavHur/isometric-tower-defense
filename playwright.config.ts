@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: './tests',
+  // Vitest runs the *.test.ts files.
+  testMatch: '**/*.spec.ts',
   fullyParallel: true,
   reporter: 'html',
   use: {

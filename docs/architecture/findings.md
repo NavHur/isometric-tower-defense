@@ -9,6 +9,8 @@ Reviewed 2026-12-19 on main at `b127cefbd6a5a597fd5cbdaeb80fffa1b8a2ab22`.
 - **Settle shots when their target dies (Strong, resolved 2026-12-20 for #54).** resolveProjectiles now drops every shot whose target died in the step, so killing the last enemy ends the wave immediately. A two-shot test covers an intermediate wave and the final wave. Projectile.tsx keeps its target lookup for the landing point. (src/game/actions/advanceGame.ts, src/scene/projectiles/Projectile.tsx)
 - **Right-click cancels the build despite stopPropagation (Worth fixing, reopened).** Marked possibly resolved December 12, still open today: BuildTile.tsx:44 stops only the R3F event, so the DOM handler in GameCanvas still cancels the build. See 'Earlier findings'.
 
+- **Keep one definition of where a hex lands on the page (Worth exploring, resolved 2026-12-26 for #81).** #72 and #73 had already merged onto one module, `tests/hexOnPage.ts`. It now hides the target lift as well and projects through a three.js camera, so the projection code only tests used is gone from `src`. Its unit tests fail on a wrong board offset, lift, projection or zoom, which matters because PR CI skips the browser tests. (tests/hexOnPage.ts, tests/layout.spec.ts, src/scene/camera/cameraView.ts)
+
 ## Earlier findings
 
 - [resolved 2026-12-05: review says route.ts was reworked into a deep module] One deep Route module — route facts (cells, length, turn direction, enemy facing) recomputed in ~7 places; directions discarded on expansion and re-searched for path tiles (Strong). (first seen 2026-11-29)
