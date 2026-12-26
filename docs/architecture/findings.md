@@ -1,13 +1,16 @@
 # isometric-tower-defense architecture findings
 
-Reviewed 2026-12-19 on main at `b127cefbd6a5a597fd5cbdaeb80fffa1b8a2ab22`.
+Reviewed 2026-12-26 on main at `c5384865ac330557bc012badd57832c3ce658ef2`.
+
+## New on 2026-12-26
+
+- **Keep play controls available only while the board works (Strong, open).** Block building-mill.glb as in tests/boardFailure.spec.ts. After the alert, Start wave 1 and Build tower still produce “Wave in progress” and “Building…” with no canvas. GameCanvas loses the GameLoop when BoardErrorBoundary shows Reload, but App keeps GameHud active. Have the same error boundary disable or remove the play controls while keeping the heading, resources and Reload available. Check that neither action works after failure and both work after a successful reload.
 
 ## New and reopened on 2026-12-19
 
 - **2026-12-20** Resolved. For #53, runFixedSteps snaps the incoming frame total and each remainder after subtraction to the nearest Fixed step boundary when the difference is less than 1 ns. Earlier finding — **Count Fixed steps consistently across Frames (Strong).** On a fresh active wave, advanceFrame ran two steps for 100 ms but only one for 51 ms followed by 49 ms. Enemy progress was 0.085 versus 0.0425. The inputs sum to the same number, but subtracting a step left the split run with 0.049999999999999996 seconds. In the Run session’s runFixedSteps, normalize the remainder after subtraction by rounding values within floating-point tolerance of a full step to that step. Compare progress and carry for equivalent frame sequences, including pause and restart. (src/game/session/runSession.ts)
 
 - **Settle shots when their target dies (Strong, resolved 2026-12-20 for #54).** resolveProjectiles now drops every shot whose target died in the step, so killing the last enemy ends the wave immediately. A two-shot test covers an intermediate wave and the final wave. Projectile.tsx keeps its target lookup for the landing point. (src/game/actions/advanceGame.ts, src/scene/projectiles/Projectile.tsx)
-- **Right-click cancels the build despite stopPropagation (Worth fixing, reopened).** Marked possibly resolved December 12, still open today: BuildTile.tsx:44 stops only the R3F event, so the DOM handler in GameCanvas still cancels the build. See 'Earlier findings'.
 
 - **Keep one definition of where a hex lands on the page (Worth exploring, resolved 2026-12-26 for #81).** #72 and #73 had already merged onto one module, `tests/hexOnPage.ts`. It now hides the target lift as well and projects through a three.js camera, so the projection code only tests used is gone from `src`. Its unit tests fail on a wrong board offset, lift, projection or zoom, which matters because PR CI skips the browser tests. (tests/hexOnPage.ts, tests/layout.spec.ts, src/scene/camera/cameraView.ts)
 
@@ -37,7 +40,7 @@ Reviewed 2026-12-19 on main at `b127cefbd6a5a597fd5cbdaeb80fffa1b8a2ab22`.
 
 - **2026-12-19** Possibly resolved. getPlacementFailure requires open Terrain, and terrainAt treats off-island hexes as water. Earlier finding — [possibly resolved 2026-12-12, not raised] [previously open] Bug: getPlacementFailure allows off-board hexes like {q:100,r:100}; only the renderer prevents building in the sea. (first seen 2026-12-05)
 
-- **2026-12-19** Still open. Right-clicks still reach GameCanvas and cancel the build. Earlier finding — [possibly resolved 2026-12-12, not raised] [previously open] Side finding: stopPropagation in BuildTile.tsx:44 right-click handler only stops R3F propagation; browser event still reaches GameCanvas and cancels the build, so it does nothing. (first seen 2026-12-05)
+- **Handle right-click cancellation once (Worth exploring, open).** The README confirms that right-click should cancel building. GameCanvas handles the browser event. BuildTile still stops only the React Three Fiber event. Check cancellation over a tile and empty space before removing the redundant handler. First seen 2026-12-05, clarified 2026-12-26.
 
 - **2026-12-19** Possibly resolved by #44. Paused is a Run phase, the HUD uses the same phase checks as the simulation, and both outcomes call endRun. Build affordability remains separate. Earlier finding — [previously open] Deepen the run phase (Strong, top pick 2026-12-12): phase checks written out in six modules ("run ended" x3, "can a wave start" x2, "can pause" x2); isPaused is a separate flag so types allow "paused while ready"; victory and defeat end the run through two different paths. (first seen 2026-12-12) [folded 2026-12-12 into 'Deepen the run phase'] [previously open] Game says which commands are available: HUD copies wave-start, pause, affordability, run-ended checks (Worth exploring). (first seen 2026-12-05)
 
@@ -45,6 +48,6 @@ Reviewed 2026-12-19 on main at `b127cefbd6a5a597fd5cbdaeb80fffa1b8a2ab22`.
 
 - **2026-12-19** Still open. CombatEffects tracks the last array by identity and skips events present when it mounts. It remains the only scene consumer. Earlier finding — [previously open] One adapter for delivering frame events (Worth exploring, 2026-12-12): CombatEffects must know four things to show each event once; stale-events-on-mount bug fixed in 62c84cf came from that. Worth doing when a second consumer appears. (first seen 2026-12-12)
 
-- **2026-12-19** Still open. BuildTray compares currency with the pulse tower cost independently of getPlacementFailure. Earlier finding — [previously open] One placement module, targeting folded into combat (Worth exploring, 2026-12-12): BuildTray copies the insufficient-funds rule and hard-codes 'pulseTower' 4x; placeTower single caller; selectTarget tests check dead enemies the game never passes. (first seen 2026-12-12)
+- **Share the placement rules (Worth exploring, partly resolved 2026-12-26).** The duplicated affordability check looks resolved by #80. BuildTray and getPlacementFailure both call canAffordTower. BuildTray still names pulseTower in four places. The earlier suggestion to fold targeting into combat remains open because selectTarget still checks for dead enemies after combat removes them. First seen 2026-12-12.
 
 - **2026-12-19** Still speculative. HexPoint and HexPosition both accept any numeric q and r. Earlier finding — [previously open] Tell hex cells from route points by type (Speculative, 2026-12-12): fractional route points share the hex type, so one compiles in a terrain lookup and silently returns water. (first seen 2026-12-12)
