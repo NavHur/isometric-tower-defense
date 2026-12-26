@@ -188,7 +188,7 @@ export function cancelBuild(session: RunSession): RunSession {
   return withBuildMode(session, cancelBuildTool(session.buildMode))
 }
 
-/** The pointer entered the build target at `position`. */
+/** The pointer entered the land hex at `position`. */
 export function enterTile(
   session: RunSession,
   position: HexPosition,
@@ -199,7 +199,7 @@ export function enterTile(
   )
 }
 
-/** The pointer left the build target at `position`; a late leave is stale. */
+/** The pointer left the land hex at `position`; a late leave is stale. */
 export function leaveTile(
   session: RunSession,
   position: HexPosition,

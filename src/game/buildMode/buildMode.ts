@@ -1,6 +1,7 @@
 import { placeTower } from '../actions/placeTower'
 import { canAffordTower, getPlacementFailure } from '../rules/canPlaceTower'
 import { hasRunEnded } from '../runPhase'
+import { terrainAt } from '../terrain'
 import type { RunPhase } from '../runPhase'
 import type {
   HexPosition,
@@ -15,14 +16,15 @@ import { positionsMatch } from '../utils/hexCoordinates'
  * What the player's last click with this tool did. It keeps the hex but no
  * reason: whether a tower can go there now is the placement verdict's to say.
  */
-type PlacementOutcome =
-  | {
-      readonly kind: 'placed'
-      readonly position: HexPosition
-      /** Holds until the pointer next enters or leaves a tile. */
-      readonly previewHidden: boolean
-    }
-  | { readonly kind: 'rejected'; readonly position: HexPosition }
+type PlacementOutcome = {
+  readonly kind: 'placed' | 'rejected'
+  readonly position: HexPosition
+  /**
+   * Set on the hex a tower was just built on, through repeat clicks, until
+   * the pointer next enters or leaves a tile.
+   */
+  readonly previewHidden: boolean
+}
 
 /**
  * The build tool's interface state: kept beside the simulation snapshot, not
@@ -30,7 +32,7 @@ type PlacementOutcome =
  */
 export type BuildMode = {
   readonly selectedBuild: TowerKind | null
-  /** The build target under the pointer, whether or not a build is selected. */
+  /** The land hex under the pointer, whether or not a build is selected. */
   readonly hoveredTile: HexPosition | null
   readonly lastOutcome: PlacementOutcome | null
 }
@@ -84,11 +86,11 @@ function endHoverVisit(
   simulation: SimulationState,
 ): BuildMode {
   const { lastOutcome } = mode
-  if (lastOutcome?.kind !== 'placed') return mode
+  if (lastOutcome === null) return mode
   const hover = readHover(mode, simulation)
-  const failure = hover.kind === 'previewed' ? hover.failure : null
-  if (failure !== null && failure !== 'insufficient-funds')
-    return clearOutcome(mode)
+  const failure = hover.kind === 'judged' ? hover.failure : null
+  const isOutdated = failure !== null && failure !== 'insufficient-funds'
+  if (lastOutcome.kind === 'placed' && isOutdated) return clearOutcome(mode)
   if (!lastOutcome.previewHidden) return mode
   return { ...mode, lastOutcome: { ...lastOutcome, previewHidden: false } }
 }
@@ -147,13 +149,12 @@ export function activateTile(
     }
   }
   const { state, result } = placeTower(simulation, kind, position)
-  // A repeat click on the just-built tile must not bring its preview back.
-  if (!result.ok && justBuiltOn(mode, position)) {
-    return { mode, simulation: state, attempt: result }
+  const lastOutcome: PlacementOutcome = {
+    kind: result.ok ? 'placed' : 'rejected',
+    position,
+    // A repeat click on the just-built tile must not bring its preview back.
+    previewHidden: result.ok || justBuiltOn(mode, position),
   }
-  const lastOutcome: PlacementOutcome = result.ok
-    ? { kind: 'placed', position, previewHidden: true }
-    : { kind: 'rejected', position }
   return { mode: { ...mode, lastOutcome }, simulation: state, attempt: result }
 }
 
@@ -164,7 +165,7 @@ type Hover =
   /** The tile a tower was just placed on, which is not previewed. */
   | { readonly kind: 'just-built' }
   | {
-      readonly kind: 'previewed'
+      readonly kind: 'judged'
       readonly tower: TowerKind
       readonly tile: HexPosition
       /** The placement verdict: null when the tower can go here. */
@@ -176,7 +177,7 @@ function readHover(mode: BuildMode, simulation: SimulationState): Hover {
   if (tower === null || tile === null) return { kind: 'none' }
   if (justBuiltOn(mode, tile)) return { kind: 'just-built' }
   const failure = getPlacementFailure(simulation, tower, tile)
-  return { kind: 'previewed', tower, tile, failure }
+  return { kind: 'judged', tower, tile, failure }
 }
 
 /**
@@ -192,10 +193,12 @@ function promptVerdict(
   if (hasRunEnded(simulation.phase)) return 'game-ended'
   if (!canAffordTower(simulation, kind)) return 'insufficient-funds'
   const { hoveredTile, lastOutcome } = mode
-  if (hoveredTile === null && lastOutcome?.kind === 'rejected')
-    return getPlacementFailure(simulation, kind, lastOutcome.position)
-  const hover = readHover(mode, simulation)
-  return hover.kind === 'previewed' ? hover.failure : null
+  const clicked = lastOutcome?.kind === 'rejected' ? lastOutcome.position : null
+  const tile = hoveredTile ?? clicked
+  if (tile === null) return null
+  // The placed report stands while the pointer rests on the new tower.
+  if (lastOutcome?.kind === 'placed' && justBuiltOn(mode, tile)) return null
+  return getPlacementFailure(simulation, kind, tile)
 }
 
 /** The build prompt, which never contradicts the preview. */
@@ -214,31 +217,37 @@ export function placementMessage(
 }
 
 export function buildCursor(mode: BuildMode): BuildCursor {
-  return mode.selectedBuild !== null && mode.hoveredTile !== null
-    ? 'crosshair'
-    : 'default'
+  const { selectedBuild, hoveredTile } = mode
+  const isTargeting =
+    selectedBuild !== null && hoveredTile !== null && isOpenGround(hoveredTile)
+  return isTargeting ? 'crosshair' : 'default'
+}
+
+/** Only open ground is a build target; other land only informs the prompt. */
+function isOpenGround(tile: HexPosition) {
+  return terrainAt(tile).kind === 'open'
 }
 
 function justBuiltOn(mode: BuildMode, tile: HexPosition) {
   const { lastOutcome } = mode
   return (
-    lastOutcome?.kind === 'placed' &&
+    lastOutcome !== null &&
     lastOutcome.previewHidden &&
     positionsMatch(lastOutcome.position, tile)
   )
 }
 
 /**
- * The hovered tile and selected tower, while a build is selected. The tile a
- * tower was just placed on is not previewed until the pointer next leaves or
- * enters a tile: it would only show as blocked.
+ * The hovered build target and selected tower, while a build is selected. The
+ * tile a tower was just placed on is not previewed until the pointer next
+ * leaves or enters a tile: it would only show as blocked.
  */
 export function placementPreview(
   mode: BuildMode,
   simulation: SimulationState,
 ): BuildPreview | null {
   const hover = readHover(mode, simulation)
-  if (hover.kind !== 'previewed') return null
+  if (hover.kind !== 'judged' || !isOpenGround(hover.tile)) return null
   const { tower: kind, tile, failure } = hover
   return { kind, tile, legal: failure === null }
 }

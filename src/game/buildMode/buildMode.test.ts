@@ -76,22 +76,26 @@ describe('hovered tile', () => {
 
     const onPath = enterTile(selecting, SIMULATION, PATH)
 
-    expect(buildTargetView(onPath, SIMULATION, PATH)).toBe('blocked')
+    expect(buildTargetView(onPath, SIMULATION, PATH)).toBe('hidden')
+    expect(buildCursor(onPath)).toBe('default')
 
     const idle = enterTile(IDLE_BUILD_MODE, SIMULATION, GRASS)
 
     expect(buildTargetView(idle, SIMULATION, GRASS)).toBe('hidden')
   })
 
-  it('previews the selected tower on the hovered tile', () => {
+  it('previews the selected tower on a hovered build target only', () => {
     expect(placementPreview(selecting, SIMULATION)).toBeNull()
     expect(
-      placementPreview(enterTile(selecting, SIMULATION, PATH), SIMULATION),
+      placementPreview(enterTile(selecting, SIMULATION, GRASS), SIMULATION),
     ).toStrictEqual({
       kind: 'pulseTower',
-      tile: PATH,
-      legal: false,
+      tile: GRASS,
+      legal: true,
     })
+    expect(
+      placementPreview(enterTile(selecting, SIMULATION, PATH), SIMULATION),
+    ).toBeNull()
   })
 })
 
@@ -174,7 +178,7 @@ describe('built tile suppression', () => {
     expect(buildTargetView(again.mode, again.simulation, GRASS)).toBe('hidden')
     expect(placementPreview(again.mode, again.simulation)).toBeNull()
     expect(placementMessage(again.mode, again.simulation)).toBe(
-      'Rune tower placed. Choose another hex or cancel.',
+      'A tower already occupies that hex.',
     )
   })
 
@@ -190,6 +194,21 @@ describe('built tile suppression', () => {
     expect(placementMessage(again.mode, again.simulation)).toBe(
       'A tower already occupies that hex.',
     )
+  })
+})
+
+describe('repeat clicks on a built tile', () => {
+  it('stays hidden through a third click, until the pointer moves', () => {
+    const built = place(enterTile(selecting, SIMULATION, GRASS), GRASS)
+    const again = activateTile(built.mode, built.simulation, GRASS)
+    const third = activateTile(again.mode, again.simulation, GRASS)
+
+    expect(buildTargetView(third.mode, third.simulation, GRASS)).toBe('hidden')
+
+    const left = leaveTile(third.mode, third.simulation, GRASS)
+    const back = enterTile(left, third.simulation, GRASS)
+
+    expect(buildTargetView(back, third.simulation, GRASS)).toBe('blocked')
   })
 })
 

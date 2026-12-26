@@ -66,12 +66,13 @@ describe('placement prompt over a hex', () => {
     })
   })
 
-  it('asks for an open hex after a click on the route', () => {
-    const built = clickOn(selectingWith(cost * 3), FIRST)
+  it('describes a hovered route hex rather than the last clicked one', () => {
+    const built = leaveTile(clickOn(selectingWith(cost * 3), FIRST), FIRST)
+    const rejected = clickOn(built, FIRST)
 
-    expect(shownAt(clickOn(built, PATH), PATH)).toStrictEqual({
+    expect(shownAt(enterTile(rejected, PATH), PATH)).toStrictEqual({
       prompt: CHOOSE,
-      hex: 'blocked',
+      hex: 'hidden',
     })
   })
 

@@ -16,4 +16,4 @@
 
 **Placement verdict**: whether the selected tower can go on a hex right now and, if not, why. It follows the run, so the same hex can be refused at one moment and allowed the next. When gold is short, that is the reason given, whatever the hex holds. _Avoid_: placement check, legality.
 
-**Placement outcome**: what the player's last click with the build tool did: placed a tower or was refused. It is history; only a placement verdict says what is possible now.
+**Placement outcome**: what the player's last click with the build tool did: placed a tower or was refused. A repeat click on the new tower is a refused click like any other. It is history; only a placement verdict says what is possible now.

@@ -15,6 +15,7 @@ function collectBrowserErrors(page: Page): string[] {
 
 /** Grass hex beside the path cells (-1, 4) and (0, 3). */
 const BUILD_HEX: HexPosition = { q: -1, r: 3 }
+const ROUTE_HEX: HexPosition = { q: 0, r: 3 }
 
 /** Clicks the build hex through the canvas, where the raycaster finds it. */
 async function clickBuildHex(page: Page): Promise<void> {
@@ -69,6 +70,15 @@ const SETUP_HEADROOM_MS = 15_000
 const COMBAT_TEST_TIMEOUT_MS =
   SETUP_HEADROOM_MS + BUILD_TIMEOUT_MS + FIRST_KILL_TIMEOUT_MS
 
+/** A route hex is no build target, but the prompt still describes it. */
+async function pointAtRouteHex(page: Page): Promise<void> {
+  const { x, y } = await hexOnPage(page, ROUTE_HEX)
+  await page.mouse.move(x, y)
+
+  await expect(page.getByText('Choose an open grass hex.')).toBeVisible()
+  await expect(page.locator('body')).toHaveCSS('cursor', 'default')
+}
+
 async function buildTower(page: Page): Promise<number> {
   const startingGold = await readResource(page, 'Gold')
   await page.getByRole('button', { name: 'Build tower' }).click()
@@ -84,6 +94,8 @@ async function buildTower(page: Page): Promise<number> {
   await page.mouse.move(0, 0)
 
   await expect(page.locator('body')).toHaveCSS('cursor', 'default')
+
+  await pointAtRouteHex(page)
 
   return goldAfterBuild
 }
