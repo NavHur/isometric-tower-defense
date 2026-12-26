@@ -7,9 +7,9 @@ import {
   buildCursor,
   buildTargetView,
   cancelBuild,
-  enterTile as enterBuildTile,
+  enterTile,
   followPhase,
-  leaveTile as leaveBuildTile,
+  leaveTile,
   placementMessage,
   placementPreview,
   selectBuild,
@@ -23,22 +23,6 @@ const SIMULATION = createInitialState()
 
 const selecting = selectBuild(IDLE_BUILD_MODE, 'pulseTower')
 
-function enterTile(
-  mode: BuildMode,
-  position: HexPosition,
-  simulation = SIMULATION,
-) {
-  return enterBuildTile(mode, simulation, position)
-}
-
-function leaveTile(
-  mode: BuildMode,
-  position: HexPosition,
-  simulation = SIMULATION,
-) {
-  return leaveBuildTile(mode, simulation, position)
-}
-
 function place(mode: BuildMode, position: HexPosition) {
   return activateTile(mode, SIMULATION, position)
 }
@@ -46,49 +30,55 @@ function place(mode: BuildMode, position: HexPosition) {
 describe('build cursor', () => {
   it('shows a crosshair once a selected build hovers a tile', () => {
     expect(buildCursor(selecting)).toBe('default')
-    expect(buildCursor(enterTile(selecting, GRASS))).toBe('crosshair')
+    expect(buildCursor(enterTile(selecting, SIMULATION, GRASS))).toBe(
+      'crosshair',
+    )
   })
 
   it('returns to the default cursor when the build is cancelled mid-hover', () => {
-    const hovering = enterTile(selecting, GRASS)
+    const hovering = enterTile(selecting, SIMULATION, GRASS)
 
     expect(buildCursor(cancelBuild(hovering))).toBe('default')
   })
 
   it('shows a crosshair when a build is selected while already hovering', () => {
-    const hovering = enterTile(IDLE_BUILD_MODE, GRASS)
+    const hovering = enterTile(IDLE_BUILD_MODE, SIMULATION, GRASS)
 
     expect(buildCursor(hovering)).toBe('default')
     expect(buildCursor(selectBuild(hovering, 'pulseTower'))).toBe('crosshair')
   })
 
   it('returns to the default cursor when the pointer leaves the tile', () => {
-    const hovering = enterTile(selecting, GRASS)
+    const hovering = enterTile(selecting, SIMULATION, GRASS)
 
-    expect(buildCursor(leaveTile(hovering, GRASS))).toBe('default')
+    expect(buildCursor(leaveTile(hovering, SIMULATION, GRASS))).toBe('default')
   })
 })
 
 describe('hovered tile', () => {
   it('ignores a stale leave from a tile the pointer already left', () => {
-    const moved = enterTile(enterTile(selecting, GRASS), OTHER_GRASS)
-    const staleLeave = leaveTile(moved, GRASS)
+    const moved = enterTile(
+      enterTile(selecting, SIMULATION, GRASS),
+      SIMULATION,
+      OTHER_GRASS,
+    )
+    const staleLeave = leaveTile(moved, SIMULATION, GRASS)
 
     expect(staleLeave.hoveredTile).toStrictEqual(OTHER_GRASS)
     expect(buildCursor(staleLeave)).toBe('crosshair')
   })
 
   it('shows only the hovered build target, coloured by legality', () => {
-    const onGrass = enterTile(selecting, GRASS)
+    const onGrass = enterTile(selecting, SIMULATION, GRASS)
 
     expect(buildTargetView(onGrass, SIMULATION, GRASS)).toBe('legal')
     expect(buildTargetView(onGrass, SIMULATION, OTHER_GRASS)).toBe('hidden')
 
-    const onPath = enterTile(selecting, PATH)
+    const onPath = enterTile(selecting, SIMULATION, PATH)
 
     expect(buildTargetView(onPath, SIMULATION, PATH)).toBe('blocked')
 
-    const idle = enterTile(IDLE_BUILD_MODE, GRASS)
+    const idle = enterTile(IDLE_BUILD_MODE, SIMULATION, GRASS)
 
     expect(buildTargetView(idle, SIMULATION, GRASS)).toBe('hidden')
   })
@@ -96,7 +86,7 @@ describe('hovered tile', () => {
   it('previews the selected tower on the hovered tile', () => {
     expect(placementPreview(selecting, SIMULATION)).toBeNull()
     expect(
-      placementPreview(enterTile(selecting, PATH), SIMULATION),
+      placementPreview(enterTile(selecting, SIMULATION, PATH), SIMULATION),
     ).toStrictEqual({
       kind: 'pulseTower',
       tile: PATH,
@@ -107,7 +97,7 @@ describe('hovered tile', () => {
 
 describe('placement activation and previews', () => {
   it('rejects activation with nothing selected and changes nothing', () => {
-    const idle = enterTile(IDLE_BUILD_MODE, GRASS)
+    const idle = enterTile(IDLE_BUILD_MODE, SIMULATION, GRASS)
     const outcome = place(idle, GRASS)
 
     expect(outcome.attempt).toStrictEqual({
@@ -122,7 +112,7 @@ describe('placement activation and previews', () => {
   })
 
   it('builds the selected tower and stops previewing the built tile', () => {
-    const hovering = enterTile(selecting, GRASS)
+    const hovering = enterTile(selecting, SIMULATION, GRASS)
     const outcome = place(hovering, GRASS)
 
     expect(outcome.attempt).toStrictEqual({ ok: true, towerId: 'tower-1' })
@@ -132,7 +122,7 @@ describe('placement activation and previews', () => {
     )
     expect(buildCursor(outcome.mode)).toBe('crosshair')
 
-    const next = enterTile(outcome.mode, OTHER_GRASS, outcome.simulation)
+    const next = enterTile(outcome.mode, outcome.simulation, OTHER_GRASS)
 
     expect(buildTargetView(next, outcome.simulation, OTHER_GRASS)).toBe('legal')
   })
@@ -140,15 +130,15 @@ describe('placement activation and previews', () => {
 
 describe('previews of built tiles', () => {
   it('previews the built tile as blocked again on re-entering it', () => {
-    const built = place(enterTile(selecting, GRASS), GRASS)
+    const built = place(enterTile(selecting, SIMULATION, GRASS), GRASS)
     const { simulation } = built
-    const left = leaveTile(built.mode, GRASS, built.simulation)
+    const left = leaveTile(built.mode, built.simulation, GRASS)
 
     expect(placementMessage(left, simulation)).toBe(
       'Rune tower placed. Choose another hex or cancel.',
     )
 
-    const reentered = enterTile(left, GRASS, simulation)
+    const reentered = enterTile(left, simulation, GRASS)
 
     expect(buildTargetView(reentered, simulation, GRASS)).toBe('blocked')
     expect(placementPreview(reentered, simulation)).toStrictEqual({
@@ -161,22 +151,22 @@ describe('previews of built tiles', () => {
 
 describe('built tile suppression', () => {
   it('ends the built tile suppression when another tile is entered', () => {
-    const built = place(enterTile(selecting, GRASS), GRASS)
-    const elsewhere = enterTile(built.mode, OTHER_GRASS, built.simulation)
-    const back = enterTile(elsewhere, GRASS, built.simulation)
+    const built = place(enterTile(selecting, SIMULATION, GRASS), GRASS)
+    const elsewhere = enterTile(built.mode, built.simulation, OTHER_GRASS)
+    const back = enterTile(elsewhere, built.simulation, GRASS)
 
     expect(buildTargetView(back, built.simulation, GRASS)).toBe('blocked')
   })
 
   it('keeps the built tile hidden through a stale leave from another tile', () => {
-    const built = place(enterTile(selecting, GRASS), GRASS)
-    const staleLeave = leaveTile(built.mode, OTHER_GRASS, built.simulation)
+    const built = place(enterTile(selecting, SIMULATION, GRASS), GRASS)
+    const staleLeave = leaveTile(built.mode, built.simulation, OTHER_GRASS)
 
     expect(buildTargetView(staleLeave, built.simulation, GRASS)).toBe('hidden')
   })
 
   it('keeps the built tile hidden when it is clicked again unmoved', () => {
-    const built = place(enterTile(selecting, GRASS), GRASS)
+    const built = place(enterTile(selecting, SIMULATION, GRASS), GRASS)
     const again = activateTile(built.mode, built.simulation, GRASS)
 
     expect(again.attempt).toStrictEqual({ ok: false, reason: 'occupied' })
@@ -189,11 +179,11 @@ describe('built tile suppression', () => {
   })
 
   it('reports occupied when the built tile is clicked after the pointer revisits it', () => {
-    const built = place(enterTile(selecting, GRASS), GRASS)
+    const built = place(enterTile(selecting, SIMULATION, GRASS), GRASS)
     const revisited = enterTile(
-      leaveTile(built.mode, GRASS, built.simulation),
-      GRASS,
+      leaveTile(built.mode, built.simulation, GRASS),
       built.simulation,
+      GRASS,
     )
     const again = activateTile(revisited, built.simulation, GRASS)
 
@@ -204,6 +194,14 @@ describe('built tile suppression', () => {
 })
 
 describe('build mode and run completion', () => {
+  it('reports the ended run before short gold', () => {
+    const lost = { ...SIMULATION, phase: 'defeat' as const, currency: 0 }
+
+    expect(placementMessage(selecting, lost)).toBe(
+      'Start a new run before building.',
+    )
+  })
+
   it('puts the build tool away when the run ends', () => {
     expect(followPhase(selecting, 'intermission')).toBe(selecting)
     expect(followPhase(selecting, 'victory').selectedBuild).toBeNull()

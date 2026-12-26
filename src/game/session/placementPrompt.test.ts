@@ -15,6 +15,7 @@ import type { RunSession } from './runSession'
 
 const FIRST: HexPosition = { q: -4, r: 1 }
 const SECOND: HexPosition = { q: -5, r: 3 }
+const PATH: HexPosition = { q: -6, r: 3 }
 const { cost } = TOWER_STATS.pulseTower
 
 const CHOOSE = 'Choose an open grass hex.'
@@ -62,6 +63,15 @@ describe('placement prompt over a hex', () => {
     expect(shownAt(enterTile(rejected, SECOND), SECOND)).toStrictEqual({
       prompt: CHOOSE,
       hex: 'legal',
+    })
+  })
+
+  it('asks for an open hex after a click on the route', () => {
+    const built = clickOn(selectingWith(cost * 3), FIRST)
+
+    expect(shownAt(clickOn(built, PATH), PATH)).toStrictEqual({
+      prompt: CHOOSE,
+      hex: 'blocked',
     })
   })
 

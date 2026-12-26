@@ -76,7 +76,8 @@ export function cancelBuild(mode: BuildMode): BuildMode {
 
 /**
  * Ends the visit to the hovered tile: a just-built tile may preview again,
- * and a placed report gives way once the prompt has shown a blocked hex.
+ * and a placed report gives way once the prompt has given the hex's own
+ * reason. Short gold keeps the report.
  */
 function endHoverVisit(
   mode: BuildMode,
@@ -84,8 +85,9 @@ function endHoverVisit(
 ): BuildMode {
   const { lastOutcome } = mode
   if (lastOutcome?.kind !== 'placed') return mode
-  const verdict = hoverVerdict(mode, simulation)
-  if (verdict !== null && verdict !== 'insufficient-funds')
+  const hover = readHover(mode, simulation)
+  const failure = hover.kind === 'previewed' ? hover.failure : null
+  if (failure !== null && failure !== 'insufficient-funds')
     return clearOutcome(mode)
   if (!lastOutcome.previewHidden) return mode
   return { ...mode, lastOutcome: { ...lastOutcome, previewHidden: false } }
@@ -155,30 +157,45 @@ export function activateTile(
   return { mode: { ...mode, lastOutcome }, simulation: state, attempt: result }
 }
 
-/** The verdict on the previewed tile; null when it is legal or there is none. */
-function hoverVerdict(
-  mode: BuildMode,
-  simulation: SimulationState,
-): PlacementFailure | null {
-  const { selectedBuild: kind, hoveredTile: tile } = mode
-  if (kind === null || tile === null || justBuiltOn(mode, tile)) return null
-  return getPlacementFailure(simulation, kind, tile)
+/** What the build tool shows for the tile under the pointer. */
+type Hover =
+  /** No build is selected, or the pointer is on no tile. */
+  | { readonly kind: 'none' }
+  /** The tile a tower was just placed on, which is not previewed. */
+  | { readonly kind: 'just-built' }
+  | {
+      readonly kind: 'previewed'
+      readonly tower: TowerKind
+      readonly tile: HexPosition
+      /** The placement verdict: null when the tower can go here. */
+      readonly failure: PlacementFailure | null
+    }
+
+function readHover(mode: BuildMode, simulation: SimulationState): Hover {
+  const { selectedBuild: tower, hoveredTile: tile } = mode
+  if (tower === null || tile === null) return { kind: 'none' }
+  if (justBuiltOn(mode, tile)) return { kind: 'just-built' }
+  const failure = getPlacementFailure(simulation, tower, tile)
+  return { kind: 'previewed', tower, tile, failure }
 }
 
 /**
- * Why the player cannot build now: short gold wherever the pointer is, else
- * the verdict on the hovered tile, else on the tile last clicked in vain.
+ * Why the player cannot build now: an ended run or short gold wherever the
+ * pointer is, else the verdict on the hovered tile, else on the tile last
+ * clicked in vain.
  */
 function promptVerdict(
   mode: BuildMode,
   simulation: SimulationState,
   kind: TowerKind,
 ): PlacementFailure | null {
+  if (hasRunEnded(simulation.phase)) return 'game-ended'
   if (!canAffordTower(simulation, kind)) return 'insufficient-funds'
   const { hoveredTile, lastOutcome } = mode
   if (hoveredTile === null && lastOutcome?.kind === 'rejected')
     return getPlacementFailure(simulation, kind, lastOutcome.position)
-  return hoverVerdict(mode, simulation)
+  const hover = readHover(mode, simulation)
+  return hover.kind === 'previewed' ? hover.failure : null
 }
 
 /** The build prompt, which never contradicts the preview. */
@@ -220,10 +237,10 @@ export function placementPreview(
   mode: BuildMode,
   simulation: SimulationState,
 ): BuildPreview | null {
-  const { selectedBuild: kind, hoveredTile: tile } = mode
-  if (kind === null || tile === null || justBuiltOn(mode, tile)) return null
-  const legal = hoverVerdict(mode, simulation) === null
-  return { kind, tile, legal }
+  const hover = readHover(mode, simulation)
+  if (hover.kind !== 'previewed') return null
+  const { tower: kind, tile, failure } = hover
+  return { kind, tile, legal: failure === null }
 }
 
 export function buildTargetView(
