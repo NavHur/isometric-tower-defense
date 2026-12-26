@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import type { HexPosition } from '../src/game/types/towerDefense.ts'
+import { buildAndReadGold, readResource } from './boardActions.ts'
 import { hexOnPage } from './hexOnPage.ts'
 
 /** Collects uncaught page errors and console errors as they happen. */
@@ -13,36 +14,7 @@ function collectBrowserErrors(page: Page): string[] {
   return errors
 }
 
-/** Grass hex beside the path cells (-1, 4) and (0, 3). */
-const BUILD_HEX: HexPosition = { q: -1, r: 3 }
 const ROUTE_HEX: HexPosition = { q: 0, r: 3 }
-
-/** Clicks the build hex through the canvas, where the raycaster finds it. */
-async function clickBuildHex(page: Page): Promise<void> {
-  const { x, y } = await hexOnPage(page, BUILD_HEX)
-  await page.mouse.click(x, y)
-}
-
-/** Reads the number shown under the HUD label, such as Gold or Threats. */
-async function readResource(page: Page, label: string): Promise<number> {
-  const text = await page
-    .getByRole('term')
-    .filter({ hasText: label })
-    .locator('xpath=following-sibling::dd')
-    .textContent()
-  return Number(text)
-}
-
-/**
- * Clicks the build hex and returns the gold left. The board's models load
- * asynchronously with no DOM signal, so a click before they mount is a no-op;
- * polling this retries until the tower is placed. Clicking an occupied hex
- * does nothing, so repeats cannot build twice.
- */
-async function buildAndReadGold(page: Page): Promise<number> {
-  await clickBuildHex(page)
-  return readResource(page, 'Gold')
-}
 
 /** Counts the animation frames the page renders in one second, in the page. */
 const COUNT_FRAMES_FOR_ONE_SECOND = `new Promise((resolve) => {
