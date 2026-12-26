@@ -30,6 +30,16 @@ describe('tileInCanvas', () => {
       canvas: { width: 2500, height: 1750 },
       zoom: 62,
     },
+    {
+      name: 'a canvas its width limits',
+      canvas: { width: 1000, height: 875 },
+      zoom: 40,
+    },
+    {
+      name: 'a canvas its height limits',
+      canvas: { width: 1250, height: 700 },
+      zoom: 40,
+    },
   ])('steps one hex east down and to the right in $name', (example) => {
     const from = tileInCanvas({ q: 0, r: 0 }, example.canvas)
     const to = tileInCanvas({ q: 1, r: 0 }, example.canvas)
@@ -37,6 +47,21 @@ describe('tileInCanvas', () => {
     expect(to.x - from.x).toBeCloseTo((12 / Math.sqrt(265)) * example.zoom)
     expect(to.y - from.y).toBeCloseTo(
       ((11 * 12) / Math.sqrt(265 * 409)) * example.zoom,
+    )
+  })
+})
+
+describe('tileInCanvas across rows', () => {
+  it('steps two rows south down and to the left', () => {
+    const from = tileInCanvas({ q: 0, r: 0 }, CANVAS)
+    const to = tileInCanvas({ q: -1, r: 2 }, CANVAS)
+
+    // The two hexes are sqrt(3) world units apart along z alone.
+    expect(to.x - from.x).toBeCloseTo(
+      ((-11 * Math.sqrt(3)) / Math.sqrt(265)) * 50,
+    )
+    expect(to.y - from.y).toBeCloseTo(
+      ((144 * Math.sqrt(3)) / Math.sqrt(265 * 409)) * 50,
     )
   })
 })
