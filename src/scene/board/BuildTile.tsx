@@ -6,6 +6,8 @@ import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
 import { BUILD_TARGET_LIFT } from './boardPresentation'
+import { HexTargetGeometry } from './HoverTarget'
+import { hoverHandlers } from './hoverHandlers'
 
 const HOVER_OPACITY = 0.34
 
@@ -20,15 +22,11 @@ function stopPropagation(event: ThreeEvent<MouseEvent>) {
 /** Pointer handlers that hover, and on click build on, one grass hex. */
 function buildTargetHandlers(position: HexPosition) {
   return {
+    ...hoverHandlers(position),
     onClick: (event: ThreeEvent<MouseEvent>) => {
       event.stopPropagation()
       useGameStore.getState().activateTile(position)
     },
-    onPointerEnter: (event: ThreeEvent<PointerEvent>) => {
-      event.stopPropagation()
-      useGameStore.getState().enterTile(position)
-    },
-    onPointerLeave: () => useGameStore.getState().leaveTile(position),
   }
 }
 
@@ -45,7 +43,7 @@ function BuildTarget({ position }: BuildTileProps) {
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
-      <cylinderGeometry args={[0.55, 0.55, 0.055, 6]} />
+      <HexTargetGeometry />
       <meshBasicMaterial
         transparent
         opacity={view === 'hidden' ? 0 : HOVER_OPACITY}

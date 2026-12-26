@@ -64,4 +64,12 @@ describe('getPlacementFailure for buildable land', () => {
       }),
     ).toBe('insufficient-funds')
   })
+
+  it('reports short gold before the reason of the hex itself', () => {
+    const broke = { ...createInitialState(), currency: 0 }
+
+    expect(getPlacementFailure(broke, 'pulseTower', { q: -6, r: 3 })).toBe(
+      'insufficient-funds',
+    )
+  })
 })

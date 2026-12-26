@@ -17,16 +17,21 @@ export function canAffordTower(
   return currency >= TOWER_STATS[kind].cost
 }
 
+/**
+ * The placement verdict: why a tower cannot go on this hex now, or null when
+ * it can. Short gold blocks every hex, so it is reported before the hex's own
+ * reason.
+ */
 export function getPlacementFailure(
   state: SimulationState,
   kind: TowerKind,
   position: HexPosition,
 ): PlacementFailure | null {
   if (hasRunEnded(state.phase)) return 'game-ended'
+  if (!canAffordTower(state, kind)) return 'insufficient-funds'
   if (terrainAt(position).kind !== 'open') return 'not-buildable'
   if (state.towers.some((tower) => positionsMatch(tower.position, position))) {
     return 'occupied'
   }
-  if (!canAffordTower(state, kind)) return 'insufficient-funds'
   return null
 }

@@ -1,6 +1,7 @@
 import { placeTower } from '../actions/placeTower'
 import { canAffordTower, getPlacementFailure } from '../rules/canPlaceTower'
 import { hasRunEnded } from '../runPhase'
+import { terrainAt } from '../terrain'
 import type { RunPhase } from '../runPhase'
 import type {
   HexPosition,
@@ -11,15 +12,19 @@ import type {
 } from '../types/towerDefense'
 import { positionsMatch } from '../utils/hexCoordinates'
 
-/** What happened the last time the player tried to build with this tool. */
-type PlacementOutcome =
-  | {
-      readonly kind: 'placed'
-      readonly position: HexPosition
-      /** Holds until the pointer next enters or leaves a tile. */
-      readonly previewHidden: boolean
-    }
-  | { readonly kind: 'rejected'; readonly reason: PlacementFailure }
+/**
+ * What the player's last click with this tool did. It keeps the hex but no
+ * reason: whether a tower can go there now is the placement verdict's to say.
+ */
+type PlacementOutcome = {
+  readonly kind: 'placed' | 'rejected'
+  readonly position: HexPosition
+  /**
+   * Set on the hex a tower was just built on, through repeat clicks, until
+   * the pointer next enters or leaves a tile.
+   */
+  readonly previewHidden: boolean
+}
 
 /**
  * The build tool's interface state: kept beside the simulation snapshot, not
@@ -27,7 +32,7 @@ type PlacementOutcome =
  */
 export type BuildMode = {
   readonly selectedBuild: TowerKind | null
-  /** The build target under the pointer, whether or not a build is selected. */
+  /** The land hex under the pointer, whether or not a build is selected. */
   readonly hoveredTile: HexPosition | null
   readonly lastOutcome: PlacementOutcome | null
 }
@@ -52,6 +57,8 @@ export const IDLE_BUILD_MODE: BuildMode = {
 const SELECT_PROMPT = 'Select the tower, then choose an open grass hex.'
 const TARGET_PROMPT = 'Choose an open grass hex.'
 const PLACED_MESSAGE = 'Rune tower placed. Choose another hex or cancel.'
+const PLACED_LAST_GOLD_MESSAGE =
+  'Rune tower placed. Not enough gold for another.'
 const FAILURE_MESSAGES = {
   'not-buildable': TARGET_PROMPT,
   occupied: 'A tower already occupies that hex.',
@@ -69,15 +76,31 @@ export function cancelBuild(mode: BuildMode): BuildMode {
   return { ...mode, selectedBuild: null, lastOutcome: null }
 }
 
-/** Ends the hover visit that hid the just-built tile's preview. */
-function showBuiltPreview(mode: BuildMode): BuildMode {
+/**
+ * Ends the visit to the hovered tile: a just-built tile may preview again,
+ * and a placed report gives way once the prompt has given the hex's own
+ * reason. Short gold keeps the report.
+ */
+function endHoverVisit(
+  mode: BuildMode,
+  simulation: SimulationState,
+): BuildMode {
   const { lastOutcome } = mode
-  if (lastOutcome?.kind !== 'placed' || !lastOutcome.previewHidden) return mode
+  if (lastOutcome === null) return mode
+  const hover = readHover(mode, simulation)
+  const failure = hover.kind === 'judged' ? hover.failure : null
+  const isOutdated = failure !== null && failure !== 'insufficient-funds'
+  if (lastOutcome.kind === 'placed' && isOutdated) return clearOutcome(mode)
+  if (!lastOutcome.previewHidden) return mode
   return { ...mode, lastOutcome: { ...lastOutcome, previewHidden: false } }
 }
 
-export function enterTile(mode: BuildMode, position: HexPosition): BuildMode {
-  return { ...showBuiltPreview(mode), hoveredTile: position }
+export function enterTile(
+  mode: BuildMode,
+  simulation: SimulationState,
+  position: HexPosition,
+): BuildMode {
+  return { ...endHoverVisit(mode, simulation), hoveredTile: position }
 }
 
 function isHovering(mode: BuildMode, position: HexPosition) {
@@ -86,9 +109,13 @@ function isHovering(mode: BuildMode, position: HexPosition) {
 }
 
 /** Clears the hover only if it is still on `position`: a late leave is stale. */
-export function leaveTile(mode: BuildMode, position: HexPosition): BuildMode {
+export function leaveTile(
+  mode: BuildMode,
+  simulation: SimulationState,
+  position: HexPosition,
+): BuildMode {
   if (!isHovering(mode, position)) return mode
-  return { ...showBuiltPreview(mode), hoveredTile: null }
+  return { ...endHoverVisit(mode, simulation), hoveredTile: null }
 }
 
 /** Forgets the last placement outcome, so the prompt no longer reports it. */
@@ -122,60 +149,107 @@ export function activateTile(
     }
   }
   const { state, result } = placeTower(simulation, kind, position)
-  // A repeat click on the just-built tile must not bring its preview back.
-  if (!result.ok && justBuiltOn(mode, position)) {
-    return { mode, simulation: state, attempt: result }
+  const lastOutcome: PlacementOutcome = {
+    kind: result.ok ? 'placed' : 'rejected',
+    position,
+    // A repeat click on the just-built tile must not bring its preview back.
+    previewHidden: result.ok || justBuiltOn(mode, position),
   }
-  const lastOutcome: PlacementOutcome = result.ok
-    ? { kind: 'placed', position, previewHidden: true }
-    : { kind: 'rejected', reason: result.reason }
   return { mode: { ...mode, lastOutcome }, simulation: state, attempt: result }
 }
 
-/** The build prompt; a gold rejection stops applying once the gold is there. */
+/** What the build tool shows for the tile under the pointer. */
+type Hover =
+  /** No build is selected, or the pointer is on no tile. */
+  | { readonly kind: 'none' }
+  /** The tile a tower was just placed on, which is not previewed. */
+  | { readonly kind: 'just-built' }
+  | {
+      readonly kind: 'judged'
+      readonly tower: TowerKind
+      readonly tile: HexPosition
+      /** The placement verdict: null when the tower can go here. */
+      readonly failure: PlacementFailure | null
+    }
+
+function readHover(mode: BuildMode, simulation: SimulationState): Hover {
+  const { selectedBuild: tower, hoveredTile: tile } = mode
+  if (tower === null || tile === null) return { kind: 'none' }
+  if (justBuiltOn(mode, tile)) return { kind: 'just-built' }
+  const failure = getPlacementFailure(simulation, tower, tile)
+  return { kind: 'judged', tower, tile, failure }
+}
+
+/**
+ * Why the player cannot build now: an ended run or short gold wherever the
+ * pointer is, else the verdict on the hovered tile, else on the tile last
+ * clicked in vain.
+ */
+function promptVerdict(
+  mode: BuildMode,
+  simulation: SimulationState,
+  kind: TowerKind,
+): PlacementFailure | null {
+  if (hasRunEnded(simulation.phase)) return 'game-ended'
+  if (!canAffordTower(simulation, kind)) return 'insufficient-funds'
+  const { hoveredTile, lastOutcome } = mode
+  const clicked = lastOutcome?.kind === 'rejected' ? lastOutcome.position : null
+  const tile = hoveredTile ?? clicked
+  if (tile === null) return null
+  // The placed report stands while the pointer rests on the new tower.
+  if (lastOutcome?.kind === 'placed' && justBuiltOn(mode, tile)) return null
+  return getPlacementFailure(simulation, kind, tile)
+}
+
+/** The build prompt, which never contradicts the preview. */
 export function placementMessage(
   mode: BuildMode,
-  simulation: Pick<SimulationState, 'currency'>,
+  simulation: SimulationState,
 ): string {
   const { selectedBuild, lastOutcome } = mode
   if (selectedBuild === null) return SELECT_PROMPT
-  if (lastOutcome === null) return TARGET_PROMPT
-  if (lastOutcome.kind === 'placed') return PLACED_MESSAGE
-  const { reason } = lastOutcome
-  return reason === 'insufficient-funds' &&
-    canAffordTower(simulation, selectedBuild)
-    ? TARGET_PROMPT
-    : FAILURE_MESSAGES[reason]
+  const verdict = promptVerdict(mode, simulation, selectedBuild)
+  const hasPlaced = lastOutcome?.kind === 'placed'
+  if (verdict === null) return hasPlaced ? PLACED_MESSAGE : TARGET_PROMPT
+  if (hasPlaced && verdict === 'insufficient-funds')
+    return PLACED_LAST_GOLD_MESSAGE
+  return FAILURE_MESSAGES[verdict]
 }
 
 export function buildCursor(mode: BuildMode): BuildCursor {
-  return mode.selectedBuild !== null && mode.hoveredTile !== null
-    ? 'crosshair'
-    : 'default'
+  const { selectedBuild, hoveredTile } = mode
+  const isTargeting =
+    selectedBuild !== null && hoveredTile !== null && isOpenGround(hoveredTile)
+  return isTargeting ? 'crosshair' : 'default'
+}
+
+/** Only open ground is a build target; other land only informs the prompt. */
+function isOpenGround(tile: HexPosition) {
+  return terrainAt(tile).kind === 'open'
 }
 
 function justBuiltOn(mode: BuildMode, tile: HexPosition) {
   const { lastOutcome } = mode
   return (
-    lastOutcome?.kind === 'placed' &&
+    lastOutcome !== null &&
     lastOutcome.previewHidden &&
     positionsMatch(lastOutcome.position, tile)
   )
 }
 
 /**
- * The hovered tile and selected tower, while a build is selected. The tile a
- * tower was just placed on is not previewed until the pointer next leaves or
- * enters a tile: it would only show as blocked.
+ * The hovered build target and selected tower, while a build is selected. The
+ * tile a tower was just placed on is not previewed until the pointer next
+ * leaves or enters a tile: it would only show as blocked.
  */
 export function placementPreview(
   mode: BuildMode,
   simulation: SimulationState,
 ): BuildPreview | null {
-  const { selectedBuild: kind, hoveredTile: tile } = mode
-  if (kind === null || tile === null || justBuiltOn(mode, tile)) return null
-  const legal = getPlacementFailure(simulation, kind, tile) === null
-  return { kind, tile, legal }
+  const hover = readHover(mode, simulation)
+  if (hover.kind !== 'judged' || !isOpenGround(hover.tile)) return null
+  const { tower: kind, tile, failure } = hover
+  return { kind, tile, legal: failure === null }
 }
 
 export function buildTargetView(
