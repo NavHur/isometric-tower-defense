@@ -85,7 +85,7 @@ export const lint: OxlintConfig = {
     },
     {
       // Playwright specs, which the vitest plugin mistakes for its own.
-      files: ['tests/**'],
+      files: ['tests/**/*.spec.ts'],
       rules: {
         'vitest/consistent-test-filename': 'off',
         'vitest/prefer-importing-vitest-globals': 'off',

@@ -61,7 +61,7 @@ The same size rules apply to application code, tests, and maintained tooling: at
 - `src/scene` — React Three Fiber world, fantasy actors, and effects
 - `src/ui` — accessible resources, building, wave, and end-state controls
 - `public/models/kenney` — runtime Kenney assets and licenses
-- `tests` — Playwright end-to-end specs
+- `tests` — Playwright end-to-end specs (`*.spec.ts`), their helpers, and Vitest tests of those helpers (`*.test.ts`)
 - `tools` — Oxlint config and the whole-tree complexity check
 - `docs` — architecture and asset conventions
 

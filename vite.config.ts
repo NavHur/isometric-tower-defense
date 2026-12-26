@@ -33,7 +33,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: true,
-    exclude: ['tests/**', 'node_modules/**', 'dist/**'],
+    // Playwright runs the specs.
+    exclude: ['tests/**/*.spec.ts', 'node_modules/**', 'dist/**'],
   },
   fmt: {
     semi: false,
