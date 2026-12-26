@@ -26,8 +26,7 @@ updates:
           - 'oxlint'
           - 'oxlint-tsgolint'
           - '@oxlint/*'
-          # The package.json override swaps Vite+'s tsrs prerelease pin for the
-          # stable release, so move it with every vite-plus or tsrs bump.
+          # vite-plus pins tsrs exactly too.
           - 'tsrs'
       bun-minor-patch:
         update-types:
