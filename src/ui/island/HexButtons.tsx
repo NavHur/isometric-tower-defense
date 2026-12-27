@@ -23,7 +23,7 @@ function useSize(element: RefObject<HTMLElement | null>): Size {
  * A button over every open hex, for the keyboard and for screen readers. The
  * pointer passes through to the island. Together they are one tab stop.
  */
-export function HexButtons() {
+export function HexButtons({ onFocus }: { onFocus: () => void }) {
   const hexes = useRef<HTMLFieldSetElement>(null)
   const [visited, setVisited] = useState(0)
   const fit = fitBoard(useSize(hexes))
@@ -50,7 +50,10 @@ export function HexButtons() {
           position={position}
           fit={fit}
           isTabStop={index === visited}
-          onVisit={() => setVisited(index)}
+          onVisit={() => {
+            setVisited(index)
+            onFocus()
+          }}
           onArrow={moveAlong}
         />
       ))}

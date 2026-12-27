@@ -5,7 +5,8 @@ import type { RunSession } from '../../game/session/runSession'
 import { useGameStore } from '../../game/state/useGameStore'
 import type { EnemyKind } from '../../game/types/towerDefense'
 import { Piece } from '../Piece'
-import { creatureCount, waveForecast } from '../words'
+import { LONGEST_FORECAST, waveForecast, waveLeft } from '../words'
+import { Sentence } from './Sentence'
 
 /** Who has yet to step out of the gate, in order, this wave or the next. */
 function creaturesToCome({
@@ -19,10 +20,8 @@ function creaturesToCome({
 
 function waveNews(run: RunSession): string {
   if (isWavePaused(run.phase)) return 'Paused. You can still build.'
-  const kinds = creaturesToCome(run)
-  if (canStartWave(run.phase)) return waveForecast(kinds)
-  if (kinds.length === 0) return 'All of them are on the road.'
-  return `${creatureCount(kinds)} still to come.`
+  if (canStartWave(run.phase)) return waveForecast(creaturesToCome(run))
+  return waveLeft(run.enemies.length, run.pendingSpawns.length)
 }
 
 /** The wave under way, or the next one before it starts. */
@@ -59,7 +58,7 @@ export function ComingWave() {
         </strong>
         <Queue kinds={kinds} />
       </div>
-      <p>{news}</p>
+      <Sentence longest={LONGEST_FORECAST}>{news}</Sentence>
     </div>
   )
 }

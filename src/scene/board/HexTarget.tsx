@@ -5,8 +5,10 @@ import { useGameStore } from '../../game/state/useGameStore'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { HEX_RADIUS, HEX_TARGET_LIFT } from '../camera/boardView'
 
-function aimAt(position: HexPosition) {
-  useGameStore.getState().aimAt(position)
+/** A target covers the grass of its hex, or the tower that stands there. */
+const SIZES = {
+  grass: { radius: HEX_RADIUS, height: 0.055, middle: HEX_TARGET_LIFT },
+  tower: { radius: 0.25, height: 1.17, middle: 0.585 },
 }
 
 /** A finger lifting is no change of mind, so a tapped hex stays aimed at. */
@@ -14,31 +16,50 @@ function leaveUnlessTouch(event: ThreeEvent<PointerEvent>, hex: HexPosition) {
   if (event.pointerType !== 'touch') useGameStore.getState().leaveHex(hex)
 }
 
-/**
- * The unseen pointer target over an open hex. Pointing at it aims there. A
- * press builds only where the player was aiming when it began: a mouse click
- * builds at once, and a first tap only aims, so no tap spends gold unseen.
- */
-export function HexTarget({ position }: { position: HexPosition }) {
-  const pressBuilds = useRef(false)
+type HexTargetProps = {
+  position: HexPosition
+  on: keyof typeof SIZES
+}
 
-  function finishPress() {
+/**
+ * An unseen pointer target for an open hex. Pointing at it aims there. A press
+ * builds only where the player was aiming when it began: a mouse click builds
+ * at once, and a first tap only aims, so no tap spends gold unseen.
+ *
+ * The nearest target keeps the pointer from those behind it, so a press on a
+ * tower's roof never builds on the grass the roof hides.
+ */
+export function HexTarget({ position, on }: HexTargetProps) {
+  const pressBuilds = useRef(false)
+  const { radius, height, middle } = SIZES[on]
+
+  // Leaving a target behind can drop the aim, so that comes before aiming.
+  function aimHere(event: ThreeEvent<PointerEvent>) {
+    event.stopPropagation()
+    useGameStore.getState().aimAt(position)
+  }
+
+  function beginPress(event: ThreeEvent<PointerEvent>) {
+    event.stopPropagation()
+    pressBuilds.current = isAimedAt(useGameStore.getState(), position)
+  }
+
+  function finishPress(event: ThreeEvent<MouseEvent>) {
+    event.stopPropagation()
     if (pressBuilds.current) useGameStore.getState().buildAtAim()
-    else aimAt(position)
+    else useGameStore.getState().aimAt(position)
   }
 
   return (
     <mesh
       visible={false}
-      position={[0, HEX_TARGET_LIFT, 0]}
-      onPointerEnter={() => aimAt(position)}
+      position={[0, middle, 0]}
+      onPointerEnter={aimHere}
       onPointerLeave={(event) => leaveUnlessTouch(event, position)}
-      onPointerDown={() => {
-        pressBuilds.current = isAimedAt(useGameStore.getState(), position)
-      }}
+      onPointerDown={beginPress}
       onClick={finishPress}
     >
-      <cylinderGeometry args={[HEX_RADIUS, HEX_RADIUS, 0.055, 6]} />
+      <cylinderGeometry args={[radius, radius, height, 6]} />
     </mesh>
   )
 }

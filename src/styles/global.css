@@ -122,6 +122,7 @@ strong {
   width: 100%;
   max-width: 116rem;
   grid-area: band;
+  grid-template-columns: minmax(0, 1fr);
   padding: 0 var(--gutter) 0.7rem;
   gap: 1rem;
   justify-self: center;
@@ -132,7 +133,6 @@ strong {
 .road-line {
   --letter: min(9cqi, 14vh, 11rem);
   --creature: calc(var(--letter) * 0.48);
-  --mark: calc(var(--letter) * 0.2);
   --depth: calc(var(--letter) * 0.38);
   --gate: calc(var(--letter) * 0.64);
   --castle: calc(var(--letter) * 0.88);
@@ -158,7 +158,7 @@ strong {
 }
 .castle {
   width: var(--castle);
-  margin-bottom: calc(var(--depth) - var(--castle) * 0.24);
+  margin-bottom: calc(var(--depth) - var(--castle) * 0.33);
   margin-left: calc(var(--castle) * -0.12);
 }
 .line {
@@ -230,11 +230,14 @@ strong {
   left: calc(var(--creature) / -2);
   width: var(--creature);
 }
+/* One height for every kind, so the hits over them stand in shared rows. */
 .creature img,
 .mark img {
   display: block;
-  width: 100%;
-  height: auto;
+  width: var(--creature);
+  height: calc(var(--creature) * 1.02);
+  object-fit: contain;
+  object-position: bottom;
 }
 /* The hits it can still take, in a stack, so neighbors' never run together. */
 .hits {
@@ -250,36 +253,70 @@ strong {
   background: var(--ink);
 }
 
-/* Piles are squeezed, never cut, so the tallest still clears the island. */
+/*
+ * A creature that falls lies down where it fell, one bar each, so color on the
+ * line is always a creature still walking. A pile that would reach the island
+ * is squeezed, never cut.
+ */
 .marks {
+  --bar: clamp(3px, 0.35cqi, 5px);
+  --above-line: calc(var(--bar) * 0.7);
   --rise: min(
-    var(--mark) * 0.86,
-    (var(--headroom) - var(--mark)) / max(1, var(--tallest) - 1)
+    var(--bar) * 1.6,
+    (var(--headroom) - var(--bar)) / max(1, var(--tallest) - 1)
   );
 
   position: absolute;
   right: 0;
-  bottom: calc(var(--depth) - var(--mark) * 0.08);
+  bottom: calc(var(--depth) + var(--above-line));
   left: 0;
 }
 .mark {
   position: absolute;
   bottom: calc(var(--under) * var(--rise));
   left: calc(var(--at) * 100%);
-  width: var(--mark);
-  margin-left: calc(var(--mark) / -2);
-  animation: fall 320ms var(--ease-out);
+  width: 2.2%;
+  height: var(--bar);
+  border-radius: 99px;
+  background: var(--ink);
+  translate: -50%;
 }
-/* A creature becomes its mark. */
-@keyframes fall {
+/* It lies down on the road where it stood, however high its bar lands. */
+.mark img {
+  position: absolute;
+  bottom: calc(
+    var(--under) * var(--rise) * -1 - var(--above-line) - var(--creature) * 0.06
+  );
+  left: 50%;
+  max-width: none;
+  transform-origin: bottom;
+  translate: -50%;
+  scale: 1 0;
+  animation: lie-down 300ms cubic-bezier(0.5, 0, 0.75, 0);
+}
+@keyframes lie-down {
   from {
-    scale: 2.4;
-    opacity: 0;
+    scale: 1;
   }
 }
 
 .band p {
   text-wrap: pretty;
+}
+/*
+ * The longest thing a sentence ever says is there too, unseen. It keeps the
+ * same room open at any width and any size of type.
+ */
+.sentence {
+  display: grid;
+}
+.sentence::before {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+.sentence::before,
+.sentence > span {
+  grid-area: 1 / 1;
 }
 
 /* Each part is a name with its pictures, over the words about it. */
@@ -304,12 +341,6 @@ strong {
 .coming,
 .purse {
   min-width: 0;
-}
-/* Room for the longest sentence, so a shorter one leaves the island still. */
-.coming p,
-.purse p,
-.result p {
-  min-height: 2.7em;
 }
 .action {
   min-height: 3.8rem;
@@ -348,13 +379,24 @@ strong {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
+/* As wide as its longest label, so the row stays put when the label changes. */
 .run {
+  min-width: 11.6rem;
   grid-area: run;
 }
 /* Fingers get a button, because a tap on the island only aims. */
 .build {
   display: none;
   grid-area: build;
+}
+/* White, like the tower it would build. */
+.build:not(:active, [aria-disabled='true']) {
+  color: var(--ink);
+  background: var(--white);
+}
+.build:active:not([aria-disabled='true']) {
+  color: var(--white);
+  background: var(--ink);
 }
 
 .coming {
@@ -382,7 +424,7 @@ strong {
 .gold-towers {
   display: flex;
   min-width: 0;
-  height: 100%;
+  height: var(--pictures);
   padding-right: 0.8rem;
 }
 .gold-tower {
@@ -412,7 +454,8 @@ strong {
   clip-path: inset(calc((1 - var(--share)) * 100%) 0 0);
   transition: clip-path 260ms var(--ease-out);
 }
-.for-touch {
+.for-touch,
+.for-keys {
   display: none;
 }
 
@@ -437,8 +480,13 @@ strong {
   background: none;
 }
 
+/* It covers the parts it follows. They keep their room, so nothing moves. */
 .result {
+  grid-row: coming;
   grid-column: coming / build;
+}
+.run-row:has(.result) :is(.coming, .purse, .build) {
+  visibility: hidden;
 }
 .result h2 {
   display: flex;
@@ -463,17 +511,26 @@ strong {
     display: inline;
   }
 }
+.game:has(.hex:focus-visible) {
+  .for-pointer,
+  .for-touch {
+    display: none;
+  }
+  .for-keys {
+    display: inline;
+  }
+}
 
 /* Too narrow for one row: gold and lives stand over the wave and its button. */
 @container band (width < 68rem) {
   .run-row {
     grid-template:
       'purse purse lives' auto
-      'run coming build' minmax(calc(var(--pictures) + 2.7em), auto)
+      'run coming build' auto
       / auto minmax(0, 1fr) auto;
   }
   .result {
-    grid-column: purse;
+    grid-area: purse;
   }
 }
 
@@ -482,7 +539,6 @@ strong {
   .road-line {
     --letter: min(10.4cqi, 11vh);
     --creature: min(clamp(1.7rem, 8cqi, 3.2rem), 9.5vh);
-    --mark: clamp(0.85rem, 4.2cqi, 1.3rem);
     --depth: calc(var(--letter) * 0.72);
     --gate: 10cqi;
     --castle: 14cqi;
@@ -491,9 +547,9 @@ strong {
     --pictures: clamp(1.6rem, 4.6vh, 2.2rem);
 
     grid-template:
-      'gold lives' var(--pictures)
-      'aim aim' minmax(2.7em, auto)
-      'coming coming' minmax(calc(var(--pictures) + 1.35em), auto)
+      'gold lives' auto
+      'aim aim' auto
+      'coming coming' auto
       'buttons buttons' auto
       / minmax(0, 1fr) auto;
     gap: clamp(0.3rem, 1.2vh, 0.7rem) 0.7rem;
@@ -506,9 +562,6 @@ strong {
   }
   .purse p {
     grid-area: aim;
-  }
-  .coming p {
-    min-height: 0;
   }
   .queue span {
     flex-basis: 1.35rem;
@@ -539,11 +592,13 @@ strong {
   }
   .run,
   .build {
+    min-width: 0;
     grid-area: buttons;
   }
   .result {
     display: grid;
-    grid-area: gold / gold / aim / lives;
+    grid-row: gold / aim;
+    grid-column: 1 / -1;
     row-gap: inherit;
   }
   .result h2 {
@@ -554,9 +609,42 @@ strong {
     justify-content: flex-start;
   }
 }
+/* Too narrow for ten pips beside the gold: they stand in two rows of five. */
+@container band (width < 22rem) {
+  .pips {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    align-content: end;
+  }
+  .pips i {
+    height: 0.62rem;
+    margin-bottom: 0;
+    border-radius: 0.2rem 0.2rem 0.1rem 0.1rem;
+  }
+}
+
+/* Large type in a small window: nothing stands beside anything else. */
+@container band (width < 18rem) {
+  .run-row {
+    grid-template:
+      'gold' 'lives' 'aim' 'coming' 'buttons' 'build'
+      / minmax(0, 1fr);
+  }
+  .build {
+    grid-area: build;
+  }
+  .lives {
+    justify-content: flex-start;
+  }
+  .pictured {
+    height: auto;
+    min-height: var(--pictures);
+    flex-wrap: wrap;
+  }
+}
 @media (any-pointer: coarse) {
-  @container band (width < 46rem) {
-    .run-row:has(.build) .run {
+  @container band (18rem <= width < 46rem) {
+    .run-row:not(:has(.result)) .run {
       width: calc(48% - 0.35rem);
     }
     .build {
@@ -587,6 +675,23 @@ strong {
     align-self: center;
     padding: 0.4rem var(--gutter) 0.4rem 0;
     gap: clamp(0.3rem, 1.6vh, 1rem);
+  }
+}
+/* The shortest phones: the lines of a sentence close up, so all of it fits. */
+@media (max-height: 20rem) {
+  .band p {
+    line-height: 1.2;
+  }
+}
+
+/* A high contrast theme has two colors: its ground, and what stands on it. */
+@media (forced-colors: active) {
+  :root {
+    --clay: Canvas;
+    --ink: CanvasText;
+    --white: Canvas;
+
+    forced-color-adjust: none;
   }
 }
 

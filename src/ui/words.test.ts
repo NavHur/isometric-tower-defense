@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ROUTE_LENGTH } from '../game/route'
-import { hexSentence, runSummary, stepsOfRoad, waveForecast } from './words'
+import {
+  hexSentence,
+  runSummary,
+  stepsOfRoad,
+  waveForecast,
+  waveLeft,
+} from './words'
 
 describe('hexSentence', () => {
   it.each([
@@ -18,7 +24,7 @@ describe('hexSentence', () => {
     ],
     [
       { kind: 'tower', steps: 7.5 } as const,
-      'This tower holds 8 steps. Every 0.75 s it hits the creature there nearest the castle.',
+      'This tower holds 8 steps. It fires every 0.75 s at the creature nearest the castle.',
     ],
   ])('says what the aim offers', (aim, sentence) => {
     expect(hexSentence(aim)).toBe(sentence)
@@ -44,6 +50,15 @@ describe('waveForecast', () => {
   })
 })
 
+describe('waveLeft', () => {
+  it.each([
+    [3, 5, '3 on the road, 5 still to come.'],
+    [4, 0, '4 on the road, none still to come.'],
+  ])('counts %d on the road and %d to come', (onRoad, toCome, sentence) => {
+    expect(waveLeft(onRoad, toCome)).toBe(sentence)
+  })
+})
+
 describe('runSummary', () => {
   const fell = { wave: 1, enemyKind: 'normal', pathProgress: 9 } as const
   const throughGate = { ...fell, pathProgress: ROUTE_LENGTH }
@@ -51,11 +66,11 @@ describe('runSummary', () => {
   it.each([
     [
       [fell, fell, throughGate],
-      '2 creatures fell, 1 reached the castle, and your towers held 8 steps.',
+      '2 creatures fell, 1 reached the castle, and your towers held 8 of 25 steps.',
     ],
     [
       [fell],
-      '1 creature fell, none reached the castle, and your towers held 8 steps.',
+      '1 creature fell, none reached the castle, and your towers held 8 of 25 steps.',
     ],
   ])('counts who fell and who got through', (walks, summary) => {
     expect(runSummary(walks, 8)).toBe(summary)

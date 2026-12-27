@@ -2,7 +2,8 @@ import { ENEMY_STATS, TOWER_STATS } from '../game/config/balance'
 import type { HexReading } from '../game/session/aimReading'
 import type { EndedWalk } from '../game/session/runSession'
 import type { EnemyKind } from '../game/types/towerDefense'
-import { hasReachedCastle } from '../game/route'
+import { WAVES } from '../game/config/waves'
+import { ROUTE_LENGTH, hasReachedCastle } from '../game/route'
 
 const { cost, damage, cooldown } = TOWER_STATS.pulseTower
 
@@ -35,7 +36,7 @@ export function hitsToFell(health: number): number {
 export function hexSentence(hex: HexReading): string {
   const held = stepsOfRoad(hex.steps)
   if (hex.kind === 'tower')
-    return `This tower holds ${held}. Every ${cooldown} s it hits the creature there nearest the castle.`
+    return `This tower holds ${held}. It fires every ${cooldown} s at the creature nearest the castle.`
   if (hex.steps === 0)
     return 'No road in reach. A rune tower here would hold nothing.'
   if (hex.goldShort > 0)
@@ -43,29 +44,39 @@ export function hexSentence(hex: HexReading): string {
   return `A rune tower here would hold ${held}.`
 }
 
-type CreatureGroup = { readonly words: string; readonly hits: number }
-
-function creatureGroups(kinds: readonly EnemyKind[]): CreatureGroup[] {
-  return (['normal', 'fast'] as const).flatMap((kind) => {
-    const { one, many } = CREATURE_NAMES[kind]
-    const amount = kinds.filter((other) => other === kind).length
-    const hits = hitsToFell(ENEMY_STATS[kind].health)
-    return amount === 0 ? [] : [{ words: count(amount, one, many), hits }]
-  })
-}
-
-/** Who is in a group of creatures: "6 goblins and 6 fast slimes". */
-export function creatureCount(kinds: readonly EnemyKind[]): string {
-  return creatureGroups(kinds)
-    .map(({ words }) => words)
-    .join(' and ')
-}
+/** No sentence about a hex is longer than this one. */
+export const LONGEST_HEX_SENTENCE = hexSentence({ kind: 'tower', steps: 0.4 })
 
 /** Who a wave sends, and the hits that stop each: "8 goblins, 3 hits each." */
 export function waveForecast(kinds: readonly EnemyKind[]): string {
-  return creatureGroups(kinds)
-    .map(({ words, hits }) => `${words}, ${hits} hits each.`)
+  return (['normal', 'fast'] as const)
+    .flatMap((kind) => {
+      const { one, many } = CREATURE_NAMES[kind]
+      const amount = kinds.filter((other) => other === kind).length
+      const hits = hitsToFell(ENEMY_STATS[kind].health)
+      return amount === 0
+        ? []
+        : [`${count(amount, one, many)}, ${hits} hits each.`]
+    })
     .join(' ')
+}
+
+function longestOf(sentences: readonly string[]): string {
+  let longest = ''
+  for (const sentence of sentences) {
+    if (sentence.length > longest.length) longest = sentence
+  }
+  return longest
+}
+
+/** Nothing the band says about a wave is longer than its longest forecast. */
+export const LONGEST_FORECAST = longestOf(
+  WAVES.map((wave) => waveForecast(wave.map(({ kind }) => kind))),
+)
+
+/** What is left of a wave: "3 on the road, 5 still to come." */
+export function waveLeft(onRoad: number, toCome: number): string {
+  return `${onRoad} on the road, ${toCome === 0 ? 'none' : toCome} still to come.`
 }
 
 export const BUILD_LABEL = `Build, ${cost} gold`
@@ -82,5 +93,6 @@ export function runSummary(walks: readonly EndedWalk[], steps: number): string {
   ).length
   const fell = count(walks.length - through, 'creature', 'creatures')
   const reached = through === 0 ? 'none' : String(through)
-  return `${fell} fell, ${reached} reached the castle, and your towers held ${stepsOfRoad(steps)}.`
+  const held = `${Math.round(steps)} of ${ROUTE_LENGTH} steps`
+  return `${fell} fell, ${reached} reached the castle, and your towers held ${held}.`
 }

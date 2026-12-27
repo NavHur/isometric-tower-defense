@@ -17,7 +17,7 @@ function walksShown({ phase, currentWave, endedWalks }: RunSession) {
   return endedWalks.filter(({ wave }) => wave === currentWave)
 }
 
-/** Where the creatures were stopped. */
+/** Where the creatures were stopped, a bar for each. */
 export function Marks() {
   const walks = useGameStore(useShallow(walksShown))
   const marks = fallenMarks(walks)

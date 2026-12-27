@@ -13,9 +13,10 @@ function AimCursor() {
 type GameCanvasProps = {
   onReady: () => void
   onZoom: (magnification: number) => void
+  fits: number
 }
 
-export function GameCanvas({ onReady, onZoom }: GameCanvasProps) {
+export function GameCanvas({ onReady, onZoom, fits }: GameCanvasProps) {
   const dropAim = useGameStore((state) => state.dropAim)
   return (
     <Canvas
@@ -27,7 +28,7 @@ export function GameCanvas({ onReady, onZoom }: GameCanvasProps) {
       onPointerMissed={dropAim}
     >
       <Suspense fallback={null}>
-        <GameScene onReady={onReady} onZoom={onZoom} />
+        <GameScene onReady={onReady} onZoom={onZoom} fits={fits} />
       </Suspense>
       <AimCursor />
     </Canvas>

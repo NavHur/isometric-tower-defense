@@ -9,9 +9,11 @@ const CLOSEST_ZOOM = 1.6
 type IsometricCameraProps = {
   /** Told how many times larger than the fitted island the view now is. */
   onZoom: (magnification: number) => void
+  /** A new number shows the whole island again. */
+  fits: number
 }
 
-export function IsometricCamera({ onZoom }: IsometricCameraProps) {
+export function IsometricCamera({ onZoom, fits }: IsometricCameraProps) {
   const size = useThree((state) => state.size)
   const getScene = useThree((state) => state.get)
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -19,7 +21,7 @@ export function IsometricCamera({ onZoom }: IsometricCameraProps) {
   const [targetX, targetY, targetZ] = view.target
   const [cameraX, cameraY, cameraZ] = view.camera
 
-  // Runs when a new fit resets the camera, which the controls don't report.
+  // Runs when a new fit sets the camera up, which the controls don't report.
   function settle(camera: OrthographicCameraObject) {
     camera.lookAt(targetX, targetY, targetZ)
     onZoom(camera.zoom / zoom)
@@ -36,6 +38,7 @@ export function IsometricCamera({ onZoom }: IsometricCameraProps) {
   return (
     <>
       <OrthographicCamera
+        key={fits}
         makeDefault
         position={[targetX + cameraX, targetY + cameraY, targetZ + cameraZ]}
         zoom={zoom}

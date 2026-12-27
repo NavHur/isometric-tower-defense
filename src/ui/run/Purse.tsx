@@ -5,7 +5,8 @@ import { useAimReading } from '../../game/state/useAim'
 import { useGameStore } from '../../game/state/useGameStore'
 import type { CustomProperties } from '../customProperties'
 import { Piece } from '../Piece'
-import { BUILD_LABEL, hexSentence } from '../words'
+import { BUILD_LABEL, LONGEST_HEX_SENTENCE, hexSentence } from '../words'
+import { Sentence } from './Sentence'
 
 const { cost } = TOWER_STATS.pulseTower
 
@@ -49,8 +50,19 @@ function GoldHint() {
   return (
     <>
       <span className="for-pointer">Point at the grass</span>
-      <span className="for-touch">Tap the grass</span> to try a rune tower. Each
-      costs {cost}.
+      <span className="for-touch">Tap the grass</span>
+      <span className="for-keys">Press an arrow key</span> to try a rune tower.
+      Each costs {cost}.
+    </>
+  )
+}
+
+/** How to build here, for the hand the player is using. */
+function BuildHint() {
+  return (
+    <>
+      <span className="for-pointer"> Click to build.</span>
+      <span className="for-keys"> Arrow keys move, Enter builds.</span>
     </>
   )
 }
@@ -65,12 +77,10 @@ export function Purse() {
         <strong>{currency} gold</strong>
         <GoldTowers isSpending={canBuild} />
       </div>
-      <p>
+      <Sentence longest={LONGEST_HEX_SENTENCE}>
         {aim === null ? <GoldHint /> : hexSentence(aim)}
-        {canBuild ? (
-          <span className="for-pointer"> Click to build.</span>
-        ) : null}
-      </p>
+        {canBuild ? <BuildHint /> : null}
+      </Sentence>
     </div>
   )
 }

@@ -8,14 +8,15 @@ import { Result } from './run/Result'
 import { RunButton } from './run/RunButton'
 import { RunNews } from './run/RunNews'
 
+/** The result covers the parts it follows, which keep their room, unseen. */
 function RunParts() {
   const hasEnded = useGameStore((state) => hasRunEnded(state.phase))
-  if (hasEnded) return <Result />
   return (
     <>
       <ComingWave />
       <Purse />
       <BuildButton />
+      {hasEnded ? <Result /> : null}
     </>
   )
 }

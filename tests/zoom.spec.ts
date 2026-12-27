@@ -86,6 +86,22 @@ async function expectButtonOverGrass(page: Page): Promise<void> {
   await expect(page.getByText(label)).toBeVisible()
 }
 
+test('shows the whole island when the keyboard takes over a closer view', async ({
+  page,
+}) => {
+  await openGame(page)
+  await page.mouse.move(700, 300)
+  await zoomFully(page, ZOOM_IN)
+
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('ArrowRight')
+
+  await expect(page.locator('.hex:focus')).toBeInViewport({ ratio: 1 })
+
+  await page.keyboard.press('Escape')
+  await expectButtonOverGrass(page)
+})
+
 test('keeps the hex buttons over the grass through a zoom and a resize', async ({
   page,
 }) => {

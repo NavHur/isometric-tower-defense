@@ -6,6 +6,7 @@ import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { usePrefersReducedMotion } from '../../motion/usePrefersReducedMotion'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
+import { HexTarget } from '../board/HexTarget'
 import { TabletopShadow } from '../effects/TabletopShadow'
 
 type ArcaneTowerProps = {
@@ -47,6 +48,7 @@ export function ArcaneTower({ tower }: ArcaneTowerProps) {
         <KenneyModel path={MODEL_PATHS.arcaneTower} />
       </group>
       <ArcaneFocus />
+      <HexTarget position={tower.position} on="tower" />
     </group>
   )
 }

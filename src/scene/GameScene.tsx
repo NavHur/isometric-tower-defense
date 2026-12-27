@@ -12,9 +12,10 @@ type GameSceneProps = {
   /** Told once every model is on the board. */
   onReady: () => void
   onZoom: (magnification: number) => void
+  fits: number
 }
 
-export function GameScene({ onReady, onZoom }: GameSceneProps) {
+export function GameScene({ onReady, onZoom, fits }: GameSceneProps) {
   // The one model a new board does not show yet; the rest suspend on their own.
   useKenneyModel(MODEL_PATHS.arcaneTower)
   useEffect(onReady, [onReady])
@@ -22,7 +23,7 @@ export function GameScene({ onReady, onZoom }: GameSceneProps) {
   return (
     <>
       <color attach="background" args={[CLAY]} />
-      <IsometricCamera onZoom={onZoom} />
+      <IsometricCamera onZoom={onZoom} fits={fits} />
       <Lighting />
       <GameLoop />
       <Board />

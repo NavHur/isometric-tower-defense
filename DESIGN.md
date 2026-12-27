@@ -37,6 +37,9 @@ components:
   button-hover:
     backgroundColor: '{colors.white}'
     textColor: '{colors.ink}'
+  button-build:
+    backgroundColor: '{colors.white}'
+    textColor: '{colors.ink}'
   button-unavailable:
     backgroundColor: 'transparent'
     textColor: '{colors.ink}'
@@ -51,7 +54,7 @@ You win by holding the road. A tower is worth the road it can reach, and that is
 So the road is drawn twice. On the island it bends past the towers. Under the island it runs straight from the gate to the castle, thin where nothing guards it and thicker for each tower that does. Everything about the run happens on that line:
 
 - Creatures walk it at their true place on the road, with a dot for each hit they can still take.
-- A creature that falls leaves its mark where it fell.
+- A creature that falls lies down where it fell, as one ink bar. A creature in color is always one still walking.
 - Before the first wave, the title stands on it. Each letter is as heavy as the road under it is held, so the first tower makes part of the title bold.
 
 Before you add an element, ask whether the line can say it.
@@ -62,7 +65,7 @@ The tokens are in `src/styles/global.css`, and `src/scene/palette.ts` has the sa
 
 - **Clay** is the ground of the page. It is the road's own color as the scene lights it, so the island lies on what its road is made of.
 - **Ink** is what is there: words, buttons, and the road your towers hold.
-- **White** is what you are considering: the tower that isn't built, its reach, the road it would add, and the button under your pointer. White always has an ink edge, because white on clay is too faint alone (2.3:1).
+- **White** is what you are considering: the tower that isn't built, its reach, the road it would add, the **Build** button, and the button under your pointer. White always has an ink edge, because white on clay is too faint alone (2.3:1).
 
 Ink on clay is 6.7:1. The creatures, the towers and the island keep the colors they have in the scene, and the interface uses none of them.
 
@@ -78,7 +81,7 @@ A picture in the band is a photograph of the scene's own piece, so a goblin in t
 
 - Gold is drawn as the towers it buys, with one more filling up from the ground.
 - The wave is drawn as its creatures, in the order they leave the gate.
-- Lives are ten pips. A lost one goes hollow.
+- Lives are ten pips, in one row or in two rows of five. A lost one goes hollow.
 
 ## Aiming
 
@@ -88,7 +91,7 @@ The held road is drawn on the island only while you aim, because it matters only
 
 A press builds only where you were already aiming. A mouse aims before it can click, so one click builds. A finger can't aim first, so its first tap aims and never spends gold. The **Build** button or a second tap on the same hex builds.
 
-Pointing at a standing tower says what it holds and what it does.
+Pointing at a standing tower says what it holds and what it does. A tower hides some of the grass behind it, and the pointer gets what it shows: a press on a roof is a press on that tower, and spends nothing.
 
 ## Layout
 
@@ -98,8 +101,8 @@ The band lays itself out by its own width, in one row, in two rows, or in a colu
 
 The island never moves under the player's finger:
 
-- Each layout of the band has one height, whatever it says. Give a new sentence room for its longest form.
-- The main button keeps its place from **Start wave 1** to **Play again**.
+- Each layout of the band has one height, whatever it says. A `Sentence` keeps room for the longest thing it can say, at any width and any size of type, so give a new one its longest form.
+- The main button keeps its place from **Start wave 1** to **Play again**. A press does what the button said when the press began, so a wave that ends under the player's finger can't turn **Pause** into **Start wave 2**.
 - The build button stays when there is nothing to build, so a second tap can't land on another button.
 
 `fitBoard` picks the side of the island that draws it larger. In a tall window the road runs from top to bottom.
@@ -110,7 +113,7 @@ Motion shows a rule at work.
 
 - When the first wave starts, the title's letters lie down one after another and become the road.
 - The line and the letters thicken when a tower goes up.
-- A creature that falls shrinks into its mark.
+- A creature that falls lies down and is a bar.
 - Gold fills the next tower, and the tower a press would spend steps up.
 
 Nothing else in the band moves. With reduced motion every change is immediate, the scene's bursts only fade, and what they show stays drawn.
@@ -120,15 +123,19 @@ Nothing else in the band moves. With reduced motion every change is immediate, t
 - Count road in steps, one hex to the next: "A rune tower here would hold 5 steps."
 - Give the number a choice depends on. A creature has "3 hits each", not 60 health, because the player counts hits.
 - Say why something can't be done, and what would change it: "You need 12 more gold."
-- The end says what happened: "The line broke in wave 3."
+- Say how to act in the way the player is playing: "Click to build." or "Arrow keys move, Enter builds."
+- Count what is hard to count on the line: "3 on the road, 5 still to come."
+- The end says what happened, out of how much: "The line broke in wave 3." and "your towers held 18 of 25 steps."
 - No labels above headings, and no slogans.
 
 ## Every way to play
 
 - Every open hex is a real button over the island, named by the sentence a pointer would get there. The pointer passes through to the scene.
-- The whole island is one tab stop. Arrow keys move by where hexes show on the screen, Enter builds, and Escape drops the aim.
+- The whole island is one tab stop. Arrow keys move by where hexes show on the screen, Enter builds, and Escape drops the aim. When the keyboard reaches a hex in a closer view, the camera shows the whole island again, so the focus is always in the window.
 - One hidden status line speaks builds, leaks, waves and the end. It stays quiet while the player aims, because the hex's own name says it.
 - Nothing is told by color alone. Held road is thicker, a considered stretch has an edge, a lost life is hollow, and each has words.
 - If the island can't load, the band stays, the main button is off, and **Reload** is where the island would be.
 
-`tests/waysToPlay.spec.ts` and `tests/layout.spec.ts` hold these in a real browser. Run `vp run test:e2e` before a merge, because CI runs it only after one.
+- With the browser's type at twice its size, no words cross and nothing is cut off. The page scrolls down when it has to.
+
+`tests/waysToPlay.spec.ts`, `tests/layout.spec.ts`, `tests/zoom.spec.ts` and `tests/largeText.spec.ts` hold these in a real browser. Run `vp run test:e2e` before a merge, because CI runs it only after one.

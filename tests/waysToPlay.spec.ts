@@ -7,6 +7,10 @@ import {
   readGold,
   tapHex,
 } from './gameActions.ts'
+import { hexOnPage } from './hexOnPage.ts'
+
+/** From the middle of a tower's hex up to its roof, over the hex behind. */
+const ROOF_PX = 25
 
 test('builds from the keyboard alone', async ({ page }) => {
   await openGame(page)
@@ -52,6 +56,18 @@ test('shows what a standing tower does', async ({ page }) => {
   await buildWithMouse(page, BUILD_HEX)
 
   await expect(page.getByText('This tower holds 6 steps.')).toBeVisible()
+})
+
+test("a press on a tower's roof leaves the grass behind it alone", async ({
+  page,
+}) => {
+  await openGame(page)
+  await buildWithMouse(page, BUILD_HEX)
+  const { x, y } = await hexOnPage(page, BUILD_HEX)
+  await page.mouse.click(x, y - ROOF_PX)
+
+  await expect(page.getByText('This tower holds 6 steps.')).toBeVisible()
+  expect(await readGold(page)).toBe(100)
 })
 
 test.describe('with a finger', () => {

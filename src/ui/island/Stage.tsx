@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import { BoardErrorBoundary } from '../../scene/BoardErrorBoundary'
 import { GameCanvas } from '../../scene/GameCanvas'
 import { HexButtons } from './HexButtons'
@@ -28,13 +28,28 @@ type StageProps = {
   onStatus: (status: BoardStatus) => void
 }
 
+/** How far the player has zoomed in, and the way back to the whole island. */
+function useZoom() {
+  const stage = useRef<HTMLDivElement>(null)
+  const magnification = useRef(1)
+  const [fits, setFits] = useState(0)
+  const onZoom = useCallback((zoomed: number) => {
+    magnification.current = zoomed
+    stage.current?.style.setProperty('--magnification', String(zoomed))
+  }, [])
+
+  // Arrow keys reach every hex, and a closer view leaves some out of sight.
+  function showWholeIsland() {
+    if (magnification.current > 1) setFits((count) => count + 1)
+  }
+
+  return { stage, fits, onZoom, showWholeIsland }
+}
+
 /** The island and nothing else: no panel is ever drawn over it. */
 export function Stage({ status, onStatus }: StageProps) {
-  const stage = useRef<HTMLDivElement>(null)
+  const { stage, fits, onZoom, showWholeIsland } = useZoom()
   const reportReady = useCallback(() => onStatus('ready'), [onStatus])
-  const followZoom = useCallback((magnification: number) => {
-    stage.current?.style.setProperty('--magnification', String(magnification))
-  }, [])
 
   return (
     <div className="stage" ref={stage} data-testid="stage">
@@ -42,12 +57,12 @@ export function Stage({ status, onStatus }: StageProps) {
         fallback={<BoardFailure />}
         onFail={() => onStatus('failed')}
       >
-        <Island onReady={reportReady} onZoom={followZoom} />
+        <Island onReady={reportReady} onZoom={onZoom} fits={fits} />
       </BoardErrorBoundary>
       {status === 'loading' ? (
         <p className="board-note">Setting out the island</p>
       ) : null}
-      {status === 'ready' ? <HexButtons /> : null}
+      {status === 'ready' ? <HexButtons onFocus={showWholeIsland} /> : null}
     </div>
   )
 }

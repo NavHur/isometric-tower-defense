@@ -20,7 +20,7 @@ export function BuildTile({ position }: BuildTileProps) {
           receiveShadow
         />
       </group>
-      <HexTarget position={position} />
+      <HexTarget position={position} on="grass" />
     </group>
   )
 }

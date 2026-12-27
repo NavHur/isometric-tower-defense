@@ -9,6 +9,10 @@ function press(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
+function runButton() {
+  return screen.getByRole('button', { name: /wave|Pause|Resume|again/u })
+}
+
 describe('Band before the first wave', () => {
   beforeEach(() => useGameStore.getState().restart())
 
@@ -60,12 +64,57 @@ describe('Band during a wave', () => {
     press('Pause')
 
     expect(
-      screen.getByText('Paused. You can still build.', { selector: 'p' }),
+      screen.getByText('Paused. You can still build.', { selector: 'p > *' }),
     ).toBeInTheDocument()
 
     press('Resume')
 
     expect(useGameStore.getState().phase).toBe('wave-active')
+  })
+
+  it('counts who is on the road and who is still to come', () => {
+    render(<Band isBoardReady />)
+    press('Start wave 1')
+    act(() => useGameStore.getState().advanceFrame(0.25))
+
+    expect(
+      screen.getByText('1 on the road, 7 still to come.'),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('Band when the wave ends under a press', () => {
+  beforeEach(() => {
+    useGameStore.getState().restart()
+    useGameStore.setState({ phase: 'wave-active', currentWave: 1 })
+  })
+
+  it.each([
+    ['a pointer', () => fireEvent.pointerDown(runButton())],
+    ['the space bar', () => fireEvent.keyDown(runButton(), { key: ' ' })],
+  ])('starts nothing when %s was pressing Pause', (_, beginPress) => {
+    render(<Band isBoardReady />)
+    beginPress()
+    act(() => useGameStore.setState({ phase: 'intermission' }))
+    press('Start wave 2')
+
+    expect(useGameStore.getState().phase).toBe('intermission')
+
+    press('Start wave 2')
+
+    expect(useGameStore.getState().phase).toBe('wave-active')
+  })
+
+  it('takes a held Enter for one press', () => {
+    render(<Band isBoardReady />)
+
+    // Preventing the key's default is what keeps the browser from clicking.
+    const isClicking = fireEvent.keyDown(runButton(), {
+      key: 'Enter',
+      repeat: true,
+    })
+
+    expect(isClicking).toBe(false)
   })
 })
 
