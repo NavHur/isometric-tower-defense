@@ -37,11 +37,10 @@ export function hexSentence(hex: HexReading): string {
   const held = stepsOfRoad(hex.steps)
   if (hex.kind === 'tower')
     return `This tower holds ${held}. It fires every ${cooldown} s at the creature nearest the castle.`
+  const short = hex.goldShort > 0 ? ` You need ${hex.goldShort} more gold.` : ''
   if (hex.steps === 0)
-    return 'No road in reach. A rune tower here would hold nothing.'
-  if (hex.goldShort > 0)
-    return `A rune tower here would hold ${held}. You need ${hex.goldShort} more gold.`
-  return `A rune tower here would hold ${held}.`
+    return `No road in reach. A rune tower here would hold nothing.${short}`
+  return `A rune tower here would hold ${held}.${short}`
 }
 
 /** No sentence about a hex is longer than this one. */
@@ -69,15 +68,25 @@ function longestOf(sentences: readonly string[]): string {
   return longest
 }
 
-/** Nothing the band says about a wave is longer than its longest forecast. */
-export const LONGEST_FORECAST = longestOf(
-  WAVES.map((wave) => waveForecast(wave.map(({ kind }) => kind))),
-)
-
 /** What is left of a wave: "3 on the road, 5 still to come." */
 export function waveLeft(onRoad: number, toCome: number): string {
   return `${onRoad} on the road, ${toCome === 0 ? 'none' : toCome} still to come.`
 }
+
+export const PAUSED_NEWS = 'Paused. You can still build.'
+
+/** What a paused wave says: that it waits, and what is left of it. */
+export function pausedWave(onRoad: number, toCome: number): string {
+  return `${PAUSED_NEWS} ${waveLeft(onRoad, toCome)}`
+}
+
+const LARGEST_WAVE = Math.max(...WAVES.map((wave) => wave.length))
+
+/** Nothing the band says about a wave is longer than this. */
+export const LONGEST_WAVE_NEWS = longestOf([
+  ...WAVES.map((wave) => waveForecast(wave.map(({ kind }) => kind))),
+  pausedWave(LARGEST_WAVE, LARGEST_WAVE),
+])
 
 export const BUILD_LABEL = `Build, ${cost} gold`
 

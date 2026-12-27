@@ -46,8 +46,10 @@ export function HexTarget({ position, on }: HexTargetProps) {
 
   function finishPress(event: ThreeEvent<MouseEvent>) {
     event.stopPropagation()
-    if (pressBuilds.current) useGameStore.getState().buildAtAim()
-    else useGameStore.getState().aimAt(position)
+    const run = useGameStore.getState()
+    // The keyboard can move the aim while the press is held.
+    if (pressBuilds.current && isAimedAt(run, position)) run.buildAtAim()
+    else run.aimAt(position)
   }
 
   return (

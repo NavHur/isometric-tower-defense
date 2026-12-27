@@ -6,12 +6,11 @@ import { useRoadHold } from '../../game/state/useAim'
 import { useGameStore } from '../../game/state/useGameStore'
 import { INK, WHITE } from '../palette'
 import { roadRibbon } from './roadRibbon'
+import { AIMED_WIDTH, heldWidth } from './roadWidths'
 
 /** Just above the road's surface, so nothing drawn here sinks into it. */
 const ROAD_TOP = 0.245
-const AIMED_WIDTH = 0.42
 const EDGE_WIDTH = 0.5
-const HELD_WIDTH_PER_TOWER = 0.12
 
 type RibbonProps = {
   color: string
@@ -37,11 +36,6 @@ function Ribbon({ color, layer, widthAt }: RibbonProps) {
       />
     </mesh>
   )
-}
-
-function heldWidth(held: readonly Stretch[]) {
-  return (pathProgress: number) =>
-    Math.min(holdAt(held, pathProgress) * HELD_WIDTH_PER_TOWER, AIMED_WIDTH)
 }
 
 function widthWhereAimed(aimed: readonly Stretch[], width: number) {

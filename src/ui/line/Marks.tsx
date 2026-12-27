@@ -20,12 +20,18 @@ function walksShown({ phase, currentWave, endedWalks }: RunSession) {
 /** Where the creatures were stopped, a bar for each. */
 export function Marks() {
   const walks = useGameStore(useShallow(walksShown))
+  const currentWave = useGameStore((state) => state.currentWave)
   const marks = fallenMarks(walks)
   const pileStyle: CustomProperties = { '--tallest': tallestPile(marks) }
   return (
     <div className="marks" style={pileStyle}>
       {marks.map((mark) => (
-        <span key={mark.key} className="mark" style={markStyle(mark)}>
+        <span
+          key={mark.key}
+          className="mark"
+          style={markStyle(mark)}
+          data-earlier={mark.wave < currentWave || undefined}
+        >
           <Piece piece={mark.enemyKind} />
         </span>
       ))}

@@ -1,4 +1,5 @@
 import { TOWER_STATS } from '../../game/config/balance'
+import { canBuildAt } from '../../game/session/aimReading'
 import { useAimReading } from '../../game/state/useAim'
 import { useGameStore } from '../../game/state/useGameStore'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
@@ -63,12 +64,11 @@ export function AimMarker() {
   if (aim === null || reading === null) return null
 
   const [x, , z] = hexToWorld(aim)
-  const canBuild = reading.kind === 'site' && reading.goldShort === 0
   return (
     <group position={[x, 0.215, z]}>
       <Outline radius={HEX_RADIUS} sides={6} />
       <Outline radius={TOWER_STATS.pulseTower.range} sides={96} />
-      {canBuild ? <GhostTower /> : null}
+      {canBuildAt(reading) ? <GhostTower /> : null}
     </group>
   )
 }

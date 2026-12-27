@@ -1,8 +1,15 @@
 import { useMemo } from 'react'
-import { useRoadHold } from '../../game/state/useAim'
+import { isBeforeFirstWave } from '../../game/runPhase'
+import { useRoadHold, useStandingHold } from '../../game/state/useAim'
 import { useGameStore } from '../../game/state/useGameStore'
 import { Piece } from '../Piece'
-import { LINE_DEPTH, LINE_WIDTH, holdProfile, linePath } from './linePath'
+import {
+  LINE_DEPTH,
+  LINE_WIDTH,
+  holdProfile,
+  inkUnderAim,
+  linePath,
+} from './linePath'
 import { Marks } from './Marks'
 import { Title } from './Title'
 import { Walkers } from './Walkers'
@@ -11,7 +18,6 @@ type Profile = readonly number[]
 
 /** Ink is what is held. White, behind it, is what the aim adds. */
 function LineDrawing({ held, withAim }: { held: Profile; withAim: Profile }) {
-  const strongest = Math.max(...withAim)
   return (
     <svg
       className="drawing"
@@ -19,14 +25,16 @@ function LineDrawing({ held, withAim }: { held: Profile; withAim: Profile }) {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <path className="aimed" d={linePath(withAim, strongest)} />
-      <path className="held" d={linePath(held, strongest)} />
+      <path className="aimed" d={linePath(withAim)} />
+      <path className="held" d={linePath(inkUnderAim(held, withAim))} />
     </svg>
   )
 }
 
 function Line() {
-  const isTitleShown = useGameStore((state) => state.phase === 'ready')
+  const isTitleShown = useGameStore((state) => isBeforeFirstWave(state.phase))
+  const standing = useStandingHold()
+  const titleProfile = useMemo(() => holdProfile(standing), [standing])
   const { held, aimed } = useRoadHold()
   const heldProfile = useMemo(() => holdProfile(held), [held])
   const aimProfile = useMemo(
@@ -35,7 +43,7 @@ function Line() {
   )
   return (
     <div className="line">
-      <Title profile={aimProfile} isShown={isTitleShown} />
+      <Title profile={titleProfile} isShown={isTitleShown} />
       <Marks />
       <Walkers />
       <LineDrawing held={heldProfile} withAim={aimProfile} />

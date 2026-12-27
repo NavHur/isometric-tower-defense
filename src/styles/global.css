@@ -294,6 +294,10 @@ strong {
   scale: 1 0;
   animation: lie-down 300ms cubic-bezier(0.5, 0, 0.75, 0);
 }
+/* An earlier wave's creature returns at the end already down. */
+.mark[data-earlier] img {
+  animation: none;
+}
 @keyframes lie-down {
   from {
     scale: 1;
@@ -351,7 +355,7 @@ strong {
   background: var(--ink);
   font: inherit;
   font-size: 1.3rem;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1.1;
   cursor: pointer;
   touch-action: manipulation;
@@ -384,7 +388,7 @@ strong {
   min-width: 11.6rem;
   grid-area: run;
 }
-/* Fingers get a button, because a tap on the island only aims. */
+/* Fingers get a button, because their first tap on a hex only aims. */
 .build {
   display: none;
   grid-area: build;
@@ -627,24 +631,30 @@ strong {
 @container band (width < 18rem) {
   .run-row {
     grid-template:
-      'gold' 'lives' 'aim' 'coming' 'buttons' 'build'
+      'gold' 'aim' 'lives' 'coming' 'buttons' 'build'
       / minmax(0, 1fr);
   }
   .build {
     grid-area: build;
   }
-  .lives {
+  /* The result covers gold and aim, so the lives keep their own row. */
+  .lives,
+  .run-row:has(.result) .lives {
+    grid-area: lives;
     justify-content: flex-start;
   }
-  .pictured {
-    height: auto;
-    min-height: var(--pictures);
-    flex-wrap: wrap;
+  /* A name over its pictures, at one height however many there are. */
+  :is(.coming, .purse) .pictured {
+    height: calc(1.5em + var(--pictures) + 0.4rem);
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    gap: 0.4rem;
   }
 }
 @media (any-pointer: coarse) {
   @container band (18rem <= width < 46rem) {
-    .run-row:not(:has(.result)) .run {
+    .run {
       width: calc(48% - 0.35rem);
     }
     .build {

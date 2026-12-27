@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ROUTE_LENGTH } from '../game/route'
 import {
+  LONGEST_HEX_SENTENCE,
+  LONGEST_WAVE_NEWS,
   hexSentence,
+  pausedWave,
   runSummary,
   stepsOfRoad,
   waveForecast,
@@ -23,11 +26,31 @@ describe('hexSentence', () => {
       'No road in reach. A rune tower here would hold nothing.',
     ],
     [
+      { kind: 'site', steps: 0, goldShort: 47 } as const,
+      'No road in reach. A rune tower here would hold nothing. You need 47 more gold.',
+    ],
+    [
       { kind: 'tower', steps: 7.5 } as const,
       'This tower holds 8 steps. It fires every 0.75 s at the creature nearest the castle.',
     ],
   ])('says what the aim offers', (aim, sentence) => {
     expect(hexSentence(aim)).toBe(sentence)
+  })
+})
+
+describe('the room kept for a sentence', () => {
+  it('holds the longest a hex can say', () => {
+    const poorest = { kind: 'site', steps: 0, goldShort: 50 } as const
+
+    expect(hexSentence(poorest).length).toBeLessThanOrEqual(
+      LONGEST_HEX_SENTENCE.length,
+    )
+  })
+
+  it('holds the longest a paused wave can say', () => {
+    expect(pausedWave(20, 19).length).toBeLessThanOrEqual(
+      LONGEST_WAVE_NEWS.length,
+    )
   })
 })
 

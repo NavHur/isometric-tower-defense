@@ -13,10 +13,6 @@ function aimAt(position: HexPosition) {
   useGameStore.getState().aimAt(position)
 }
 
-function leaveHex(position: HexPosition) {
-  useGameStore.getState().leaveHex(position)
-}
-
 /** Builds where the player already aims, and otherwise aims there. */
 function pressHex(position: HexPosition) {
   const run = useGameStore.getState()
@@ -56,7 +52,6 @@ export function HexButton({
         onVisit()
         aimAt(position)
       }}
-      onBlur={() => leaveHex(position)}
       onKeyDown={onArrow}
       onClick={() => pressHex(position)}
     />

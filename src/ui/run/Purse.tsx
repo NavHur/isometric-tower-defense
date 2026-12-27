@@ -1,6 +1,6 @@
 import { TOWER_STATS } from '../../game/config/balance'
 import { goldShort } from '../../game/rules/canPlaceTower'
-import type { HexReading } from '../../game/session/aimReading'
+import { canBuildAt } from '../../game/session/aimReading'
 import { useAimReading } from '../../game/state/useAim'
 import { useGameStore } from '../../game/state/useGameStore'
 import type { CustomProperties } from '../customProperties'
@@ -9,10 +9,6 @@ import { BUILD_LABEL, LONGEST_HEX_SENTENCE, hexSentence } from '../words'
 import { Sentence } from './Sentence'
 
 const { cost } = TOWER_STATS.pulseTower
-
-function canBuildAt(aim: HexReading | null): boolean {
-  return aim?.kind === 'site' && aim.goldShort === 0
-}
 
 /** One rune tower's worth of gold, filled from the ground up. */
 function GoldTower({ share, isNext }: { share: number; isNext: boolean }) {
@@ -86,8 +82,9 @@ export function Purse() {
 }
 
 /**
- * Fingers get a button, because a tap on the island only aims. It keeps its
- * place when it has nothing to build, so a second tap can't land on another.
+ * Fingers get a button, because their first tap on a hex only aims; this or a
+ * second tap builds. It keeps its place when it has nothing to build, so a
+ * second tap can't land on another button.
  */
 export function BuildButton() {
   const aim = useAimReading()

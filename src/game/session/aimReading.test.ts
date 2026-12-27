@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { heldSteps } from '../rules/roadReach'
-import { aimedReach, otherReaches, readAim } from './aimReading'
+import { aimedReach, canBuildAt, otherReaches, readAim } from './aimReading'
 import { aimAt, buildAtAim, newRunSession } from './runSession'
 
 const GOOD_HEX = { q: 3, r: 0 }
@@ -31,6 +31,15 @@ describe('readAim', () => {
 
   it('reads the tower that stands where the player aims', () => {
     expect(readAim(built)).toMatchObject({ kind: 'tower' })
+  })
+})
+
+describe('canBuildAt', () => {
+  it('takes only open ground with the gold for a tower', () => {
+    expect(canBuildAt(readAim(aiming))).toBe(true)
+    expect(canBuildAt(readAim({ ...aiming, currency: 38 }))).toBe(false)
+    expect(canBuildAt(readAim(built))).toBe(false)
+    expect(canBuildAt(null)).toBe(false)
   })
 })
 

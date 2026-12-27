@@ -1,4 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react'
+import { useGameStore } from '../../game/state/useGameStore'
 import { BoardErrorBoundary } from '../../scene/BoardErrorBoundary'
 import { GameCanvas } from '../../scene/GameCanvas'
 import { HexButtons } from './HexButtons'
@@ -51,12 +52,15 @@ export function Stage({ status, onStatus }: StageProps) {
   const { stage, fits, onZoom, showWholeIsland } = useZoom()
   const reportReady = useCallback(() => onStatus('ready'), [onStatus])
 
+  // Nothing may be built on an island that is no longer on show.
+  function reportFailure() {
+    useGameStore.getState().dropAim()
+    onStatus('failed')
+  }
+
   return (
     <div className="stage" ref={stage} data-testid="stage">
-      <BoardErrorBoundary
-        fallback={<BoardFailure />}
-        onFail={() => onStatus('failed')}
-      >
+      <BoardErrorBoundary fallback={<BoardFailure />} onFail={reportFailure}>
         <Island onReady={reportReady} onZoom={onZoom} fits={fits} />
       </BoardErrorBoundary>
       {status === 'loading' ? (

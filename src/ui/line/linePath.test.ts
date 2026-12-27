@@ -1,15 +1,28 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ROUTE_LENGTH } from '../../game/route'
-import { LINE_DEPTH, holdProfile, letterWeight, linePath } from './linePath'
+import {
+  LINE_DEPTH,
+  holdProfile,
+  inkUnderAim,
+  letterWeight,
+  linePath,
+} from './linePath'
 
 const WHOLE_ROAD = { from: 0, to: ROUTE_LENGTH }
 
+function depthsOf(profile: readonly number[]) {
+  const points = linePath(profile).split(/[LMZ]/u)
+  return points.map((point) => Number(point.split(' ')[1] ?? 0))
+}
+
+function overlapping(towers: number) {
+  return Array.from({ length: towers }, () => WHOLE_ROAD)
+}
+
 /** How deep the line hangs at its deepest. */
 function deepest(towers: number) {
-  const profile = holdProfile(Array.from({ length: towers }, () => WHOLE_ROAD))
-  const points = linePath(profile, towers).split(/[LMZ]/u)
-  const depths = points.map((point) => Number(point.split(' ')[1] ?? 0))
-  return Math.max(...depths)
+  const profile = holdProfile(overlapping(towers))
+  return Math.max(...depthsOf(profile))
 }
 
 describe('linePath', () => {
@@ -21,6 +34,34 @@ describe('linePath', () => {
 
   it('never hangs out of the drawing, however many towers overlap', () => {
     expect(deepest(12)).toBeLessThanOrEqual(LINE_DEPTH)
+  })
+})
+
+describe('a stretch held by one tower', () => {
+  const single = { from: 20, to: 22 }
+  const crowd = Array.from({ length: 4 }, () => ({ from: 2, to: 4 }))
+
+  it('keeps its depth however many towers hold another', () => {
+    const alone = depthsOf(holdProfile([single]))
+    const crowded = depthsOf(holdProfile([single, ...crowd]))
+
+    expect(crowded.slice(300)).toStrictEqual(alone.slice(300))
+  })
+})
+
+describe('inkUnderAim', () => {
+  it.each([3, 4])('leaves white showing where %d towers hold', (towers) => {
+    const held = holdProfile(overlapping(towers))
+    const withAim = holdProfile(overlapping(towers + 1))
+    const ink = depthsOf(inkUnderAim(held, withAim))
+
+    expect(Math.max(...ink)).toBeLessThan(Math.max(...depthsOf(withAim)))
+  })
+
+  it('draws what is held in full where the aim adds nothing', () => {
+    const held = holdProfile(overlapping(4))
+
+    expect(depthsOf(inkUnderAim(held, held))).toStrictEqual(depthsOf(held))
   })
 })
 

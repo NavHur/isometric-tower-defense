@@ -16,7 +16,7 @@ function letterStyle(
 }
 
 type TitleProps = {
-  /** The road's hold, with the aim counted in. */
+  /** The road's hold by the towers that stand. */
   profile: readonly number[]
   /** The letters stand on the line until the first wave needs the room. */
   isShown: boolean

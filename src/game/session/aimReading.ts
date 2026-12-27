@@ -41,6 +41,11 @@ export function readHex(run: AimedRun, position: HexPosition): HexReading {
   return { kind: 'site', steps, goldShort: goldShort(run, 'pulseTower') }
 }
 
+/** Whether a press would build a tower where the player aims. */
+export function canBuildAt(reading: HexReading | null): boolean {
+  return reading?.kind === 'site' && reading.goldShort === 0
+}
+
 /** What the player is aiming at, or null when it is nothing. */
 export function readAim(run: AimedRun): HexReading | null {
   return run.aim === null ? null : readHex(run, run.aim)

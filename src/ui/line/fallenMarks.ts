@@ -6,7 +6,9 @@ import type { EnemyKind } from '../../game/types/towerDefense'
 const PILE_STEPS = 0.72
 
 export type FallenMark = {
+  /** Its wave and place in it, the same however many waves are shown. */
   readonly key: string
+  readonly wave: number
   readonly enemyKind: EnemyKind
   /** How far along the line the pile stands, from 0 at the gate to 1. */
   readonly at: number
@@ -17,14 +19,18 @@ export type FallenMark = {
 /** A mark for each creature stopped on the road, piled up where it fell. */
 export function fallenMarks(walks: readonly EndedWalk[]): FallenMark[] {
   const pileHeights = new Map<number, number>()
+  const marksInWave = new Map<number, number>()
   return walks
     .filter(({ pathProgress }) => !hasReachedCastle(pathProgress))
-    .map(({ enemyKind, pathProgress }) => {
+    .map(({ wave, enemyKind, pathProgress }) => {
       const pile = Math.round(pathProgress / PILE_STEPS)
       const under = pileHeights.get(pile) ?? 0
       pileHeights.set(pile, under + 1)
+      const place = marksInWave.get(wave) ?? 0
+      marksInWave.set(wave, place + 1)
       return {
-        key: `${pile}:${under}`,
+        key: `${wave}:${place}`,
+        wave,
         enemyKind,
         at: (pile * PILE_STEPS) / ROUTE_LENGTH,
         under,

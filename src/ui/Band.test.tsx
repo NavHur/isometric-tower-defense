@@ -52,6 +52,56 @@ describe('Band building', () => {
   })
 })
 
+/** The weights of the title's letters, from the gate on. */
+function titleWeights(): number[] {
+  const letters = document.querySelectorAll<HTMLElement>('.letters > span')
+  return Array.from(letters, (letter) => Number(letter.style.fontWeight))
+}
+
+describe('Band title', () => {
+  beforeEach(() => useGameStore.getState().restart())
+
+  it('grows heavy for a tower that stands, not for one aimed at', () => {
+    render(<Band isBoardReady />)
+    const bare = titleWeights()
+    act(() => useGameStore.getState().aimAt(GOOD_HEX))
+
+    expect(titleWeights()).toStrictEqual(bare)
+
+    act(() => useGameStore.getState().buildAtAim())
+    const built = titleWeights()
+
+    expect(built).not.toStrictEqual(bare)
+
+    act(() => useGameStore.getState().dropAim())
+
+    expect(titleWeights()).toStrictEqual(built)
+  })
+})
+
+describe('Band marks after the run', () => {
+  beforeEach(() => useGameStore.getState().restart())
+
+  it('lays an earlier wave down without another fall', () => {
+    const fell = { enemyKind: 'normal', pathProgress: 9 } as const
+    useGameStore.setState({
+      phase: 'defeat',
+      currentWave: 2,
+      endedWalks: [
+        { ...fell, wave: 1 },
+        { ...fell, wave: 2 },
+      ],
+    })
+    render(<Band isBoardReady />)
+    const marks = document.querySelectorAll<HTMLElement>('.mark')
+
+    expect(Array.from(marks, (mark) => mark.dataset.earlier)).toStrictEqual([
+      'true',
+      undefined,
+    ])
+  })
+})
+
 describe('Band during a wave', () => {
   beforeEach(() => useGameStore.getState().restart())
 
@@ -64,7 +114,9 @@ describe('Band during a wave', () => {
     press('Pause')
 
     expect(
-      screen.getByText('Paused. You can still build.', { selector: 'p > *' }),
+      screen.getByText(
+        'Paused. You can still build. 0 on the road, 8 still to come.',
+      ),
     ).toBeInTheDocument()
 
     press('Resume')

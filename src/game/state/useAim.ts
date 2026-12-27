@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { roadReach } from '../rules/roadReach'
 import type { Stretch } from '../rules/roadReach'
 import { aimedReach, otherReaches, readAim } from '../session/aimReading'
 import { useGameStore } from './useGameStore'
@@ -21,4 +22,12 @@ export function useRoadHold(): RoadHold {
   const reaches = useGameStore(useShallow(otherReaches))
   const aimed = useGameStore(aimedReach)
   return useMemo(() => ({ held: reaches.flat(), aimed }), [reaches, aimed])
+}
+
+/** What the towers that stand hold, whatever the player is aiming at. */
+export function useStandingHold(): readonly Stretch[] {
+  const reaches = useGameStore(
+    useShallow((run) => run.towers.map((tower) => roadReach(tower))),
+  )
+  return useMemo(() => reaches.flat(), [reaches])
 }

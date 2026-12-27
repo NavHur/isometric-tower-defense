@@ -1,10 +1,12 @@
 import { AdditiveBlending } from 'three'
 import { routePointAt } from '../../game/route'
 import { useGameStore } from '../../game/state/useGameStore'
+import { usePrefersReducedMotion } from '../../motion/usePrefersReducedMotion'
 import type { ProjectileState } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { BloomMaterial } from '../effects/BloomMaterial'
 import { MAGIC_LIGHT_COLOR } from '../effects/effectPalette'
+import { glowScale } from './glowScale'
 
 const LAUNCH_HEIGHT = 1.25
 const LANDING_HEIGHT = 0.75
@@ -17,6 +19,8 @@ type GlowProps = {
   position: Vector3Tuple
   /** 0 to 1: how intense the glow is this frame. */
   strength: number
+  /** Whether the player asked for less motion. */
+  isStill: boolean
 }
 
 function lerp(from: number, to: number, progress: number) {
@@ -32,7 +36,7 @@ function flightVisuals({ travelDuration, travelRemaining }: ProjectileState) {
   }
 }
 
-function MuzzleFlash({ position, strength }: GlowProps) {
+function MuzzleFlash({ position, strength, isStill }: GlowProps) {
   return (
     <group position={position}>
       <pointLight
@@ -41,11 +45,15 @@ function MuzzleFlash({ position, strength }: GlowProps) {
         distance={1.8}
         decay={2}
       />
-      <mesh scale={0.16 + (1 - strength) * 0.22}>
+      <mesh
+        scale={glowScale({ base: 0.16, growth: 0.22 }, 1 - strength, isStill)}
+      >
         <icosahedronGeometry args={[1, 1]} />
         <BloomMaterial opacity={strength * 0.8} />
       </mesh>
-      <mesh scale={0.3 + (1 - strength) * 0.3}>
+      <mesh
+        scale={glowScale({ base: 0.3, growth: 0.3 }, 1 - strength, isStill)}
+      >
         <icosahedronGeometry args={[1, 2]} />
         <BloomMaterial opacity={strength * 0.16} blending={AdditiveBlending} />
       </mesh>
@@ -53,7 +61,7 @@ function MuzzleFlash({ position, strength }: GlowProps) {
   )
 }
 
-function Bolt({ position, strength }: GlowProps) {
+function Bolt({ position, strength, isStill }: GlowProps) {
   return (
     <group position={position}>
       <pointLight
@@ -62,11 +70,11 @@ function Bolt({ position, strength }: GlowProps) {
         distance={1.25}
         decay={2}
       />
-      <mesh scale={0.16 + strength * 0.1}>
+      <mesh scale={glowScale({ base: 0.16, growth: 0.1 }, strength, isStill)}>
         <icosahedronGeometry args={[1, 1]} />
         <BloomMaterial opacity={0.5 + strength * 0.25} />
       </mesh>
-      <mesh scale={0.3 + strength * 0.16}>
+      <mesh scale={glowScale({ base: 0.3, growth: 0.16 }, strength, isStill)}>
         <icosahedronGeometry args={[1, 2]} />
         <BloomMaterial
           opacity={0.13 + strength * 0.08}
@@ -88,6 +96,7 @@ export function Projectile({ projectile }: ProjectileProps) {
   const target = useGameStore((state) =>
     state.enemies.find((enemy) => enemy.id === projectile.targetEnemyId),
   )
+  const isStill = usePrefersReducedMotion()
   if (!source || !target) return null
 
   const start = hexToWorld(source.position)
@@ -100,6 +109,7 @@ export function Projectile({ projectile }: ProjectileProps) {
         <MuzzleFlash
           position={[start[0], LAUNCH_HEIGHT, start[2]]}
           strength={muzzleStrength}
+          isStill={isStill}
         />
       ) : null}
       <Bolt
@@ -109,6 +119,7 @@ export function Projectile({ projectile }: ProjectileProps) {
           lerp(start[2], end[2], progress),
         ]}
         strength={impactStrength}
+        isStill={isStill}
       />
     </>
   )

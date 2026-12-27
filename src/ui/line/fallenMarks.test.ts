@@ -22,6 +22,14 @@ describe('fallenMarks', () => {
     expect(Math.abs(mark.at * ROUTE_LENGTH - 10)).toBeLessThan(0.5)
   })
 
+  it('knows a mark again once earlier waves are shown with it', () => {
+    const latest = { ...walkTo(10), wave: 2 }
+    const [alone] = fallenMarks([latest])
+    const [, joined] = fallenMarks([walkTo(10), latest])
+
+    expect(joined.key).toBe(alone.key)
+  })
+
   it('leaves out creatures that reached the castle', () => {
     expect(fallenMarks([walkTo(ROUTE_LENGTH)])).toStrictEqual([])
     expect(tallestPile([])).toBe(0)

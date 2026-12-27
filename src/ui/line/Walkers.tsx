@@ -42,7 +42,7 @@ function HitsLeft({ id }: { id: string }) {
 function Walker({ id, kind }: { id: string; kind: EnemyKind }) {
   const walker = useWalk(id)
   return (
-    <span className="walker" data-kind={kind} ref={walker}>
+    <span className="walker" ref={walker}>
       <span className="creature">
         <HitsLeft id={id} />
         <Piece piece={kind} />

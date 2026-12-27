@@ -44,6 +44,19 @@ const NEWS = [
     words: 'Wave 1 of 3 is over. 150 gold, 10 lives.',
   },
   {
+    event: 'two creatures get through at once',
+    run: { ...active, lives: 8 },
+    before: active,
+    words: '2 creatures reached the castle. 8 lives left.',
+  },
+  {
+    event: 'a leak ends the wave',
+    run: { ...active, lives: 9, phase: 'intermission' as const },
+    before: active,
+    words:
+      'A creature reached the castle. Wave 1 of 3 is over. 150 gold, 9 lives.',
+  },
+  {
     event: 'a new run starts',
     run: fresh,
     before: { ...active, phase: 'defeat' as const },
