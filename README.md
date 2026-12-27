@@ -67,7 +67,7 @@ The same size rules apply to application code, tests, and maintained tooling: at
 - `public/models/kenney` — runtime Kenney assets and licenses
 - `public/pieces`, `public/fonts` — pictures of the scene's pieces and the typeface
 - `tests` — Playwright end-to-end specs (`*.spec.ts`) and their helpers
-- `tools` — Oxlint config and the whole-tree complexity check
+- `tools` — Oxlint config, the whole-tree complexity check, and the script that photographs the pieces
 - `docs` — architecture and asset conventions
 - `DESIGN.md` — the interface's idea, colors, type, layout, and words
 

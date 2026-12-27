@@ -16,9 +16,15 @@ Attribution is not required by CC0. This project voluntarily credits Kenney for 
 
 ## Pictures of the pieces
 
-`public/pieces` holds one picture each of the rune tower, the goblin, the slime, the rune gate, and the castle, 28 KB in all. They show the scene's own pieces from the landscape camera, in the scene's light, on a clear ground, at twice the largest size the interface draws them. The interface uses them beside words, so the page shows them before the 3D models load.
+`public/pieces` holds one picture each of the rune tower, the goblin, the slime, the rune gate, and the castle, 35 KB in all. They show the scene's own pieces from the landscape camera, in the scene's light, on a clear ground, about twice as large as a 1728-pixel window draws them. The interface uses them beside words, so the page shows them before the 3D models load.
 
-Take them again after you change how one of those pieces looks: `bun run pictures`.
+Take them again after you change how one of those pieces looks:
+
+```bash
+bun run pictures
+```
+
+It builds the page in `tools/pieces`, opens it in Playwright's Chromium, and saves what it shows. Each picture is as large as `src/ui/pictures.ts` says, so give a piece that changes shape a new width or height there.
 
 ## Nunito
 
