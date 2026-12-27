@@ -2,7 +2,7 @@
 
 ## Runtime policy
 
-Game-ready 3D assets belong under `public/models` and must use `.glb`. This prototype uses the GLBs included with Kenney's Hexagon Kit. `bun run models` rewrites those the game loads, leaving out what it never reads; the rest are as Kenney made them. The complete 1.4 MB GLB set and its required shared texture are committed so terrain and structure variants can be swapped during prototyping.
+Game-ready 3D assets belong under `public/models` and must use `.glb`. This prototype uses the GLBs included with Kenney's Hexagon Kit. `bun run models` rewrites those the game loads, leaving out what it never reads; the rest are as Kenney made them. The complete GLB set and its required shared texture are committed so terrain and structure variants can be swapped during prototyping.
 
 Editable source formats such as `.blend`, `.fbx`, `.obj`, and `.gltf` should remain outside public runtime directories. Keep source art separately from the optimized runtime set.
 
