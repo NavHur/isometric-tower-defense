@@ -18,6 +18,7 @@
     "test": "vp test run",
     "test:watch": "vp test",
     "test:e2e": "playwright test",
+    "models": "node tools/models/slim.ts",
     "pictures": "node tools/pieces/photograph.ts",
     "check": "vp fmt --check && vp run lint && vp run typecheck && vp run doctor && vp test run && vp build"
   },

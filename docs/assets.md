@@ -12,6 +12,12 @@ The complete browser-ready GLB set is included so the island can be restyled wit
 
 Currently referenced models include grass, forest, hill, stone, water, path, castle, village, archery, cabin, farm, market, mill, mine, sheep, wizard, and tower assets. Goblins, slimes, the rune gate, and magical projectiles are lightweight Three.js geometry because this terrain pack does not include creatures.
 
+The 23 models the game loads, listed in `src/scene/assets/modelPaths.ts`, are 517 KB instead of the kit's 741 KB. They leave out two things the game never reads: the tangents, which only a normal map uses, and the windmill's animation. The other files are as Kenney made them. After you add a model to that list, run this, or a unit test fails:
+
+```bash
+bun run models
+```
+
 Attribution is not required by CC0. This project voluntarily credits Kenney for the prototype assets.
 
 ## Pictures of the pieces
