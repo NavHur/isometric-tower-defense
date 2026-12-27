@@ -11,8 +11,15 @@ const SAMPLES = 400
 /** How far to either side a sample looks, so a stretch ends in a shoulder. */
 const SHOULDER_SAMPLES = 5
 const OPEN_DEPTH = 7
+/** What held road adds at its full width. As many towers as a run buys just fit. */
+const HELD_DEPTH = 46
 /** The least white that shows below the ink where the aim adds a tower. */
-const LEAST_WHITE = 6.5
+const LEAST_WHITE = 8
+/**
+ * The hold an aim must add for all of that white to show. It is less than a whole
+ * tower because the shoulders of a short stretch leave no sample fully held.
+ */
+const ENOUGH_ADDED = 0.5
 /** The hold at which a letter is as heavy as the typeface goes. */
 const HEAVIEST_HOLD = 1.6
 const LIGHTEST_WEIGHT = 200
@@ -34,9 +41,7 @@ export function holdProfile(stretches: readonly Stretch[]): readonly number[] {
 
 /** How deep the line hangs at each sample of a hold profile. */
 export function lineDepths(profile: readonly number[]): readonly number[] {
-  return profile.map(
-    (hold) => OPEN_DEPTH + (LINE_DEPTH - OPEN_DEPTH) * heldShare(hold),
-  )
+  return profile.map((hold) => OPEN_DEPTH + HELD_DEPTH * heldShare(hold))
 }
 
 /**
@@ -49,8 +54,8 @@ export function inkUnderAim(
 ): readonly number[] {
   const preview = lineDepths(withAim)
   return lineDepths(held).map((depth, sample) => {
-    const added = Math.min(1, withAim[sample] - held[sample])
-    return Math.min(depth, preview[sample] - LEAST_WHITE * added)
+    const added = (withAim[sample] - held[sample]) / ENOUGH_ADDED
+    return Math.min(depth, preview[sample] - LEAST_WHITE * Math.min(1, added))
   })
 }
 

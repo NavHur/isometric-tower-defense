@@ -59,7 +59,7 @@ So the road is drawn twice. On the island it bends past the towers. Under the is
 
 - Creatures walk it at their true place on the road, with a dot for each hit they can still take.
 - A creature that falls lies down where it fell, as one ink bar. A creature in color is always one still walking.
-- Before the first wave, the title stands on it. Each letter is as heavy as the road under it is held, so the first tower makes part of the title bold.
+- Before the first wave, the title stands on it. Each letter is as heavy as the road under its middle is held, and is heaviest where two towers hold it.
 
 Before you add an element, ask whether the line can say it.
 
@@ -116,7 +116,7 @@ The island never moves under the player's finger:
 Motion shows a rule at work.
 
 - When the first wave starts, the title's letters lie down one after another and become the road.
-- The line and the letters thicken when a tower goes up. Each tower adds a little less where several overlap, so there is always room for one more, and no tower thins the road another holds.
+- The line thickens when a tower goes up. Each tower adds a little less where several overlap, so there is always room for one more, and no tower thins the road another holds. The title's letters thicken with it, up to two towers.
 - A creature that falls lies down and is a bar.
 - Gold fills the next tower, and the tower a press would spend steps up.
 

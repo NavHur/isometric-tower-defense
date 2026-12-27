@@ -66,9 +66,14 @@ describe('stepsInPlace', () => {
     expect(stepsInPlace([])).toBe('0 steps')
   })
 
-  it('names both places when the road comes back into reach', () => {
-    expect(stepsInPlace([near, { from: 17, to: 19 }])).toBe(
-      '4 steps, around steps 9 and 18',
+  it('says how much of it lies where when the road comes back into reach', () => {
+    const [short, long] = [
+      { from: 12.9, to: 14.4 },
+      { from: 15.6, to: 20.1 },
+    ]
+
+    expect(stepsInPlace([short, long])).toBe(
+      '6 steps, 1.5 around step 14 and 4.5 around step 18',
     )
   })
 })

@@ -28,10 +28,15 @@ export function stepsOfRoad(steps: number): string {
 /** A length of road and where it lies, for a player who can't see it drawn. */
 export function stepsInPlace(stretches: readonly Stretch[]): string {
   const held = stepsOfRoad(heldSteps(stretches))
-  if (stretches.length === 0) return held
-  const middles = stretches.map(({ from, to }) => Math.round((from + to) / 2))
-  const places = `${middles.length === 1 ? 'step' : 'steps'} ${middles.join(' and ')}`
-  return `${held}, around ${places}`
+  const places = stretches.map(
+    ({ from, to }) => `around step ${Math.round((from + to) / 2)}`,
+  )
+  if (stretches.length < 2) return [held, ...places].join(', ')
+  const parts = stretches.map(({ from, to }, index) => {
+    const halfSteps = Math.round((to - from) * 2)
+    return `${halfSteps / 2} ${places[index]}`
+  })
+  return `${held}, ${parts.join(' and ')}`
 }
 
 export function livesLeft(lives: number): string {

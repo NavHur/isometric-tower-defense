@@ -7,11 +7,15 @@ function widthUnder(towers: number) {
 }
 
 describe('heldWidth', () => {
-  it.each([1, 2, 3, 4, 8])('widens for tower %d', (towers) => {
+  it('draws nothing on road that no tower holds', () => {
+    expect(widthUnder(0)).toBe(0)
+  })
+
+  it.each([1, 2, 3, 4, 8, 11])('widens for tower %d', (towers) => {
     expect(widthUnder(towers)).toBeGreaterThan(widthUnder(towers - 1))
   })
 
-  it.each([4, 9])('leaves white around the ink of %d towers', (towers) => {
+  it.each([4, 11])('leaves white around the ink of %d towers', (towers) => {
     expect(widthUnder(towers)).toBeLessThan(AIMED_WIDTH)
   })
 })

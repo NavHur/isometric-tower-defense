@@ -21,7 +21,7 @@ test('builds from the keyboard alone', async ({ page }) => {
   const hex = page.locator('.hex:focus')
 
   await expect(hex).toHaveAccessibleName(
-    /would hold \d+ steps?, around steps? \d+/u,
+    /would hold \d+ steps?, around step \d+/u,
   )
 
   await page.keyboard.press('Enter')
