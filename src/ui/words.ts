@@ -1,7 +1,7 @@
 import { ENEMY_STATS, TOWER_STATS } from '../game/config/balance'
 import type { HexReading } from '../game/session/aimReading'
 import type { EndedWalk } from '../game/session/runSession'
-import type { EnemyKind } from '../game/types/towerDefense'
+import type { EnemyKind, EnemyState } from '../game/types/towerDefense'
 import { WAVES } from '../game/config/waves'
 import { ROUTE_LENGTH, hasReachedCastle } from '../game/route'
 
@@ -78,6 +78,16 @@ export const PAUSED_NEWS = 'Paused. You can still build.'
 /** What a paused wave says: that it waits, and what is left of it. */
 export function pausedWave(onRoad: number, toCome: number): string {
   return `${PAUSED_NEWS} ${waveLeft(onRoad, toCome)}`
+}
+
+/** Where a creature is and what it can take: "A goblin, 40% along the road, ..." */
+export function walkerSentence(
+  { kind, health }: Pick<EnemyState, 'kind' | 'health'>,
+  share: number,
+): string {
+  const along = `${Math.floor(share * 100)}% along the road`
+  const hits = count(hitsToFell(health), 'hit', 'hits')
+  return `A ${CREATURE_NAMES[kind].one}, ${along}, ${hits} left.`
 }
 
 const LARGEST_WAVE = Math.max(...WAVES.map((wave) => wave.length))

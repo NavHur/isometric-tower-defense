@@ -135,6 +135,30 @@ describe('Band during a wave', () => {
   })
 })
 
+describe('Band walkers', () => {
+  beforeEach(() => useGameStore.getState().restart())
+
+  it('says where each creature is and its hits left, even paused', () => {
+    useGameStore.setState({
+      phase: 'paused',
+      currentWave: 1,
+      enemies: [
+        { id: 'a', kind: 'normal', health: 60, pathProgress: 13 },
+        { id: 'b', kind: 'fast', health: 10, pathProgress: 0 },
+      ],
+    })
+    render(<Band isBoardReady />)
+    const goblin = screen.getByText(
+      'A goblin, 52% along the road, 3 hits left.',
+    )
+
+    expect(
+      screen.getByText('A fast slime, 0% along the road, 1 hit left.'),
+    ).toBeInTheDocument()
+    expect(goblin.closest('[aria-live], [aria-hidden], output')).toBeNull()
+  })
+})
+
 describe('Band when the wave ends under a press', () => {
   beforeEach(() => {
     useGameStore.getState().restart()

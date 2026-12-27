@@ -4,10 +4,14 @@ import { useGameStore } from '../../game/state/useGameStore'
 import { ROUTE_LENGTH } from '../../game/route'
 import type { EnemyKind } from '../../game/types/towerDefense'
 import { Piece } from '../Piece'
-import { hitsToFell } from '../words'
+import { hitsToFell, walkerSentence } from '../words'
 
 function findEnemy(id: string) {
   return useGameStore.getState().enemies.find((enemy) => enemy.id === id)
+}
+
+function roadShare(pathProgress: number): number {
+  return pathProgress / ROUTE_LENGTH
 }
 
 /** Moves an element along the line with a creature, without rendering it. */
@@ -17,7 +21,7 @@ function useWalk(id: string) {
     function keepUp() {
       const enemy = findEnemy(id)
       if (!enemy || !walker.current) return
-      const share = enemy.pathProgress / ROUTE_LENGTH
+      const share = roadShare(enemy.pathProgress)
       walker.current.style.translate = `${(share * 100).toFixed(2)}%`
     }
     keepUp()
@@ -39,6 +43,17 @@ function HitsLeft({ id }: { id: string }) {
   )
 }
 
+/** The walker in words, for screen readers. It is never announced by itself. */
+function WalkerWords({ id }: { id: string }) {
+  const words = useGameStore((state) => {
+    const enemy = state.enemies.find((other) => other.id === id)
+    return enemy
+      ? walkerSentence(enemy, roadShare(enemy.pathProgress))
+      : undefined
+  })
+  return <span className="unseen">{words}</span>
+}
+
 function Walker({ id, kind }: { id: string; kind: EnemyKind }) {
   const walker = useWalk(id)
   return (
@@ -47,6 +62,7 @@ function Walker({ id, kind }: { id: string; kind: EnemyKind }) {
         <HitsLeft id={id} />
         <Piece piece={kind} />
       </span>
+      <WalkerWords id={id} />
     </span>
   )
 }
