@@ -5,6 +5,12 @@ const TOTAL_LENGTH_AT = 8
 const JSON_LENGTH_AT = 12
 const JSON_START = 20
 const NUMBERS_HEADER_LENGTH = 8
+/** Chunks, and lists of numbers as wide as floats, start on such a byte. */
+const ALIGNMENT = 4
+
+function aligned(length: number): number {
+  return Math.ceil(length / ALIGNMENT) * ALIGNMENT
+}
 
 function splitAt(glb: Buffer) {
   const jsonEnd = JSON_START + glb.readUInt32LE(JSON_LENGTH_AT)
@@ -67,20 +73,24 @@ function movePrimitive(primitive: KitPrimitive, kept: readonly number[]) {
   }
 }
 
-/** The kept lists, one after another from the start of the numbers. */
+/** The kept lists, one after another, each on an aligned byte. */
 function packViews({ bufferViews }: KitModel, kept: readonly number[]) {
-  let byteOffset = 0
+  let end = 0
   return kept.map((place) => {
-    const view = { ...bufferViews[place], byteOffset }
-    byteOffset += view.byteLength
+    const view = { ...bufferViews[place], byteOffset: aligned(end) }
+    end = view.byteOffset + view.byteLength
     return view
   })
+}
+
+function endOf(views: ReturnType<typeof packViews>): number {
+  const last = views.at(-1)
+  return last ? last.byteOffset + last.byteLength : 0
 }
 
 /** The game plays no animation, so the windmill's leaves too. */
 function keepLists(model: KitModel, kept: readonly number[]) {
   const bufferViews = packViews(model, kept)
-  const last = bufferViews.at(-1)
   return {
     ...model,
     animations: undefined,
@@ -89,7 +99,7 @@ function keepLists(model: KitModel, kept: readonly number[]) {
       bufferView,
     })),
     bufferViews,
-    buffers: [{ byteLength: last ? last.byteOffset + last.byteLength : 0 }],
+    buffers: [{ byteLength: endOf(bufferViews) }],
     meshes: model.meshes.map((mesh) => ({
       ...mesh,
       primitives: mesh.primitives.map((one) => movePrimitive(one, kept)),
@@ -98,20 +108,23 @@ function keepLists(model: KitModel, kept: readonly number[]) {
 }
 
 function keepNumbers(
-  { bufferViews }: KitModel,
+  model: KitModel,
   kept: readonly number[],
   numbers: Buffer,
 ) {
-  const lists = kept.map((place) => {
-    const { byteOffset = 0, byteLength } = bufferViews[place]
-    return numbers.subarray(byteOffset, byteOffset + byteLength)
-  })
-  return Buffer.concat(lists)
+  const views = packViews(model, kept)
+  const packed = Buffer.alloc(aligned(endOf(views)))
+  for (const [index, place] of kept.entries()) {
+    const { byteOffset = 0, byteLength } = model.bufferViews[place]
+    const list = numbers.subarray(byteOffset, byteOffset + byteLength)
+    packed.set(list, views[index].byteOffset)
+  }
+  return packed
 }
 
 /** The file again, with another model and other numbers in it. */
 function refill(glb: Buffer, model: string, numbers: Buffer) {
-  const json = Buffer.from(model.padEnd(Math.ceil(model.length / 4) * 4))
+  const json = Buffer.from(model.padEnd(aligned(model.length)))
   const { jsonEnd, numbersStart } = splitAt(glb)
   const filled = Buffer.concat([
     glb.subarray(0, JSON_START),

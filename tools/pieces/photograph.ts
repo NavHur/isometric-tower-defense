@@ -6,6 +6,7 @@ import { build, preview } from 'vite-plus'
 import type { InlineConfig } from 'vite-plus'
 import { PICTURES } from '../../src/ui/pictures.ts'
 import { nodePlatform } from '../complexity/nodePlatform.ts'
+import { pictureBytes } from './pictureBytes.ts'
 
 const PORT = 4174
 
@@ -45,11 +46,11 @@ const photograph = Effect.gen(function* savePictures() {
   const fs = yield* FileSystem.FileSystem
   const page = yield* openStudio
   for (const [piece, { file }] of Object.entries(PICTURES)) {
-    const image = yield* Effect.promise(async () => {
+    const response = yield* Effect.promise(async () => {
       const picture = await page.getByAltText(piece).getAttribute('src')
-      const response = await fetch(picture ?? '')
-      return response.bytes()
+      return fetch(picture ?? '')
     })
+    const image = yield* pictureBytes(response)
     yield* fs.writeFile(`public${file}`, image)
   }
 })
