@@ -21,6 +21,10 @@ typography:
     fontFamily: 'Nunito, sans-serif'
     fontSize: '1rem to 1.0625rem'
     fontWeight: 1000
+  button:
+    fontFamily: 'Nunito, sans-serif'
+    fontSize: '1.1rem to 1.3rem'
+    fontWeight: 1000
   body:
     fontFamily: 'Nunito, sans-serif'
     fontSize: '1rem to 1.0625rem'
@@ -71,7 +75,7 @@ Ink on clay is 6.7:1. The creatures, the towers and the island keep the colors t
 
 ## Type
 
-Nunito is the only typeface. It is one variable font from 200 to 1000, and the title needs all of that range. Its round ends match the chunky models. Numbers and results are 1000, everything else is 600, and nothing is set smaller than 1rem.
+Nunito is the only typeface. It is one variable font from 200 to 1000, and the title needs all of that range. Its round ends match the chunky models. What you read at a glance is 1000: numbers, results and buttons. Sentences are 600. Nothing is set smaller than 1rem.
 
 The font file holds only English letters, digits and punctuation. `docs/assets.md` has the command that cuts it, for the day a word needs an accent.
 
@@ -112,7 +116,7 @@ The island never moves under the player's finger:
 Motion shows a rule at work.
 
 - When the first wave starts, the title's letters lie down one after another and become the road.
-- The line and the letters thicken when a tower goes up.
+- The line and the letters thicken when a tower goes up. Each tower adds a little less where several overlap, so there is always room for one more, and no tower thins the road another holds.
 - A creature that falls lies down and is a bar.
 - Gold fills the next tower, and the tower a press would spend steps up.
 
@@ -130,7 +134,8 @@ Nothing else in the band moves. With reduced motion every change is immediate, t
 
 ## Every way to play
 
-- Every open hex is a real button over the island, named by the sentence a pointer would get there. The pointer passes through to the scene.
+- Every open hex is a real button over the island, named by the sentence a pointer would get there and by where on the road it holds. The pointer passes through to the scene.
+- Every creature on the line has words for a screen reader: its kind, its place on the road and its hits left. They change as it walks but are never announced.
 - The whole island is one tab stop. Arrow keys move by where hexes show on the screen, Enter builds, and Escape drops the aim. When the keyboard reaches a hex in a closer view, the camera shows the whole island again, so the focus is always in the window.
 - One hidden status line speaks builds, leaks, waves and the end. It stays quiet while the player aims, because the hex's own name says it.
 - Nothing is told by color alone. Held road is thicker, a considered stretch has an edge, a lost life is hollow, and each has words.

@@ -355,7 +355,7 @@ strong {
   background: var(--ink);
   font: inherit;
   font-size: 1.3rem;
-  font-weight: 600;
+  font-weight: 1000;
   line-height: 1.1;
   cursor: pointer;
   touch-action: manipulation;
@@ -385,7 +385,7 @@ strong {
 }
 /* As wide as its longest label, so the row stays put when the label changes. */
 .run {
-  min-width: 11.6rem;
+  min-width: 11.8rem;
   grid-area: run;
 }
 /* Fingers get a button, because their first tap on a hex only aims. */
@@ -591,7 +591,7 @@ strong {
   }
   .action {
     min-height: clamp(2.75rem, 8vh, 3.6rem);
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem 0.4rem;
     font-size: 1.1rem;
   }
   .run,

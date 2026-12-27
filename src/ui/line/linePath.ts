@@ -1,6 +1,7 @@
 import { ROUTE_LENGTH } from '../../game/route'
 import { holdAt } from '../../game/rules/roadReach'
 import type { Stretch } from '../../game/rules/roadReach'
+import { heldShare } from '../../scene/road/heldShare'
 
 /** The drawing's own units: the road runs its width, gate to castle. */
 export const LINE_WIDTH = 1000
@@ -9,11 +10,9 @@ export const LINE_DEPTH = 46
 const SAMPLES = 400
 /** How far to either side a sample looks, so a stretch ends in a shoulder. */
 const SHOULDER_SAMPLES = 5
-const OPEN_THICKNESS = 7
-const THICKNESS_PER_TOWER = 13
-const TOWERS_DRAWN_FULL = 3
-/** The share of a tower's depth that stays white under a full line. */
-const AIM_MARGIN = 0.5
+const OPEN_DEPTH = 7
+/** The least white that shows below the ink where the aim adds a tower. */
+const LEAST_WHITE = 6.5
 /** The hold at which a letter is as heavy as the typeface goes. */
 const HEAVIEST_HOLD = 1.6
 const LIGHTEST_WEIGHT = 200
@@ -33,28 +32,33 @@ export function holdProfile(stretches: readonly Stretch[]): readonly number[] {
   })
 }
 
+/** How deep the line hangs at each sample of a hold profile. */
+export function lineDepths(profile: readonly number[]): readonly number[] {
+  return profile.map(
+    (hold) => OPEN_DEPTH + (LINE_DEPTH - OPEN_DEPTH) * heldShare(hold),
+  )
+}
+
 /**
- * The hold to draw in ink over a white preview. Where the line is nearly full,
- * it stops short of full wherever the aim adds, so the white still shows.
+ * How deep to draw the ink over a white preview. Where many towers overlap, one
+ * more adds little, so the ink draws back to let the white show.
  */
 export function inkUnderAim(
   held: readonly number[],
   withAim: readonly number[],
 ): readonly number[] {
-  return held.map((hold, sample) => {
-    const added = Math.min(1, withAim[sample] - hold)
-    return Math.min(hold, TOWERS_DRAWN_FULL - AIM_MARGIN * added)
+  const preview = lineDepths(withAim)
+  return lineDepths(held).map((depth, sample) => {
+    const added = Math.min(1, withAim[sample] - held[sample])
+    return Math.min(depth, preview[sample] - LEAST_WHITE * added)
   })
 }
 
-/**
- * The outline of a line that hangs from its top edge and is thicker where the
- * road is better held, up to the hold that takes its full depth.
- */
-export function linePath(profile: readonly number[]): string {
-  const lowerEdge = profile.map((hold, sample) => {
+/** The outline of a line that hangs from its top edge to these depths. */
+export function linePath(depths: readonly number[]): string {
+  const lowerEdge = depths.map((depth, sample) => {
     const x = (sample / SAMPLES) * LINE_WIDTH
-    return `L${x.toFixed(1)} ${(OPEN_THICKNESS + Math.min(hold, TOWERS_DRAWN_FULL) * THICKNESS_PER_TOWER).toFixed(1)}`
+    return `L${x.toFixed(1)} ${depth.toFixed(1)}`
   })
   return `M${LINE_WIDTH} 0L0 0${lowerEdge.join('')}Z`
 }

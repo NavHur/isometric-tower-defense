@@ -149,11 +149,13 @@ describe('Band walkers', () => {
     })
     render(<Band isBoardReady />)
     const goblin = screen.getByText(
-      'A goblin, 52% along the road, 3 hits left.',
+      'A goblin, 13 of 25 steps along the road, 3 hits left.',
     )
 
     expect(
-      screen.getByText('A fast slime, 0% along the road, 1 hit left.'),
+      screen.getByText(
+        'A fast slime, 0 of 25 steps along the road, 1 hit left.',
+      ),
     ).toBeInTheDocument()
     expect(goblin.closest('[aria-live], [aria-hidden], output')).toBeNull()
   })

@@ -7,14 +7,13 @@ import {
   livesLeft,
   runResult,
   runSummary,
-  stepsOfRoad,
+  stepsInPlace,
 } from '../words'
 
 function towerNews({ towers, currency }: RunSession): string | null {
   const built = towers.at(-1)
   if (!built) return null
-  const steps = stepsOfRoad(heldSteps(roadReach(built)))
-  return `Rune tower built. It holds ${steps}. ${currency} gold left.`
+  return `Rune tower built. It holds ${stepsInPlace(roadReach(built))}. ${currency} gold left.`
 }
 
 function endNews({ phase, currentWave, endedWalks, towers }: RunSession) {

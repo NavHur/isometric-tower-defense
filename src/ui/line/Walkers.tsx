@@ -10,10 +10,6 @@ function findEnemy(id: string) {
   return useGameStore.getState().enemies.find((enemy) => enemy.id === id)
 }
 
-function roadShare(pathProgress: number): number {
-  return pathProgress / ROUTE_LENGTH
-}
-
 /** Moves an element along the line with a creature, without rendering it. */
 function useWalk(id: string) {
   const walker = useRef<HTMLSpanElement>(null)
@@ -21,7 +17,7 @@ function useWalk(id: string) {
     function keepUp() {
       const enemy = findEnemy(id)
       if (!enemy || !walker.current) return
-      const share = roadShare(enemy.pathProgress)
+      const share = enemy.pathProgress / ROUTE_LENGTH
       walker.current.style.translate = `${(share * 100).toFixed(2)}%`
     }
     keepUp()
@@ -47,9 +43,7 @@ function HitsLeft({ id }: { id: string }) {
 function WalkerWords({ id }: { id: string }) {
   const words = useGameStore((state) => {
     const enemy = state.enemies.find((other) => other.id === id)
-    return enemy
-      ? walkerSentence(enemy, roadShare(enemy.pathProgress))
-      : undefined
+    return enemy && walkerSentence(enemy)
   })
   return <span className="unseen">{words}</span>
 }

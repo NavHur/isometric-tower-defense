@@ -4,6 +4,8 @@ import type { EndedWalk } from '../game/session/runSession'
 import type { EnemyKind, EnemyState } from '../game/types/towerDefense'
 import { WAVES } from '../game/config/waves'
 import { ROUTE_LENGTH, hasReachedCastle } from '../game/route'
+import { heldSteps } from '../game/rules/roadReach'
+import type { Stretch } from '../game/rules/roadReach'
 
 const { cost, damage, cooldown } = TOWER_STATS.pulseTower
 
@@ -23,6 +25,15 @@ export function stepsOfRoad(steps: number): string {
   return count(Math.round(steps), 'step', 'steps')
 }
 
+/** A length of road and where it lies, for a player who can't see it drawn. */
+export function stepsInPlace(stretches: readonly Stretch[]): string {
+  const held = stepsOfRoad(heldSteps(stretches))
+  if (stretches.length === 0) return held
+  const middles = stretches.map(({ from, to }) => Math.round((from + to) / 2))
+  const places = `${middles.length === 1 ? 'step' : 'steps'} ${middles.join(' and ')}`
+  return `${held}, around ${places}`
+}
+
 export function livesLeft(lives: number): string {
   return count(lives, 'life', 'lives')
 }
@@ -33,8 +44,10 @@ export function hitsToFell(health: number): number {
 }
 
 /** What a tower at the hex would do, or what the one there does. */
-export function hexSentence(hex: HexReading): string {
-  const held = stepsOfRoad(hex.steps)
+export function hexSentence(
+  hex: HexReading,
+  held = stepsOfRoad(hex.steps),
+): string {
   if (hex.kind === 'tower')
     return `This tower holds ${held}. It fires every ${cooldown} s at the creature nearest the castle.`
   const short = hex.goldShort > 0 ? ` You need ${hex.goldShort} more gold.` : ''
@@ -80,12 +93,13 @@ export function pausedWave(onRoad: number, toCome: number): string {
   return `${PAUSED_NEWS} ${waveLeft(onRoad, toCome)}`
 }
 
-/** Where a creature is and what it can take: "A goblin, 40% along the road, ..." */
-export function walkerSentence(
-  { kind, health }: Pick<EnemyState, 'kind' | 'health'>,
-  share: number,
-): string {
-  const along = `${Math.floor(share * 100)}% along the road`
+/** Where a creature is and what it can take, for a player who can't see it. */
+export function walkerSentence({
+  kind,
+  health,
+  pathProgress,
+}: Pick<EnemyState, 'kind' | 'health' | 'pathProgress'>): string {
+  const along = `${Math.floor(pathProgress)} of ${ROUTE_LENGTH} steps along the road`
   const hits = count(hitsToFell(health), 'hit', 'hits')
   return `A ${CREATURE_NAMES[kind].one}, ${along}, ${hits} left.`
 }

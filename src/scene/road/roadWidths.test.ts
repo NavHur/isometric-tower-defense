@@ -7,10 +7,8 @@ function widthUnder(towers: number) {
 }
 
 describe('heldWidth', () => {
-  it('widens with each of the first three towers', () => {
-    expect(widthUnder(0)).toBe(0)
-    expect(widthUnder(2)).toBeGreaterThan(widthUnder(1))
-    expect(widthUnder(3)).toBeGreaterThan(widthUnder(2))
+  it.each([1, 2, 3, 4, 8])('widens for tower %d', (towers) => {
+    expect(widthUnder(towers)).toBeGreaterThan(widthUnder(towers - 1))
   })
 
   it.each([4, 9])('leaves white around the ink of %d towers', (towers) => {

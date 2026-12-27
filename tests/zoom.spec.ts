@@ -75,7 +75,8 @@ test('keeps the aim cleared while a zoom drag is over the band', async ({
 /** Points at the middle of a hex's button and finds that hex's grass there. */
 async function expectButtonOverGrass(page: Page): Promise<void> {
   const button = page.locator('.hex[tabindex="0"]')
-  const label = String(await button.getAttribute('aria-label'))
+  // The name goes on to say where on the road, which the screen shows instead.
+  const [label] = String(await button.getAttribute('aria-label')).split(',')
   const { x, y, width, height } = await boxOf(button)
   await page.mouse.move(0, 0)
 

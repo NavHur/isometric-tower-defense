@@ -6,6 +6,7 @@ import {
   hexSentence,
   pausedWave,
   runSummary,
+  stepsInPlace,
   stepsOfRoad,
   waveForecast,
   waveLeft,
@@ -50,6 +51,24 @@ describe('the room kept for a sentence', () => {
   it('holds the longest a paused wave can say', () => {
     expect(pausedWave(20, 19).length).toBeLessThanOrEqual(
       LONGEST_WAVE_NEWS.length,
+    )
+  })
+})
+
+describe('stepsInPlace', () => {
+  const near = { from: 8.2, to: 10.6 }
+
+  it('says how much road is held, and around where', () => {
+    expect(stepsInPlace([near])).toBe('2 steps, around step 9')
+  })
+
+  it('names no place when no road is held', () => {
+    expect(stepsInPlace([])).toBe('0 steps')
+  })
+
+  it('names both places when the road comes back into reach', () => {
+    expect(stepsInPlace([near, { from: 17, to: 19 }])).toBe(
+      '4 steps, around steps 9 and 18',
     )
   })
 })

@@ -8,6 +8,7 @@ import {
   LINE_WIDTH,
   holdProfile,
   inkUnderAim,
+  lineDepths,
   linePath,
 } from './linePath'
 import { Marks } from './Marks'
@@ -25,7 +26,7 @@ function LineDrawing({ held, withAim }: { held: Profile; withAim: Profile }) {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <path className="aimed" d={linePath(withAim)} />
+      <path className="aimed" d={linePath(lineDepths(withAim))} />
       <path className="held" d={linePath(inkUnderAim(held, withAim))} />
     </svg>
   )

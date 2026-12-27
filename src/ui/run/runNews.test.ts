@@ -17,7 +17,7 @@ const NEWS = [
     event: 'a tower is built',
     run: buildAtAim(aiming),
     before: aiming,
-    words: 'Rune tower built. It holds 8 steps. 100 gold left.',
+    words: 'Rune tower built. It holds 8 steps, around step 16. 100 gold left.',
   },
   {
     event: 'a wave starts',
