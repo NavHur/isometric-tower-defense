@@ -1,39 +1,57 @@
 import { MapControls, OrthographicCamera } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { baselineZoom } from './baselineZoom'
-import { CAMERA_POSITION } from './cameraView'
+import type { OrthographicCamera as OrthographicCameraObject } from 'three'
+import { usePrefersReducedMotion } from '../../motion/usePrefersReducedMotion'
+import { fitBoard } from './boardView'
 
-export function IsometricCamera() {
-  const { height, width } = useThree((state) => state.size)
-  const canvas = useThree((state) => state.gl.domElement)
-  const updateHover = useThree((state) => state.events.update)
-  const zoom = baselineZoom(width, height)
+const CLOSEST_ZOOM = 1.6
+
+type IsometricCameraProps = {
+  /** Told how many times larger than the fitted island the view now is. */
+  onZoom: (magnification: number) => void
+}
+
+export function IsometricCamera({ onZoom }: IsometricCameraProps) {
+  const size = useThree((state) => state.size)
+  const getScene = useThree((state) => state.get)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const { view, zoom } = fitBoard(size)
+  const [targetX, targetY, targetZ] = view.target
+  const [cameraX, cameraY, cameraZ] = view.camera
+
+  // Runs when a new fit resets the camera, which the controls don't report.
+  function settle(camera: OrthographicCameraObject) {
+    camera.lookAt(targetX, targetY, targetZ)
+    onZoom(camera.zoom / zoom)
+  }
 
   // Zooming moves the board under a still pointer, so raycast the hover again.
-  // A middle drag keeps zooming over the HUD, where the last position is stale.
-  function refreshHover() {
-    if (canvas.matches(':hover')) updateHover?.()
+  // A middle drag keeps zooming off the canvas, where the last position is stale.
+  function followZoom() {
+    const { camera, events, gl } = getScene()
+    onZoom(camera.zoom / zoom)
+    if (gl.domElement.matches(':hover')) events.update?.()
   }
 
   return (
     <>
       <OrthographicCamera
         makeDefault
-        position={CAMERA_POSITION}
+        position={[targetX + cameraX, targetY + cameraY, targetZ + cameraZ]}
         zoom={zoom}
         near={0.1}
         far={100}
-        onUpdate={(camera) => camera.lookAt(0, 0, 0)}
+        onUpdate={settle}
       />
       <MapControls
         enablePan={false}
         enableRotate={false}
-        enableDamping
+        enableDamping={!prefersReducedMotion}
         dampingFactor={0.08}
         minZoom={zoom}
-        maxZoom={zoom * 1.6}
-        target={[0, 0, 0]}
-        onChange={refreshHover}
+        maxZoom={zoom * CLOSEST_ZOOM}
+        target={[targetX, targetY, targetZ]}
+        onChange={followZoom}
       />
     </>
   )

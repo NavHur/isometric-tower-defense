@@ -1,0 +1,63 @@
+import { useEffect, useRef } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { useGameStore } from '../../game/state/useGameStore'
+import { ROUTE_LENGTH } from '../../game/route'
+import type { EnemyKind } from '../../game/types/towerDefense'
+import { Piece } from '../Piece'
+import { hitsToFell } from '../words'
+
+function findEnemy(id: string) {
+  return useGameStore.getState().enemies.find((enemy) => enemy.id === id)
+}
+
+/** Moves an element along the line with a creature, without rendering it. */
+function useWalk(id: string) {
+  const walker = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    function keepUp() {
+      const enemy = findEnemy(id)
+      if (!enemy || !walker.current) return
+      const share = enemy.pathProgress / ROUTE_LENGTH
+      walker.current.style.translate = `${(share * 100).toFixed(2)}%`
+    }
+    keepUp()
+    return useGameStore.subscribe(keepUp)
+  }, [id])
+  return walker
+}
+
+function HitsLeft({ id }: { id: string }) {
+  const hits = useGameStore((state) =>
+    hitsToFell(state.enemies.find((enemy) => enemy.id === id)?.health ?? 0),
+  )
+  return (
+    <span className="hits">
+      {Array.from({ length: hits }, (_, hit) => (
+        <i key={hit} />
+      ))}
+    </span>
+  )
+}
+
+function Walker({ id, kind }: { id: string; kind: EnemyKind }) {
+  const walker = useWalk(id)
+  return (
+    <span className="walker" data-kind={kind} ref={walker}>
+      <span className="creature">
+        <HitsLeft id={id} />
+        <Piece piece={kind} />
+      </span>
+    </span>
+  )
+}
+
+/** Every creature on the road, at its true place along it. */
+export function Walkers() {
+  const ids = useGameStore(
+    useShallow((state) => state.enemies.map((enemy) => enemy.id)),
+  )
+  const kinds = useGameStore(
+    useShallow((state) => state.enemies.map((enemy) => enemy.kind)),
+  )
+  return ids.map((id, index) => <Walker key={id} id={id} kind={kinds[index]} />)
+}

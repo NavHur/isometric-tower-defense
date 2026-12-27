@@ -17,10 +17,11 @@ vp dev
 
 ## Controls
 
-- Select **Build tower**, then click or tap an open grass hex.
-- Press Escape, right-click the game, or select **Cancel** to leave build mode.
-- Use **Start wave** to release each authored wave.
-- Use **Pause** and **Resume** during an active wave.
+- With a mouse, point at open grass to see how much of the road a rune tower there would hold, and click to build it.
+- By touch, tap the grass to see the same, then tap **Build** or the same hex again. A first tap never spends gold.
+- From the keyboard, press Tab to reach the island, move with the arrow keys, and press Enter to build. Escape stops aiming.
+- Point at a standing tower to see what it holds.
+- Use **Start wave** to release each authored wave, and **Pause** and **Resume** during one. You can build while paused.
 - Scroll or pinch to zoom. Camera rotation and panning are locked.
 
 ## Validation
@@ -54,16 +55,21 @@ The same size rules apply to application code, tests, and maintained tooling: at
 - `src/game/route.ts` — the authored route and every route query
 - `src/game/runPhase.ts` — run outcomes, wave starts, and pause controls
 - `src/game/utils` — axial coordinate helpers
-- `src/game/rules` — pure placement and targeting decisions
+- `src/game/rules` — pure placement, targeting, and road-reach decisions
 - `src/game/actions` — deterministic simulation transitions
 - `src/game/session` — run transitions and frame timing
 - `src/game/state` — Zustand adapter holding the run session
+- `src/motion` — the player's reduced-motion setting
 - `src/scene` — React Three Fiber world, fantasy actors, and effects
-- `src/ui` — accessible resources, building, wave, and end-state controls
+- `src/ui/line` — the road drawn straight, with the title, creatures, and fallen marks on it
+- `src/ui/run` — the wave, gold, lives, result, and the buttons
+- `src/ui/island` — the island's place on the page and its keyboard buttons
 - `public/models/kenney` — runtime Kenney assets and licenses
-- `tests` — Playwright end-to-end specs (`*.spec.ts`), their helpers, and Vitest tests of those helpers (`*.test.ts`)
+- `public/pieces`, `public/fonts` — pictures of the scene's pieces and the typeface
+- `tests` — Playwright end-to-end specs (`*.spec.ts`) and their helpers
 - `tools` — Oxlint config and the whole-tree complexity check
 - `docs` — architecture and asset conventions
+- `DESIGN.md` — the interface's idea, colors, type, layout, and words
 
 ## Prototype balance
 

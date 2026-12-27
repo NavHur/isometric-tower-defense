@@ -67,6 +67,3 @@ export function getPathPresentation(sides: RouteSides): PathPresentation {
     )
   return { kind, rotation: steps * (Math.PI / 3) }
 }
-
-/** How far above its tile a land hex's invisible pointer target sits. */
-export const BUILD_TARGET_LIFT = 0.245

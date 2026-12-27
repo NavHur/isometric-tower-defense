@@ -1,24 +1,12 @@
 import { Component } from 'react'
 import type { ReactNode } from 'react'
 
-function BoardLoadFailure() {
-  return (
-    <div className="board-failure" role="alert">
-      <p>
-        The game board could not load. It needs WebGL and a working connection.
-      </p>
-      <button
-        type="button"
-        className="primary-action"
-        onClick={() => globalThis.location.reload()}
-      >
-        Reload
-      </button>
-    </div>
-  )
+type BoardErrorBoundaryProps = {
+  children: ReactNode
+  /** Shown in place of a board that failed. */
+  fallback: ReactNode
+  onFail: () => void
 }
-
-type BoardErrorBoundaryProps = { children: ReactNode }
 type BoardErrorBoundaryState = { hasFailed: boolean }
 
 /**
@@ -38,7 +26,11 @@ export class BoardErrorBoundary extends Component<
     this.state = { hasFailed: false }
   }
 
+  override componentDidCatch() {
+    this.props.onFail()
+  }
+
   override render() {
-    return this.state.hasFailed ? <BoardLoadFailure /> : this.props.children
+    return this.state.hasFailed ? this.props.fallback : this.props.children
   }
 }

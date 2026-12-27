@@ -1,57 +1,11 @@
-import type { ThreeEvent } from '@react-three/fiber'
-import { useBuildTargetView } from '../../game/buildMode/useBuildMode'
-import { useGameStore } from '../../game/state/useGameStore'
 import type { HexPosition } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
-import { BUILD_TARGET_LIFT } from './boardPresentation'
-import { HexTargetGeometry } from './HoverTarget'
-import { hoverHandlers } from './hoverHandlers'
-
-const HOVER_OPACITY = 0.34
+import { HexTarget } from './HexTarget'
 
 type BuildTileProps = {
   position: HexPosition
-}
-
-function stopPropagation(event: ThreeEvent<MouseEvent>) {
-  event.stopPropagation()
-}
-
-/** Pointer handlers that hover, and on click build on, one grass hex. */
-function buildTargetHandlers(position: HexPosition) {
-  return {
-    ...hoverHandlers(position),
-    onClick: (event: ThreeEvent<MouseEvent>) => {
-      event.stopPropagation()
-      useGameStore.getState().activateTile(position)
-    },
-  }
-}
-
-function BuildTarget({ position }: BuildTileProps) {
-  const view = useBuildTargetView(position)
-  const { onClick, onPointerEnter, onPointerLeave } =
-    buildTargetHandlers(position)
-
-  return (
-    <mesh
-      position={[0, BUILD_TARGET_LIFT, 0]}
-      onClick={onClick}
-      onContextMenu={stopPropagation}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
-    >
-      <HexTargetGeometry />
-      <meshBasicMaterial
-        transparent
-        opacity={view === 'hidden' ? 0 : HOVER_OPACITY}
-        color={view === 'blocked' ? '#c84c4c' : '#f9fcfb'}
-        depthWrite={false}
-      />
-    </mesh>
-  )
 }
 
 export function BuildTile({ position }: BuildTileProps) {
@@ -66,7 +20,7 @@ export function BuildTile({ position }: BuildTileProps) {
           receiveShadow
         />
       </group>
-      <BuildTarget position={position} />
+      <HexTarget position={position} />
     </group>
   )
 }

@@ -1,47 +1,36 @@
 import { create } from 'zustand'
 import {
-  activateTile,
   advanceFrame,
-  cancelBuild,
-  enterTile,
-  leaveTile,
+  aimAt,
+  buildAtAim,
+  dropAim,
+  leaveHex,
   newRunSession,
   restart,
-  selectBuild,
   startWave,
   togglePause,
 } from '../session/runSession'
 import type { RunSession } from '../session/runSession'
-import type {
-  HexPosition,
-  PlacementAttempt,
-  TowerKind,
-} from '../types/towerDefense'
+import type { HexPosition } from '../types/towerDefense'
 
 /** The run session React reads, with one action per session transition. */
 export type GameState = RunSession & {
-  selectBuild: (kind: TowerKind) => void
-  cancelBuild: () => void
-  enterTile: (position: HexPosition) => void
-  leaveTile: (position: HexPosition) => void
-  activateTile: (position: HexPosition) => PlacementAttempt
+  aimAt: (position: HexPosition) => void
+  leaveHex: (position: HexPosition) => void
+  dropAim: () => void
+  buildAtAim: () => void
   startWave: () => void
   togglePause: () => void
   advanceFrame: (frameSeconds: number) => void
   restart: () => void
 }
 
-export const useGameStore = create<GameState>((set, get) => ({
+export const useGameStore = create<GameState>((set) => ({
   ...newRunSession(),
-  selectBuild: (kind) => set((state) => selectBuild(state, kind)),
-  cancelBuild: () => set(cancelBuild),
-  enterTile: (position) => set((state) => enterTile(state, position)),
-  leaveTile: (position) => set((state) => leaveTile(state, position)),
-  activateTile: (position) => {
-    const { session, attempt } = activateTile(get(), position)
-    set(session)
-    return attempt
-  },
+  aimAt: (position) => set((state) => aimAt(state, position)),
+  leaveHex: (position) => set((state) => leaveHex(state, position)),
+  dropAim: () => set(dropAim),
+  buildAtAim: () => set(buildAtAim),
   startWave: () => set(startWave),
   togglePause: () => set(togglePause),
   advanceFrame: (frameSeconds) =>

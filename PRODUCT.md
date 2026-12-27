@@ -30,4 +30,4 @@ Avoid neon science-fiction effects, dark or gritty realism, photorealistic mater
 
 ## Accessibility & Inclusion
 
-HTML controls should remain keyboard accessible with visible focus states and readable contrast. The prototype will not provide a reduced-motion mode; a motion-effects disclaimer is planned for a future loading or intro screen.
+The whole game can be played with a mouse, by touch, or from the keyboard alone, with visible focus and WCAG AA contrast. Nothing is told by color alone. When the player's system asks for reduced motion, the interface changes at once, creatures stop hopping, the towers' crystals stop turning, and combat bursts only fade.

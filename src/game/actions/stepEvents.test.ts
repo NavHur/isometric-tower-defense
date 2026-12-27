@@ -84,6 +84,8 @@ describe('projectile impact and kill events', () => {
     expect(events[1]).toStrictEqual({
       kind: 'kill',
       enemyId: 'enemy-1',
+      enemyKind: 'normal',
+      pathProgress: TARGET_PROGRESS + ENEMY_STATS.normal.speed * STEP,
       reward: ENEMY_STATS.normal.reward,
     })
   })
@@ -106,6 +108,7 @@ describe('enemy leak events', () => {
       {
         kind: 'leak',
         enemyId: 'enemy-2',
+        enemyKind: 'normal',
         livesLost: ENEMY_STATS.normal.leakDamage,
       },
     ])
@@ -123,8 +126,13 @@ describe('enemy leak events', () => {
 
     expect(state.lives).toBe(0)
     expect(events).toStrictEqual([
-      { kind: 'leak', enemyId: 'enemy-2', livesLost: lives },
-      { kind: 'leak', enemyId: 'enemy-3', livesLost: 0 },
+      {
+        kind: 'leak',
+        enemyId: 'enemy-2',
+        enemyKind: 'normal',
+        livesLost: lives,
+      },
+      { kind: 'leak', enemyId: 'enemy-3', enemyKind: 'normal', livesLost: 0 },
     ])
   })
 })

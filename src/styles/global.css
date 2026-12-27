@@ -1,443 +1,600 @@
+/*
+ * Three colors, each with one job (DESIGN.md):
+ * clay is the ground, and the road that runs through the grass to it;
+ * ink is what is: words, buttons, and the road your towers hold;
+ * white is what you are considering, always edged in ink.
+ */
+@font-face {
+  font-family: Nunito;
+  src: url('/fonts/nunito.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
 :root {
-  font-family: 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
-  color: #243247;
-  background: #eee9dc;
+  --clay: #de9b6b;
+  --ink: #1d2140;
+  --white: #ffffff;
+
+  --edge: 2.5px;
+  --gutter: 2.5rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color: var(--ink);
+  background: var(--clay);
+  font-family: Nunito, 'Avenir Next', 'Segoe UI', sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  --cloud: #eee9dc;
-  --meadow: #36b898;
-  --coral: #d98555;
-  --violet: #3f6ca8;
-  --gold: #ffc46b;
-  --ink: #243247;
-  --shell: #f9fcfb;
-  --danger: #c84c4c;
-  --line: rgba(70, 74, 76, 0.18);
-  --shadow: rgba(61, 55, 44, 0.18);
+  line-height: 1.35;
 }
 
 * {
   box-sizing: border-box;
-}
-html,
-body,
-#root {
-  width: 100%;
-  height: 100%;
   margin: 0;
+}
+::selection {
+  color: var(--white);
+  background: var(--ink);
+}
+[hidden] {
+  display: none;
+}
+strong {
+  font-weight: 1000;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-button {
-  font: inherit;
+
+/* The island has a place of its own, so nothing can cover it. */
+.game {
+  display: grid;
+  min-height: 100dvh;
+  grid-template:
+    'stage' minmax(9rem, 1fr)
+    'band' auto
+    / minmax(0, 1fr);
 }
-.game-shell,
-.game-canvas {
-  width: 100%;
-  height: 100%;
-}
-.game-shell {
+.stage {
   position: relative;
-  isolation: isolate;
-  background: var(--cloud);
+  grid-area: stage;
+  overflow: clip;
 }
-.game-canvas canvas {
+.stage canvas {
   display: block;
   outline: none;
 }
-
-.game-hud {
+.board-note {
   position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-.resource-rail,
-.build-tray,
-.wave-controls,
-.end-overlay {
-  pointer-events: auto;
-}
-
-.resource-rail {
-  position: absolute;
-  top: 1rem;
-  left: 50%;
-  display: flex;
-  width: min(62rem, calc(100vw - 2rem));
-  min-height: 4.5rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.7rem 0.85rem 0.7rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.85rem;
-  background: rgba(249, 247, 239, 0.95);
-  box-shadow: 0 0.65rem 2rem var(--shadow);
-  transform: translateX(-50%);
-  backdrop-filter: blur(10px);
-}
-
-.game-identity {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.signal-dot {
-  width: 0.75rem;
-  height: 2.5rem;
-  border-radius: 1rem;
-  background: var(--gold);
-}
-.game-identity p,
-.utility-label {
-  margin: 0;
-  color: #586579;
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.63rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.game-identity h1 {
-  margin: 0.12rem 0 0;
-  font-family: 'Arial Rounded MT Bold', 'Avenir Next', sans-serif;
-  font-size: 1.18rem;
-  letter-spacing: -0.035em;
-  line-height: 1;
-}
-
-.resources {
   display: grid;
-  grid-template-columns: repeat(4, minmax(4.2rem, 1fr));
-  margin: 0;
-}
-.resources div {
-  padding: 0.12rem 1rem;
-  border-left: 1px solid var(--line);
-}
-.resources dt {
-  color: #687487;
-  font-size: 0.68rem;
-}
-.resources dd {
-  margin: 0.08rem 0 0;
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 1rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.build-tray,
-.wave-controls {
-  position: absolute;
-  bottom: 1rem;
+  max-width: 26rem;
+  margin: auto;
   padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.85rem;
-  background: rgba(249, 247, 239, 0.96);
-  box-shadow: 0 0.65rem 2rem var(--shadow);
-  backdrop-filter: blur(10px);
-}
-.build-tray {
-  left: 1rem;
-  width: min(22rem, calc(100vw - 2rem));
-}
-.wave-controls {
-  right: 1rem;
-  display: flex;
-  min-width: 20rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.2rem;
-}
-.build-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
   gap: 1rem;
-}
-.build-heading h2,
-.end-overlay h2 {
-  margin: 0.16rem 0 0;
-  font-family: 'Arial Rounded MT Bold', 'Avenir Next', sans-serif;
-  letter-spacing: -0.035em;
-}
-.build-heading h2 {
-  font-size: 1.2rem;
-}
-.tower-cost {
-  padding: 0.3rem 0.48rem;
-  border-radius: 0.35rem;
-  color: #8a5d18;
-  background: rgba(255, 196, 107, 0.22);
-  font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-.tower-summary {
-  margin: 0.45rem 0 0.8rem;
-  color: #586579;
-  font-size: 0.78rem;
-}
-.build-actions,
-.wave-actions {
-  display: flex;
-  gap: 0.55rem;
-}
-
-.build-button,
-.primary-action,
-.secondary-action,
-.text-button {
-  min-height: 2.55rem;
-  border-radius: 0.55rem;
-  cursor: pointer;
-  font-weight: 800;
-}
-.build-button,
-.primary-action {
-  border: 1px solid var(--violet);
-  color: var(--shell);
-  background: var(--violet);
-}
-.build-button {
-  min-width: 8.5rem;
-  padding: 0.55rem 0.9rem;
-}
-.build-button.is-selected {
-  border-color: #d9a247;
-  color: var(--ink);
-  background: var(--gold);
-}
-.build-button:disabled {
-  cursor: not-allowed;
-  border-color: #aab3bd;
-  background: #aab3bd;
-}
-.primary-action {
-  padding: 0.55rem 1rem;
-}
-.secondary-action,
-.text-button {
-  border: 1px solid var(--line);
-  color: var(--ink);
-  background: transparent;
-}
-.secondary-action {
-  padding: 0.55rem 0.85rem;
-}
-.text-button {
-  padding: 0.55rem 0.75rem;
-}
-.build-button:hover:not(:disabled),
-.primary-action:hover {
-  filter: brightness(0.92);
-}
-.secondary-action:hover,
-.text-button:hover {
-  border-color: var(--ink);
-}
-.build-button:focus-visible,
-.primary-action:focus-visible,
-.secondary-action:focus-visible,
-.text-button:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 3px;
-}
-.placement-message {
-  min-height: 1rem;
-  margin: 0.65rem 0 0;
-  color: #687487;
-  font-size: 0.7rem;
-  line-height: 1.35;
-}
-.phase-label {
-  margin: 0.2rem 0 0;
-  font-size: 0.88rem;
-  font-weight: 800;
-}
-
-.end-overlay {
-  position: absolute;
-  top: 50%;
-  right: auto;
-  left: 50%;
-  margin: 0;
-  color: inherit;
-  width: min(28rem, calc(100vw - 2rem));
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1.2rem;
-  background: var(--shell);
-  box-shadow: 0 1.5rem 5rem rgba(36, 50, 71, 0.28);
-  transform: translate(-50%, -50%);
-  text-align: center;
-}
-.end-overlay h2 {
-  font-size: 1.8rem;
-}
-.end-overlay > p:not(.utility-label) {
-  margin: 0.6rem auto 1.2rem;
-  color: #586579;
-  line-height: 1.5;
-}
-
-.board-failure {
-  display: grid;
-  min-height: 100%;
-  padding: 1rem;
-  gap: 0.75rem;
+  inset: 0;
   place-content: center;
   justify-items: center;
   text-align: center;
+  text-wrap: balance;
+}
+
+/* One button per open hex, laid over the island where the hex shows. */
+.hexes {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  inset: 0;
+  pointer-events: none;
+  scale: var(--magnification, 1);
+}
+.hex {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--hex);
+  height: calc(var(--hex) * 0.62);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  translate: calc(var(--right) - 50%) calc(var(--down) - 50%);
+}
+.hex:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--white);
+}
+
+/*
+ * The band lays itself out by its own width. In each layout its height is the
+ * same whatever it says, because a band that grew would move the island under
+ * the player's finger.
+ */
+.band {
+  container: band / inline-size;
+  display: grid;
+  width: 100%;
+  max-width: 116rem;
+  grid-area: band;
+  padding: 0 var(--gutter) 0.7rem;
+  gap: 1rem;
+  justify-self: center;
+  overflow-x: clip;
+}
+
+/* The road, drawn straight. */
+.road-line {
+  --letter: min(9cqi, 14vh, 11rem);
+  --creature: calc(var(--letter) * 0.48);
+  --mark: calc(var(--letter) * 0.2);
+  --depth: calc(var(--letter) * 0.38);
+  --gate: calc(var(--letter) * 0.64);
+  --castle: calc(var(--letter) * 0.88);
+  --hit: clamp(0.32rem, 0.55cqi, 0.46rem);
+  /* Room over the line for the title, or for creatures and their hits. */
+  --headroom: max(var(--letter) * 0.8, var(--creature) + var(--hit) * 4.6);
+
+  display: grid;
+  grid-template-columns:
+    calc(var(--gate) * 0.86) minmax(0, 1fr)
+    calc(var(--castle) * 0.88);
+  align-items: end;
+}
+/* Each stands with its foot on the line's upper edge. */
+.gate,
+.castle {
+  z-index: 1;
+  height: auto;
+}
+.gate {
+  width: var(--gate);
+  margin-bottom: calc(var(--depth) - var(--gate) * 0.14);
+}
+.castle {
+  width: var(--castle);
+  margin-bottom: calc(var(--depth) - var(--castle) * 0.24);
+  margin-left: calc(var(--castle) * -0.12);
+}
+.line {
+  position: relative;
+  height: calc(var(--depth) + var(--headroom));
+}
+.drawing {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--depth);
+  overflow: visible;
+}
+.held {
+  fill: var(--ink);
+}
+.aimed {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: var(--edge);
+  vector-effect: non-scaling-stroke;
+}
+.held,
+.aimed {
+  transition: d 260ms var(--ease-out);
+}
+
+/* When the wave starts, the title lies down and is the road. */
+.title {
+  position: absolute;
+  font: inherit;
+  inset: 0 2.4% var(--depth);
+}
+.letters {
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-size: var(--letter);
+  line-height: 0.72;
+}
+.letters > span {
+  transform-origin: bottom;
+  transition:
+    font-weight 260ms var(--ease-out),
+    scale 220ms var(--ease-out) calc(var(--place) * 22ms),
+    visibility 0s calc(var(--place) * 22ms);
+  white-space: pre;
+}
+.letters[data-down] > span {
+  scale: 1 0;
+  transition-delay:
+    0s, calc(var(--place) * 22ms), calc(var(--place) * 22ms + 220ms);
+  visibility: hidden;
+}
+
+/* A walker spans the line, so a share of its own width is a share of the road. */
+.walker {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--depth) - var(--creature) * 0.06);
+  width: 100%;
+  will-change: translate;
+}
+.creature {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--creature) / -2);
+  width: var(--creature);
+}
+.creature img,
+.mark img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The hits it can still take, in a stack, so neighbors' never run together. */
+.hits {
+  display: grid;
+  margin-bottom: var(--hit);
+  gap: calc(var(--hit) * 0.3);
+  justify-items: center;
+}
+.hits i {
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* Piles are squeezed, never cut, so the tallest still clears the island. */
+.marks {
+  --rise: min(
+    var(--mark) * 0.86,
+    (var(--headroom) - var(--mark)) / max(1, var(--tallest) - 1)
+  );
+
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--depth) - var(--mark) * 0.08);
+  left: 0;
+}
+.mark {
+  position: absolute;
+  bottom: calc(var(--under) * var(--rise));
+  left: calc(var(--at) * 100%);
+  width: var(--mark);
+  margin-left: calc(var(--mark) / -2);
+  animation: fall 320ms var(--ease-out);
+}
+/* A creature becomes its mark. */
+@keyframes fall {
+  from {
+    scale: 2.4;
+    opacity: 0;
+  }
+}
+
+.band p {
+  text-wrap: pretty;
+}
+
+/* Each part is a name with its pictures, over the words about it. */
+.run-row {
+  --pictures: 2.6rem;
+
+  display: grid;
+  grid-template:
+    'run coming purse build lives' auto
+    / auto minmax(0, 1fr) minmax(0, 1.25fr) auto auto;
+  gap: 0.6rem 1.75rem;
+  align-items: start;
+}
+.pictured {
+  display: flex;
+  height: var(--pictures);
+  gap: 0.7rem;
+  align-items: flex-end;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.coming,
+.purse {
+  min-width: 0;
+}
+/* Room for the longest sentence, so a shorter one leaves the island still. */
+.coming p,
+.purse p,
+.result p {
+  min-height: 2.7em;
+}
+.action {
+  min-height: 3.8rem;
+  padding: 0.4rem 1.6rem;
+  border: var(--edge) solid var(--ink);
+  border-radius: 0.9rem;
+  color: var(--white);
+  background: var(--ink);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    color 160ms,
+    background-color 160ms;
+}
+.action[aria-disabled='true'],
+.action:disabled {
   color: var(--ink);
-  background: var(--cloud);
+  background: none;
+  cursor: default;
 }
-.board-failure p {
-  max-width: 24rem;
-  margin: 0;
+@media (hover: hover) {
+  .action:hover:not(:disabled, [aria-disabled='true']) {
+    color: var(--ink);
+    background: var(--white);
+  }
 }
-
-/* Narrow screens get compact panels, as do short landscape ones up to 1024px. */
-@media (max-width: 720px),
-  (max-width: 1024px) and (max-height: 620px) and (orientation: landscape) {
-  .resource-rail {
-    top: 0.6rem;
-    width: calc(100vw - 1.2rem);
-    min-height: auto;
-    padding: 0.62rem 0.7rem;
-    border-radius: 0.75rem;
-  }
-  .signal-dot {
-    width: 0.45rem;
-    height: 2.2rem;
-  }
-  .game-identity p {
-    display: none;
-  }
-  .game-identity h1 {
-    max-width: 5.5rem;
-    font-size: 0.95rem;
-    line-height: 0.9;
-  }
-  .resources {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .resources div {
-    padding: 0 0.38rem;
-    text-align: center;
-  }
-  .resources dt {
-    font-size: 0.57rem;
-  }
-  .resources dd {
-    font-size: 0.8rem;
-  }
-  .build-tray {
-    right: 0.6rem;
-    bottom: 0.6rem;
-    left: 0.6rem;
-    width: auto;
-    padding: 0.75rem;
-    border-radius: 0.75rem;
-  }
-  .tower-summary {
-    display: none;
-  }
-  .build-heading h2 {
-    font-size: 1rem;
-  }
-  .build-actions {
-    position: absolute;
-    top: 0.65rem;
-    right: 0.65rem;
-  }
-  .build-button,
-  .text-button {
-    min-height: 2.25rem;
-    padding: 0.4rem 0.65rem;
-    font-size: 0.74rem;
-  }
-  .build-button {
-    min-width: 6.5rem;
-  }
-  /* The buttons take the heading row, so the price moves to the prompt's. */
-  .tower-cost {
-    position: absolute;
-    right: 0.75rem;
-    bottom: 0.35rem;
-    padding: 0.1rem 0.4rem;
-  }
-  .placement-message {
-    max-width: 55%;
-    margin-top: 0.45rem;
-  }
-  .wave-controls {
-    right: 0.6rem;
-    bottom: 7rem;
-    left: 0.6rem;
-    min-width: 0;
-    padding: 0.65rem 0.75rem;
-    border-radius: 0.75rem;
-  }
-  .wave-controls .utility-label {
-    display: none;
-  }
-  .phase-label {
-    margin: 0;
-    font-size: 0.75rem;
-  }
-  .primary-action,
-  .secondary-action {
-    min-height: 2.25rem;
-    padding: 0.4rem 0.65rem;
-    font-size: 0.72rem;
-  }
+.action:active:not(:disabled, [aria-disabled='true']) {
+  color: var(--ink);
+  background: var(--white);
+}
+.action:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.run {
+  grid-area: run;
+}
+/* Fingers get a button, because a tap on the island only aims. */
+.build {
+  display: none;
+  grid-area: build;
 }
 
-/* The camera cannot pan, so the panels share one row below the island. */
-/* Below 35rem that row does not fit, so the panels stay stacked. */
-@media (min-width: 35rem) and (max-width: 1024px) and (max-height: 620px) and (orientation: landscape) {
-  .game-hud {
-    --wave-width: 14.5rem;
+.coming {
+  grid-area: coming;
+}
+.queue {
+  display: flex;
+  min-width: 0;
+  padding-right: 0.6rem;
+}
+/* A long queue closes up instead of running into the purse. */
+.queue span {
+  flex: 0 1 1.7rem;
+  min-width: 0;
+}
+.queue img {
+  display: block;
+  width: 2.1rem;
+  height: auto;
+}
+
+.purse {
+  grid-area: purse;
+}
+.gold-towers {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  padding-right: 0.8rem;
+}
+.gold-tower {
+  position: relative;
+  width: calc(var(--pictures) * 0.62);
+  min-width: 0;
+  flex-shrink: 1;
+  transition: translate 200ms var(--ease-out);
+}
+/* The tower a press would spend steps out of line. */
+.gold-tower[data-next] {
+  translate: 0 -0.4rem;
+}
+.gold-tower img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  max-width: none;
+  height: 100%;
+}
+.gold-tower .empty {
+  filter: brightness(0);
+  opacity: 0.3;
+}
+.gold-tower .full {
+  clip-path: inset(calc((1 - var(--share)) * 100%) 0 0);
+  transition: clip-path 260ms var(--ease-out);
+}
+.for-touch {
+  display: none;
+}
+
+.lives {
+  grid-area: lives;
+  text-align: right;
+}
+.pips {
+  gap: 0.28rem;
+  justify-content: flex-end;
+}
+.pips i {
+  width: 0.75rem;
+  height: 1.45rem;
+  margin-bottom: 0.3rem;
+  border: var(--edge) solid var(--ink);
+  border-radius: 0.38rem 0.38rem 0.15rem 0.15rem;
+  background: var(--ink);
+  transition: background-color 300ms;
+}
+.pips i[data-lost] {
+  background: none;
+}
+
+.result {
+  grid-column: coming / build;
+}
+.result h2 {
+  display: flex;
+  height: var(--pictures);
+  align-items: center;
+  font-size: 2.6rem;
+  font-weight: 1000;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+@media (any-pointer: coarse) {
+  .build {
+    display: block;
   }
-  .build-tray {
-    right: auto;
-    /* 1.7rem is both 0.6rem screen insets and a 0.5rem gap between panels. */
-    width: min(26rem, calc(100vw - var(--wave-width) - 1.7rem));
-    padding: 0.35rem 0.75rem;
-  }
-  .build-heading .utility-label {
+}
+@media (hover: none) {
+  .for-pointer {
     display: none;
   }
-  .build-heading h2 {
-    margin: 0;
-    line-height: 2.25rem;
+  .for-touch {
+    display: inline;
   }
-  .build-actions {
-    top: 0.35rem;
+}
+
+/* Too narrow for one row: gold and lives stand over the wave and its button. */
+@container band (width < 68rem) {
+  .run-row {
+    grid-template:
+      'purse purse lives' auto
+      'run coming build' minmax(calc(var(--pictures) + 2.7em), auto)
+      / auto minmax(0, 1fr) auto;
   }
-  .placement-message {
-    /* 4.2rem keeps the prompt clear of the price pill. */
-    max-width: calc(100% - 4.2rem);
-    /* Tight enough that a two-line prompt still clears the island. */
-    margin-top: 0.2rem;
-    line-height: 1.2;
+  .result {
+    grid-column: purse;
   }
-  .wave-controls {
-    bottom: 0.6rem;
-    left: auto;
-    width: var(--wave-width);
+}
+
+/* A hand's width: one part to a row, and the buttons under the thumb. */
+@container band (width < 46rem) {
+  .road-line {
+    --letter: min(10.4cqi, 11vh);
+    --creature: min(clamp(1.7rem, 8cqi, 3.2rem), 9.5vh);
+    --mark: clamp(0.85rem, 4.2cqi, 1.3rem);
+    --depth: calc(var(--letter) * 0.72);
+    --gate: 10cqi;
+    --castle: 14cqi;
+  }
+  .run-row {
+    --pictures: clamp(1.6rem, 4.6vh, 2.2rem);
+
+    grid-template:
+      'gold lives' var(--pictures)
+      'aim aim' minmax(2.7em, auto)
+      'coming coming' minmax(calc(var(--pictures) + 1.35em), auto)
+      'buttons buttons' auto
+      / minmax(0, 1fr) auto;
+    gap: clamp(0.3rem, 1.2vh, 0.7rem) 0.7rem;
+  }
+  .purse {
+    display: contents;
+  }
+  .purse .pictured {
+    grid-area: gold;
+  }
+  .purse p {
+    grid-area: aim;
+  }
+  .coming p {
+    min-height: 0;
+  }
+  .queue span {
+    flex-basis: 1.35rem;
+  }
+  .queue img {
+    width: 1.7rem;
+  }
+  .lives {
+    display: flex;
     gap: 0.6rem;
-  }
-  .wave-actions {
+    align-items: flex-end;
+    justify-content: flex-end;
+    line-height: 1.5;
     white-space: nowrap;
   }
+  .pips {
+    gap: 0.18rem;
+  }
+  .pips i {
+    width: 0.56rem;
+    height: 1.15rem;
+    border-width: 2px;
+  }
+  .action {
+    min-height: clamp(2.75rem, 8vh, 3.6rem);
+    padding: 0.25rem 0.5rem;
+    font-size: 1.1rem;
+  }
+  .run,
+  .build {
+    grid-area: buttons;
+  }
+  .result {
+    display: grid;
+    grid-area: gold / gold / aim / lives;
+    row-gap: inherit;
+  }
+  .result h2 {
+    font-size: min(8cqi, 2.6rem);
+  }
+  .run-row:has(.result) .lives {
+    grid-area: coming;
+    justify-content: flex-start;
+  }
+}
+@media (any-pointer: coarse) {
+  @container band (width < 46rem) {
+    .run-row:has(.build) .run {
+      width: calc(48% - 0.35rem);
+    }
+    .build {
+      width: calc(52% - 0.35rem);
+      justify-self: end;
+    }
+  }
 }
 
-/* Short windows: the failure screen covers the HUD, which would hide Reload. */
-@media (max-height: 500px) {
-  .board-failure {
-    position: relative;
-    z-index: 2;
+@media (max-width: 48rem), (max-height: 34rem) {
+  :root {
+    --gutter: 1rem;
+    font-size: 1rem;
+  }
+}
+
+/* Short windows: the band stands beside the island, which keeps the height. */
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 34rem) {
+  .game {
+    column-gap: var(--gutter);
+    grid-template: 'stage band' minmax(100dvh, auto) / minmax(0, 1fr) clamp(
+        20rem,
+        38vw,
+        24rem
+      );
+  }
+  .band {
+    align-self: center;
+    padding: 0.4rem var(--gutter) 0.4rem 0;
+    gap: clamp(0.3rem, 1.6vh, 1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

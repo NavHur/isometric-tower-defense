@@ -1,89 +1,19 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { TOWER_STATS } from '../src/game/config/balance.ts'
 import { MAP_POSITIONS, terrainAt } from '../src/game/terrain.ts'
-import { buildAndReadGold, readResource } from './boardActions.ts'
-import { clickTargetInCanvas, tileInCanvas } from './hexOnPage.ts'
-import type { Point, Size } from './hexOnPage.ts'
+import { BUILD_HEX, buildWithMouse, openGame, pointAt } from './gameActions.ts'
+import { boxOf, hexesOnPage } from './hexOnPage.ts'
+import type { Box, Point } from './hexOnPage.ts'
 
-/** CI renders in software at about one frame a second, so loading is slow. */
-const BOARD_LOAD_TIMEOUT_MS = 30_000
-const COVERAGE_TEST_TIMEOUT_MS = 60_000
+/** A page load, a build and a wave on a slow software renderer. */
+const LAYOUT_TEST_TIMEOUT_MS = 60_000
 
-/** Every open and route hex centre, and every build target. */
-function playableHexPoints(viewport: Size): Point[] {
-  return MAP_POSITIONS.flatMap((hex) => {
-    const { kind } = terrainAt(hex)
-    if (kind !== 'open' && kind !== 'route') return []
-    const centre = tileInCanvas(hex, viewport)
-    return kind === 'open'
-      ? [centre, clickTargetInCanvas(hex, viewport)]
-      : [centre]
-  })
-}
+test.describe.configure({ timeout: LAYOUT_TEST_TIMEOUT_MS })
 
-/** The points where something other than the board would receive a tap. */
-function coveredPoints(page: Page, points: Point[]): Promise<Point[]> {
-  return page.evaluate<Point[]>(
-    `(${JSON.stringify(points)}).filter(
-      ({ x, y }) => document.elementFromPoint(x, y)?.tagName !== 'CANVAS',
-    )`,
-  )
-}
-
-/** Waits for the canvas to take the viewport's size, then finds no cover. */
-async function expectBoardUncovered(page: Page, viewport: Size): Promise<void> {
-  await expect
-    .poll(() => coveredPoints(page, playableHexPoints(viewport)), {
-      timeout: BOARD_LOAD_TIMEOUT_MS,
-    })
-    .toEqual([])
-}
-
-for (const viewport of [
-  { width: 320, height: 568 },
-  { width: 390, height: 844 },
-  { width: 568, height: 300 },
-  { width: 568, height: 320 },
-  { width: 667, height: 375 },
-  { width: 740, height: 360 },
-  { width: 844, height: 390 },
-  { width: 932, height: 430 },
-  { width: 844, height: 600 },
-  { width: 1280, height: 600 },
-  { width: 1280, height: 720 },
-]) {
-  test(`leaves the board uncovered at ${viewport.width}x${viewport.height}`, async ({
-    page,
-  }) => {
-    test.setTimeout(COVERAGE_TEST_TIMEOUT_MS)
-
-    await page.setViewportSize(viewport)
-    await page.goto('/')
-
-    // Each step shows a prompt of a different length in the build tray.
-    await expectBoardUncovered(page, viewport)
-
-    await page.getByRole('button', { name: 'Build tower' }).click()
-    await expectBoardUncovered(page, viewport)
-
-    const startingGold = await readResource(page, 'Gold')
-
-    await expect
-      .poll(() => buildAndReadGold(page), { timeout: BOARD_LOAD_TIMEOUT_MS })
-      .toBeLessThan(startingGold)
-
-    await expectBoardUncovered(page, viewport)
-  })
-}
-
-type Box = { x: number; y: number; width: number; height: number }
-
-async function boxOf(locator: Locator): Promise<Box> {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error('Expected the element to have a box')
-  return box
-}
+/** Every hex the player builds on or watches. */
+const PLAYED_HEXES = MAP_POSITIONS.filter((hex) =>
+  ['open', 'route'].includes(terrainAt(hex).kind),
+)
 
 function overlaps(a: Box, b: Box): boolean {
   return (
@@ -94,66 +24,117 @@ function overlaps(a: Box, b: Box): boolean {
   )
 }
 
-for (const viewport of [
-  { width: 390, height: 844 },
-  { width: 667, height: 375 },
-]) {
-  test(`keeps the tower price clear at ${viewport.width}x${viewport.height}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport)
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Build tower' }).click()
+/** The hexes where something other than the island would receive a tap. */
+async function coveredHexes(page: Page): Promise<Point[]> {
+  const points = await hexesOnPage(page, PLAYED_HEXES)
+  return page.evaluate<Point[]>(
+    `(${JSON.stringify(points)}).filter(
+      ({ x, y }) => document.elementFromPoint(x, y)?.tagName !== 'CANVAS',
+    )`,
+  )
+}
 
-    const price = await boxOf(
-      page.getByText(`${TOWER_STATS.pulseTower.cost} gold`),
-    )
+/** Everything the player reads or presses during a run. */
+function partsOfTheBand(page: Page): Locator[] {
+  return [
+    page.getByRole('button', { name: /^(?:Start wave 1|Pause)$/u }),
+    page.getByText(/^\d+ gold$/u),
+    page.getByText('10 lives', { exact: true }),
+    page.getByText('Wave 1 of 3', { exact: true }),
+    page.getByText(/rune tower here|This tower|to try a rune tower/u),
+    page.getByText(/^8 goblins|goblins? still to come/u),
+  ]
+}
 
-    const others = await Promise.all(
-      [
-        page.getByRole('button', { name: 'Building' }),
-        page.getByRole('button', { name: 'Cancel' }),
-        page.getByText('Choose an open grass hex.'),
-      ].map((other) => boxOf(other)),
-    )
+/** Finds the whole band in the window with no part over another. */
+async function expectBandReadable(page: Page): Promise<void> {
+  const parts = partsOfTheBand(page)
 
-    expect(others.filter((other) => overlaps(price, other))).toEqual([])
-  })
+  await Promise.all(
+    parts.map((part) => expect(part).toBeInViewport({ ratio: 1 })),
+  )
+  const boxes = await Promise.all(parts.map((part) => boxOf(part)))
+  const crossings = boxes.filter((box, index) =>
+    boxes.slice(index + 1).some((other) => overlaps(box, other)),
+  )
+
+  expect(crossings).toEqual([])
+}
+
+async function expectWholeGameOnShow(page: Page): Promise<void> {
+  const covered = await coveredHexes(page)
+
+  expect(covered).toEqual([])
+
+  await expectBandReadable(page)
+}
+
+/** Checks the layout with nothing aimed at, while aiming, and in a wave. */
+async function expectWholeGameThroughWave(page: Page): Promise<void> {
+  await expectWholeGameOnShow(page)
+
+  await pointAt(page, BUILD_HEX)
+
+  await expect(page.getByText('would hold 6 steps')).toBeVisible()
+
+  await expectWholeGameOnShow(page)
+
+  await buildWithMouse(page, BUILD_HEX)
+  await page.getByRole('button', { name: 'Start wave 1' }).click()
+
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+
+  await expectWholeGameOnShow(page)
 }
 
 for (const viewport of [
-  { width: 320, height: 256 },
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
   { width: 480, height: 320 },
   { width: 540, height: 360 },
   { width: 568, height: 300 },
+  { width: 667, height: 375 },
+  { width: 740, height: 360 },
+  { width: 932, height: 430 },
+  { width: 844, height: 600 },
+  // Short windows just over 1024 px, where panels used to cover hexes (#79).
+  { width: 1025, height: 300 },
+  { width: 1025, height: 320 },
+  { width: 1025, height: 360 },
+  { width: 1025, height: 390 },
+  { width: 1025, height: 430 },
+  { width: 1025, height: 480 },
+  { width: 1100, height: 390 },
+  { width: 1280, height: 600 },
+  { width: 1280, height: 720 },
 ]) {
-  test(`keeps the build controls readable at ${viewport.width}x${viewport.height}`, async ({
+  test(`shows the whole game at once at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport)
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Build tower' }).click()
+    await openGame(page)
+    const stage = await boxOf(page.getByTestId('stage'))
 
-    const heading = await boxOf(
-      page.getByRole('heading', { name: 'Rune tower' }),
-    )
+    await expectWholeGameThroughWave(page)
 
-    const buttons = ['Building', 'Cancel'].map((name) =>
-      page.getByRole('button', { name }),
-    )
+    // The band says more or less as it goes, and the island never moves.
+    const stageAfter = await boxOf(page.getByTestId('stage'))
 
-    await Promise.all(
-      buttons.map((button) => expect(button).toBeInViewport({ ratio: 1 })),
-    )
-    const boxes = await Promise.all(buttons.map((button) => boxOf(button)))
-
-    expect(boxes.filter((box) => overlaps(heading, box))).toEqual([])
+    expect(stageAfter).toEqual(stage)
   })
 }
 
-test('keeps the full panels on a short desktop window', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 600 })
-  await page.goto('/')
+test('scrolls down to every control in a window too small for them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 256 })
+  await openGame(page)
+  const overflow = await page.evaluate<number>(
+    'document.documentElement.scrollWidth - innerWidth',
+  )
+  const start = page.getByRole('button', { name: 'Start wave 1' })
+  await start.scrollIntoViewIfNeeded()
 
-  await expect(page.getByText('A focused crystal spire')).toBeVisible()
+  expect(overflow).toBe(0)
+  await expect(start).toBeInViewport({ ratio: 1 })
 })

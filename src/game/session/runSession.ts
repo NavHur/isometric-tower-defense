@@ -3,18 +3,7 @@ import {
   advanceGame,
   startNextWave,
 } from '../actions/advanceGame'
-import {
-  IDLE_BUILD_MODE,
-  activateTile as activateBuildTile,
-  cancelBuild as cancelBuildTool,
-  clearOutcome,
-  enterTile as enterBuildTile,
-  followPhase,
-  leaveTile as leaveBuildTile,
-  placementMessage as buildPlacementMessage,
-  selectBuild as selectBuildTool,
-} from '../buildMode/buildMode'
-import type { BuildMode } from '../buildMode/buildMode'
+import { placeTower } from '../actions/placeTower'
 import { hasRunEnded, pauseToggled } from '../runPhase'
 import {
   FIXED_STEP_SECONDS,
@@ -22,15 +11,24 @@ import {
   STARTING_CURRENCY,
   STARTING_LIVES,
 } from '../config/balance'
+import { ROUTE_LENGTH } from '../route'
+import { terrainAt } from '../terrain'
 import type {
+  EnemyKind,
   HexPosition,
-  PlacementAttempt,
   SimulationState,
   StepEvent,
-  TowerKind,
 } from '../types/towerDefense'
+import { positionsMatch } from '../utils/hexCoordinates'
 
-/** One run of the game: the simulation, the build tool, and the last report. */
+/** How one creature's walk ended: where it fell, or at the castle. */
+export type EndedWalk = {
+  readonly wave: number
+  readonly enemyKind: EnemyKind
+  readonly pathProgress: number
+}
+
+/** One run of the game: the simulation, the player's aim, and the record. */
 export type RunSession = SimulationState & {
   /**
    * Every event of the fixed steps the last frame ran, in order, and empty
@@ -40,7 +38,13 @@ export type RunSession = SimulationState & {
   frameEvents: readonly StepEvent[]
   /** Frame time not yet spent on a fixed step; always under one step. */
   unsteppedSeconds: number
-  buildMode: BuildMode
+  /**
+   * The open hex the player is considering: where the next tower would go, or
+   * the tower already there. An ended run has no aim.
+   */
+  aim: HexPosition | null
+  /** Every walk that has ended this run, in the order they ended. */
+  endedWalks: readonly EndedWalk[]
 }
 
 export function createInitialState(): SimulationState {
@@ -60,13 +64,14 @@ export function createInitialState(): SimulationState {
   }
 }
 
-/** A fresh run: wave one ready, nothing built, the build tool idle. */
+/** A fresh run: wave one ready, nothing built, nothing aimed at. */
 export function newRunSession(unsteppedSeconds = 0): RunSession {
   return {
     ...createInitialState(),
     frameEvents: NO_STEP_EVENTS,
     unsteppedSeconds,
-    buildMode: IDLE_BUILD_MODE,
+    aim: null,
+    endedWalks: [],
   }
 }
 
@@ -114,12 +119,40 @@ function runFixedSteps(simulation: SimulationState, seconds: number) {
   return { state, events, unsteppedSeconds }
 }
 
+function walksEndedBy(
+  events: readonly StepEvent[],
+  wave: number,
+): readonly EndedWalk[] {
+  return events.flatMap((event) => {
+    if (event.kind === 'impact') return []
+    const { enemyKind } = event
+    const pathProgress =
+      event.kind === 'kill' ? event.pathProgress : ROUTE_LENGTH
+    return [{ wave, enemyKind, pathProgress }]
+  })
+}
+
+/** What the events of one frame add to the session. */
+function reportFrame(
+  session: RunSession,
+  events: readonly StepEvent[],
+): Pick<RunSession, 'frameEvents' | 'endedWalks'> {
+  const ended = walksEndedBy(events, session.currentWave)
+  return {
+    frameEvents: events.length === 0 ? NO_STEP_EVENTS : events,
+    endedWalks:
+      ended.length === 0
+        ? session.endedWalks
+        : [...session.endedWalks, ...ended],
+  }
+}
+
 /**
  * Advances the run by one rendered frame. The frame's time, capped at
  * MAX_FRAME_DELTA_SECONDS, is spent in fixed steps, and what falls short of
  * a step carries into the next frame. Reports every event of those steps
- * and puts the build tool away if the run ended. Inactive steps consume
- * time without changing the simulation.
+ * and drops the aim if the run ended. Inactive steps consume time without
+ * changing the simulation.
  */
 export function advanceFrame(
   session: RunSession,
@@ -135,21 +168,19 @@ export function advanceFrame(
     unsteppedSeconds === session.unsteppedSeconds
   )
     return session
-  const next = {
+  return {
     ...session,
     ...state,
-    frameEvents: events.length === 0 ? NO_STEP_EVENTS : events,
+    ...reportFrame(session, events),
     unsteppedSeconds,
+    aim: hasRunEnded(state.phase) ? null : session.aim,
   }
-  if (next.phase === session.phase) return next
-  return { ...next, buildMode: followPhase(session.buildMode, next.phase) }
 }
 
-/** Starts the next wave, dropping a placement outcome from the last one. */
+/** Starts the next wave, if the run is waiting for one. */
 export function startWave(session: RunSession): RunSession {
   const next = startNextWave(session)
-  if (next === session) return session
-  return { ...session, ...next, buildMode: clearOutcome(session.buildMode) }
+  return next === session ? session : { ...session, ...next }
 }
 
 /** Pauses or resumes an active wave; outside one there is nothing to pause. */
@@ -158,71 +189,37 @@ export function togglePause(session: RunSession): RunSession {
   return phase === session.phase ? session : { ...session, phase }
 }
 
-/** Keeps the session when the build tool did not change. */
-function withBuildMode(session: RunSession, buildMode: BuildMode): RunSession {
-  return buildMode === session.buildMode ? session : { ...session, buildMode }
+/** Whether the player is aiming at the hex at `position`. */
+export function isAimedAt(
+  { aim }: Pick<RunSession, 'aim'>,
+  position: HexPosition,
+): boolean {
+  return aim !== null && positionsMatch(aim, position)
 }
 
-/** Whether the build tool can be taken up; an ended run has none. */
-export function canSelectBuild(session: Pick<RunSession, 'phase'>): boolean {
-  return !hasRunEnded(session.phase)
+/** Aims at the open hex at `position`; other hexes and ended runs take none. */
+export function aimAt(session: RunSession, position: HexPosition): RunSession {
+  if (hasRunEnded(session.phase) || isAimedAt(session, position)) return session
+  if (terrainAt(position).kind !== 'open') return session
+  return { ...session, aim: position }
 }
 
-/** The placement prompt, or null once the run has ended. */
-export function placementMessage(
-  session: SimulationState & Pick<RunSession, 'buildMode'>,
-): string | null {
-  return canSelectBuild(session)
-    ? buildPlacementMessage(session.buildMode, session)
-    : null
+/** Aims at nothing. */
+export function dropAim(session: RunSession): RunSession {
+  return session.aim === null ? session : { ...session, aim: null }
 }
 
-/** Takes up the build tool for `kind`, unless the run has ended. */
-export function selectBuild(session: RunSession, kind: TowerKind): RunSession {
-  if (!canSelectBuild(session)) return session
-  return withBuildMode(session, selectBuildTool(session.buildMode, kind))
-}
-
-/** Puts the build tool away; the pointer's hover survives it. */
-export function cancelBuild(session: RunSession): RunSession {
-  return withBuildMode(session, cancelBuildTool(session.buildMode))
-}
-
-/** The pointer entered the land hex at `position`. */
-export function enterTile(
+/** Drops the aim only if it is still on `position`: a late leave is stale. */
+export function leaveHex(
   session: RunSession,
   position: HexPosition,
 ): RunSession {
-  return withBuildMode(
-    session,
-    enterBuildTile(session.buildMode, session, position),
-  )
+  return isAimedAt(session, position) ? dropAim(session) : session
 }
 
-/** The pointer left the land hex at `position`; a late leave is stale. */
-export function leaveTile(
-  session: RunSession,
-  position: HexPosition,
-): RunSession {
-  return withBuildMode(
-    session,
-    leaveBuildTile(session.buildMode, session, position),
-  )
-}
-
-type SessionActivation = { session: RunSession; attempt: PlacementAttempt }
-
-/** Uses the build tool on `position`, building there when it is legal. */
-export function activateTile(
-  session: RunSession,
-  position: HexPosition,
-): SessionActivation {
-  const outcome = activateBuildTile(session.buildMode, session, position)
-  if (outcome.mode === session.buildMode) {
-    return { session, attempt: outcome.attempt }
-  }
-  return {
-    session: { ...session, ...outcome.simulation, buildMode: outcome.mode },
-    attempt: outcome.attempt,
-  }
+/** Builds a rune tower on the aimed-at hex, if one can go there now. */
+export function buildAtAim(session: RunSession): RunSession {
+  if (session.aim === null) return session
+  const { state, result } = placeTower(session, 'pulseTower', session.aim)
+  return result.ok ? { ...session, ...state } : session
 }
