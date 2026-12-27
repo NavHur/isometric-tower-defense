@@ -1,6 +1,6 @@
 import { useCursor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Suspense } from 'react'
+import { Suspense, startTransition, useEffect, useState } from 'react'
 import { GameScene } from './GameScene'
 import { useGameStore } from '../game/state/useGameStore'
 
@@ -16,6 +16,17 @@ type GameCanvasProps = {
   fits: number
 }
 
+/**
+ * Mounts the scene in a transition, so the island goes up as soon as its models
+ * arrive. Had React shown a fallback first, it would hold them back for 300 ms.
+ */
+function SceneOnceLoaded({ onReady, onZoom, fits }: GameCanvasProps) {
+  const [isMounted, setIsMounted] = useState(false)
+  useEffect(() => startTransition(() => setIsMounted(true)), [])
+  if (!isMounted) return null
+  return <GameScene onReady={onReady} onZoom={onZoom} fits={fits} />
+}
+
 export function GameCanvas({ onReady, onZoom, fits }: GameCanvasProps) {
   const dropAim = useGameStore((state) => state.dropAim)
   return (
@@ -28,7 +39,7 @@ export function GameCanvas({ onReady, onZoom, fits }: GameCanvasProps) {
       onPointerMissed={dropAim}
     >
       <Suspense fallback={null}>
-        <GameScene onReady={onReady} onZoom={onZoom} fits={fits} />
+        <SceneOnceLoaded onReady={onReady} onZoom={onZoom} fits={fits} />
       </Suspense>
       <AimCursor />
     </Canvas>
