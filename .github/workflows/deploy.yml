@@ -1,0 +1,50 @@
+name: Deploy
+on:
+  # buildbox moves release to a commit of main once scripts/ci-heavy.sh passes on it.
+  push:
+    branches: [release]
+  # Urgent path: deploys release again, or main's head without waiting for
+  # buildbox. Before deploying main, push that commit to release (see README).
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    name: Deploy
+    if: github.ref == 'refs/heads/release' || github.ref == 'refs/heads/main'
+    # Deploys run one at a time and never cut off one in flight.
+    concurrency:
+      group: deploy-production
+      queue: max
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://isometric-tower-defense.navhpedro.workers.dev
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: NavHur/actions/setup-vp-ci@953f504f78b85bf5c1dd51979f0ec98f827d0dd9 # v1.0.19
+        with:
+          node-version: lts
+          cache: 'true'
+          cache-toolchain: 'true'
+      - name: Build
+        run: vp build
+      - name: Deploy Cloudflare Worker
+        run: |
+          # The job's `if` ignores case, so it also admits branches such as MAIN.
+          case "$GITHUB_REF" in
+            refs/heads/main | refs/heads/release) ;;
+            *) echo "::error::$GITHUB_REF cannot deploy"; exit 1 ;;
+          esac
+          head=$(git ls-remote --exit-code origin "$GITHUB_REF")
+          if [[ "$head" != "$GITHUB_SHA"$'\t'"$GITHUB_REF" ]]; then
+            echo "Skipping superseded deployment of $GITHUB_SHA"
+            exit 0
+          fi
+          vp exec wrangler deploy --env="" --message "${GITHUB_SHA::7}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 5ea4a6a34a596082ec675da8024215d1
