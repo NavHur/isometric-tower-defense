@@ -1,8 +1,6 @@
 name: CI
-# A ready pull request runs the light checks and the unit tests; a push to main
-# and a manual run add React Doctor, the build, and the browser tests. Drafts
-# skip Verify until they're marked ready, and documentation-only pull requests
-# skip CI.
+# Ready PRs run light checks, main adds React Doctor, manual runs add build and e2e.
+# Drafts and docs-only PRs skip CI. buildbox gates release with scripts/ci-heavy.sh.
 on:
   push:
     branches: [main]
@@ -57,13 +55,14 @@ jobs:
       - name: React Doctor
         if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.install.outcome == 'success' }}
         run: vp run doctor
+      # buildbox runs the build and the browser tests; a manual run does too.
       - name: Build
         id: build
-        if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.install.outcome == 'success' }}
         run: vp build
       - name: Read Playwright version
         id: playwright
-        if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.install.outcome == 'success' }}
         run: |
           version=$(node -p "require('./node_modules/@playwright/test/package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -98,43 +97,3 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
-
-  # Ships main after its checks pass. It rebuilds from the same commit, as the
-  # manual deploy did, rather than passing an artifact between jobs.
-  deploy:
-    name: Deploy
-    needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    # Deploys run one at a time and never cut off one in flight.
-    concurrency:
-      group: deploy-production
-      queue: max
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    environment:
-      name: production
-      url: https://isometric-tower-defense.navhpedro.workers.dev
-      deployment: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: NavHur/actions/setup-vp-ci@953f504f78b85bf5c1dd51979f0ec98f827d0dd9 # v1.0.19
-        with:
-          node-version: lts
-          cache: 'true'
-          cache-toolchain: 'true'
-      - name: Build
-        run: vp build
-      - name: Deploy Cloudflare Worker
-        run: |
-          main_ref=$(git ls-remote --exit-code origin refs/heads/main)
-          if [[ "$main_ref" != "$GITHUB_SHA"$'\t'refs/heads/main ]]; then
-            echo "Skipping superseded deployment of $GITHUB_SHA"
-            exit 0
-          fi
-          vp exec wrangler deploy --env="" --message "${GITHUB_SHA::7}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: 5ea4a6a34a596082ec675da8024215d1

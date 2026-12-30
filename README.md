@@ -37,9 +37,9 @@ vp run test:e2e     # Playwright against the build, served by workerd
 
 `vp run check` runs format, lint, typecheck, react-doctor, unit tests, and the Vite build in order. `vp check --fix` applies formatting and lint fixes. `vp run typecheck:tsc` runs tsc 7 directly; where tsrs and tsc disagree, tsc is the truth.
 
-`vp install` sets up the git hooks in `.vite-hooks/`. Pre-commit formats the staged files and lint-fixes them without type information (`VP_FAST_LINT=1 vp staged`). Pre-push runs the format check, the type-aware lint, the type check, react-doctor, and the unit tests the branch changes since `origin/main` can affect. A ready pull request runs format, lint, typecheck, and the unit tests in CI; a push to main also runs react-doctor, the build, and the browser tests.
+`vp install` sets up the git hooks in `.vite-hooks/`. Pre-commit formats the staged files and lint-fixes them without type information (`VP_FAST_LINT=1 vp staged`). Pre-push runs the format check, the type-aware lint, the type check, react-doctor, and the unit tests the branch changes since `origin/main` can affect. A ready pull request runs format, lint, typecheck, and the unit tests in CI; a push to main also runs react-doctor. Run the CI workflow by hand to add the build and the browser tests on any branch.
 
-`scripts/ci-heavy.sh` runs all of those checks from a fresh full clone, without secrets or a deploy. It installs dependencies and Playwright's browser first, and serves the build on a free port. It is written for buildbox to run when `main` has changed.
+`scripts/ci-heavy.sh` runs all of those checks, the build, and the browser tests from a fresh full clone, without secrets or a deploy. It installs dependencies and Playwright's browser first, and serves the build on a free port. buildbox runs it when `main` has changed and moves `release` to the commit if it passes.
 
 The lint rules live in `tools/oxlint/config.ts`: the strict web preset from the shared [`@navhur/oxlint-rules`](https://github.com/NavHur/actions/tree/main/oxlint-rules) package, pinned in `package.json`, plus Oxlint’s `style` and `pedantic` categories at error with the local exceptions documented in `offRules`. The preset caps cyclomatic complexity at 18 (`complexity`), cognitive complexity at 6 (`pbp/cognitive-complexity`) and React components at 8 props (`props/max-props`). Its browser preset also covers `src`, rejecting array methods that Vite’s default browser targets lack, such as `toSorted`. `vp run lint` also checks every tracked JS/TS function, including tooling and tests, using the same complexity limits. Run `vp run complexity:check` for that check alone.
 
@@ -47,7 +47,9 @@ The same size rules apply to application code, tests, and maintained tooling: at
 
 ## Deployment
 
-`wrangler.jsonc` declares an assets-only Worker with single-page-app fallback. After `vp run build`, `vp exec wrangler deploy` publishes `dist/` using the generated `dist/wrangler.json`. CI deploys a push to `main` after its checks pass, provided its commit is still the head of `main` when publishing begins. Superseded commits are skipped, even if the latest commit has not passed CI yet. Cloudflare records actual publishes; automatic GitHub deployment records are disabled so skipped jobs do not appear as successful publishes.
+`wrangler.jsonc` declares an assets-only Worker with single-page-app fallback. After `vp run build`, `vp exec wrangler deploy` publishes `dist/` using the generated `dist/wrangler.json`. The Deploy workflow does this on each push to `release`, provided the commit is still the head of `release` when publishing begins; superseded commits are skipped. A commit that fails on buildbox never reaches `release`, so production stays on the last good one. Cloudflare records actual publishes; automatic GitHub deployment records are disabled so skipped jobs do not appear as successful publishes.
+
+For an urgent fix, push the merged commit to `release`: `git push origin <sha>:release`. That push deploys it. To redeploy the current `release` head, run the Deploy workflow by hand on `release`. A manual run on `main` publishes only when `main` and `release` are at the same commit.
 
 ## Project map
 

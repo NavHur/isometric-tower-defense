@@ -2,10 +2,14 @@
 // oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests execute the deployment shell step.
 import { execFileSync } from 'node:child_process'
 // oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests read the workflow from disk.
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+// oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests place a marker file in the temp directory.
+import { tmpdir } from 'node:os'
+// oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests build the marker file path.
+import { join } from 'node:path'
 import { Schema } from 'effect'
 import { parse } from 'yaml'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, onTestFinished } from 'vite-plus/test'
 
 const optionalString = Schema.optionalKey(Schema.String)
 const scalar = Schema.Union([Schema.String, Schema.Number, Schema.Boolean])
@@ -33,7 +37,6 @@ const Concurrency = Schema.Struct({
 })
 
 const Deploy = Schema.Struct({
-  needs: Schema.String,
   environment: Environment,
   if: Schema.String,
   concurrency: Concurrency,
@@ -41,16 +44,32 @@ const Deploy = Schema.Struct({
 })
 
 const Verify = Schema.Struct({ steps: workflowSteps })
-const Jobs = Schema.Struct({ verify: Verify, deploy: Deploy })
-const Workflow = Schema.Struct({ jobs: Jobs })
-const decodeWorkflow = Schema.decodeUnknownSync(Workflow)
+const CiJobs = Schema.Struct({ verify: Verify })
+const CiWorkflow = Schema.Struct({ jobs: CiJobs })
+const PushBranches = Schema.Struct({ branches: Schema.Array(Schema.String) })
+const DeployTriggers = Schema.Struct({
+  push: PushBranches,
+  workflow_dispatch: Schema.Null,
+})
+const DeployJobs = Schema.Struct({ deploy: Deploy })
+const DeployWorkflow = Schema.Struct({ on: DeployTriggers, jobs: DeployJobs })
 
-const source = readFileSync(
-  new URL('../../.github/workflows/ci.yml', import.meta.url),
-  'utf8',
+const Keys = Schema.Record(Schema.String, Schema.Unknown)
+// The schemas above strip unknown keys, so the job and trigger sets are read apart.
+const WorkflowKeys = Schema.Struct({ on: Keys, jobs: Keys })
+
+function workflowSource(name: string): string {
+  const url = new URL(`../../.github/workflows/${name}`, import.meta.url)
+  return readFileSync(url, 'utf8')
+}
+
+const { steps } = Schema.decodeUnknownSync(CiWorkflow)(
+  parse(workflowSource('ci.yml')),
+).jobs.verify
+const deployWorkflow = Schema.decodeUnknownSync(DeployWorkflow)(
+  parse(workflowSource('deploy.yml')),
 )
-const workflow = decodeWorkflow(parse(source))
-const { steps } = workflow.jobs.verify
+const { deploy } = deployWorkflow.jobs
 
 function step(name: string): typeof WorkflowStep.Type {
   const found = steps.find((candidate) => candidate.name === name)
@@ -105,74 +124,163 @@ describe('CI browser provisioning isolation', () => {
   })
 })
 
-function runDeployStep(mainSha: string): string {
-  const script = workflow.jobs.deploy.steps.find(
-    (candidate) => candidate.name === 'Deploy Cloudflare Worker',
-  )?.run
-  if (script === undefined) throw new Error('Missing deployment script')
+describe('CI tiers', () => {
+  it.each([
+    ['React Doctor', "github.event_name != 'pull_request'"],
+    ['Build', "github.event_name == 'workflow_dispatch'"],
+    ['Read Playwright version', "github.event_name == 'workflow_dispatch'"],
+  ])('gates %s on %s', (name, event) => {
+    expect(step(name).if).toBe(
+      `\${{ !cancelled() && ${event} && steps.install.outcome == 'success' }}`,
+    )
+  })
+
+  it.each([
+    ['ci.yml', ['verify'], ['push', 'pull_request', 'workflow_dispatch']],
+    ['deploy.yml', ['deploy'], ['push', 'workflow_dispatch']],
+  ])('%s has only the expected jobs and triggers', (name, jobs, triggers) => {
+    const workflow = Schema.decodeUnknownSync(WorkflowKeys)(
+      parse(workflowSource(name)),
+    )
+
+    expect(Object.keys(workflow.jobs)).toStrictEqual(jobs)
+    expect(Object.keys(workflow.on)).toStrictEqual(triggers)
+  })
+})
+
+const releaseRef = 'refs/heads/release'
+
+function deployScript(name: string): string {
+  const script = deploy.steps.find((candidate) => candidate.name === name)?.run
+  if (script === undefined) throw new Error(`Missing deploy step: ${name}`)
+  return script
+}
+
+function runDeployStep(
+  headSha: string,
+  ref = releaseRef,
+  {
+    name = 'Deploy Cloudflare Worker',
+    releaseSha = headSha,
+    movedMarker = '',
+  } = {},
+): string {
   return execFileSync(
     'bash',
     [
       '-e',
       '-c',
       `
-    git() { [[ "$*" == "ls-remote --exit-code origin refs/heads/main" && -n "$MAIN_SHA" ]] || return 2; printf '%s\\trefs/heads/main\\n' "$MAIN_SHA"; }
+    git() {
+      [[ "$1 $2 $3" == "ls-remote --exit-code origin" ]] || return 2
+      local sha="$HEAD_SHA"
+      [[ "$4" == refs/heads/release ]] && sha="$RELEASE_SHA"
+      [[ -n "$sha" ]] || return 2
+      if [[ -n "$MOVED_MARKER" ]]; then
+        [[ -e "$MOVED_MARKER" ]] && sha=newer-sha
+        : > "$MOVED_MARKER"
+      fi
+      printf '%s\\t%s\\n' "$sha" "$4"
+    }
     vp() { echo "Published $GITHUB_SHA"; }
-    ${script}
+    ${deployScript(name)}
   `,
     ],
     {
       encoding: 'utf8',
-      env: { ...process.env, GITHUB_SHA: 'verified-sha', MAIN_SHA: mainSha },
+      env: {
+        ...process.env,
+        GITHUB_SHA: 'verified-sha',
+        GITHUB_REF: ref,
+        HEAD_SHA: headSha,
+        RELEASE_SHA: releaseSha,
+        MOVED_MARKER: movedMarker,
+      },
     },
   )
 }
 
-describe('CI production deployment gate', () => {
-  it('requires successful verification', () => {
-    expect(workflow.jobs.deploy.needs).toBe('verify')
+describe('production deployment gate', () => {
+  it('deploys on pushes to release only', () => {
+    expect(deployWorkflow.on.push.branches).toStrictEqual(['release'])
   })
 
-  it('deploys only on main pushes', () => {
-    expect(workflow.jobs.deploy.if).toBe(
-      "github.ref == 'refs/heads/main' && github.event_name == 'push'",
+  it('deploys by hand from release or main only', () => {
+    expect(deploy.if).toBe(
+      "github.ref == 'refs/heads/release' || github.ref == 'refs/heads/main'",
     )
   })
 
   it('retains the production environment without recording skipped publishes', () => {
-    expect(workflow.jobs.deploy.environment).toMatchObject({
+    expect(deploy.environment).toMatchObject({
       name: 'production',
       deployment: false,
     })
   })
 
   it('serializes all production deployments in one shared group', () => {
-    expect(workflow.jobs.deploy.concurrency).toHaveProperty(
-      'group',
-      'deploy-production',
-    )
+    expect(deploy.concurrency).toHaveProperty('group', 'deploy-production')
   })
 
   it('queues retries without replacing pending deployments', () => {
-    expect(workflow.jobs.deploy.concurrency).toHaveProperty('queue', 'max')
+    expect(deploy.concurrency).toHaveProperty('queue', 'max')
   })
 
-  it('skips a stale retry even if newer main has not passed verification', () => {
-    expect(runDeployStep('new-main-sha')).not.toContain('Published')
+  it('skips a stale retry once release has moved on', () => {
+    expect(runDeployStep('new-release-sha')).not.toContain('Published')
   })
 
-  it('publishes the verified commit when it is still main', () => {
-    expect(runDeployStep('verified-sha')).toContain('Published verified-sha')
-  })
+  it.each([releaseRef, 'refs/heads/main'])(
+    'publishes the commit while it is the head of %s',
+    (ref) => {
+      expect(runDeployStep('verified-sha', ref)).toContain(
+        'Published verified-sha',
+      )
+    },
+  )
 
-  it('fails rather than publishing when main cannot be read', () => {
+  it('fails rather than publishing when the branch cannot be read', () => {
     expect(() => runDeployStep('')).toThrow('Command failed')
   })
 
   it('never cancels a deployment in flight', () => {
-    expect(workflow.jobs.deploy.concurrency).toHaveProperty(
-      'cancel-in-progress',
-      false,
-    )
+    expect(deploy.concurrency).toHaveProperty('cancel-in-progress', false)
+  })
+})
+
+describe('manual deploy refusals', () => {
+  it('refuses a differently cased ref before building', () => {
+    const guard = { name: 'Refuse other refs' }
+
+    expect(() =>
+      runDeployStep('verified-sha', 'refs/heads/MAIN', guard),
+    ).toThrow('Command failed')
+    expect(deploy.steps[0]?.name).toBe(guard.name)
+  })
+
+  it('refuses a main head that release does not point at', () => {
+    expect(() =>
+      runDeployStep('verified-sha', 'refs/heads/main', {
+        releaseSha: 'older-release-sha',
+      }),
+    ).toThrow('Command failed')
+  })
+})
+
+describe('release and main deploys', () => {
+  it('publishes when release moves just after the head check', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'deploy-'))
+    onTestFinished(() => rmSync(directory, { recursive: true }))
+    const movedMarker = join(directory, 'read')
+
+    expect(
+      runDeployStep('verified-sha', releaseRef, { movedMarker }),
+    ).toContain('Published verified-sha')
+  })
+
+  it.each([releaseRef, 'refs/heads/main'])('lets %s past the guard', (ref) => {
+    expect(() =>
+      runDeployStep('verified-sha', ref, { name: 'Refuse other refs' }),
+    ).not.toThrow()
   })
 })
