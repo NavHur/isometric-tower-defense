@@ -50,6 +50,10 @@ const DeployTriggers = Schema.Struct({
 const DeployJobs = Schema.Struct({ deploy: Deploy })
 const DeployWorkflow = Schema.Struct({ on: DeployTriggers, jobs: DeployJobs })
 
+const Keys = Schema.Record(Schema.String, Schema.Unknown)
+// The schemas above strip unknown keys, so the job and trigger sets are read apart.
+const WorkflowKeys = Schema.Struct({ on: Keys, jobs: Keys })
+
 function workflowSource(name: string): string {
   const url = new URL(`../../.github/workflows/${name}`, import.meta.url)
   return readFileSync(url, 'utf8')
@@ -116,22 +120,58 @@ describe('CI browser provisioning isolation', () => {
   })
 })
 
+describe('CI tiers', () => {
+  it.each([
+    ['React Doctor', "github.event_name != 'pull_request'"],
+    ['Build', "github.event_name == 'workflow_dispatch'"],
+    ['Read Playwright version', "github.event_name == 'workflow_dispatch'"],
+  ])('gates %s on %s', (name, event) => {
+    expect(step(name).if).toBe(
+      `\${{ !cancelled() && ${event} && steps.install.outcome == 'success' }}`,
+    )
+  })
+
+  it.each([
+    ['ci.yml', ['verify'], ['push', 'pull_request', 'workflow_dispatch']],
+    ['deploy.yml', ['deploy'], ['push', 'workflow_dispatch']],
+  ])('%s has only the expected jobs and triggers', (name, jobs, triggers) => {
+    const workflow = Schema.decodeUnknownSync(WorkflowKeys)(
+      parse(workflowSource(name)),
+    )
+
+    expect(Object.keys(workflow.jobs)).toStrictEqual(jobs)
+    expect(Object.keys(workflow.on)).toStrictEqual(triggers)
+  })
+})
+
 const releaseRef = 'refs/heads/release'
 
-function runDeployStep(headSha: string, ref = releaseRef): string {
-  const script = deploy.steps.find(
-    (candidate) => candidate.name === 'Deploy Cloudflare Worker',
-  )?.run
-  if (script === undefined) throw new Error('Missing deployment script')
+function deployScript(name: string): string {
+  const script = deploy.steps.find((candidate) => candidate.name === name)?.run
+  if (script === undefined) throw new Error(`Missing deploy step: ${name}`)
+  return script
+}
+
+function runDeployStep(
+  headSha: string,
+  ref = releaseRef,
+  { name = 'Deploy Cloudflare Worker', releaseSha = headSha } = {},
+): string {
   return execFileSync(
     'bash',
     [
       '-e',
       '-c',
       `
-    git() { [[ "$*" == "ls-remote --exit-code origin $GITHUB_REF" && -n "$HEAD_SHA" ]] || return 2; printf '%s\\t%s\\n' "$HEAD_SHA" "$GITHUB_REF"; }
+    git() {
+      [[ "$1 $2 $3" == "ls-remote --exit-code origin" ]] || return 2
+      local sha="$HEAD_SHA"
+      [[ "$4" == refs/heads/release ]] && sha="$RELEASE_SHA"
+      [[ -n "$sha" ]] || return 2
+      printf '%s\\t%s\\n' "$sha" "$4"
+    }
     vp() { echo "Published $GITHUB_SHA"; }
-    ${script}
+    ${deployScript(name)}
   `,
     ],
     {
@@ -141,6 +181,7 @@ function runDeployStep(headSha: string, ref = releaseRef): string {
         GITHUB_SHA: 'verified-sha',
         GITHUB_REF: ref,
         HEAD_SHA: headSha,
+        RELEASE_SHA: releaseSha,
       },
     },
   )
@@ -154,9 +195,6 @@ describe('production deployment gate', () => {
   it('deploys by hand from release or main only', () => {
     expect(deploy.if).toBe(
       "github.ref == 'refs/heads/release' || github.ref == 'refs/heads/main'",
-    )
-    expect(() => runDeployStep('verified-sha', 'refs/heads/MAIN')).toThrow(
-      'Command failed',
     )
   })
 
@@ -194,5 +232,24 @@ describe('production deployment gate', () => {
 
   it('never cancels a deployment in flight', () => {
     expect(deploy.concurrency).toHaveProperty('cancel-in-progress', false)
+  })
+})
+
+describe('manual deploy refusals', () => {
+  it('refuses a differently cased ref before building', () => {
+    const guard = { name: 'Refuse other refs' }
+
+    expect(() =>
+      runDeployStep('verified-sha', 'refs/heads/MAIN', guard),
+    ).toThrow('Command failed')
+    expect(deploy.steps[0]?.name).toBe(guard.name)
+  })
+
+  it('refuses a main head that release does not point at', () => {
+    expect(() =>
+      runDeployStep('verified-sha', 'refs/heads/main', {
+        releaseSha: 'older-release-sha',
+      }),
+    ).toThrow('Command failed')
   })
 })

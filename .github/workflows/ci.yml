@@ -1,9 +1,6 @@
 name: CI
-# A ready pull request runs the light checks and the unit tests, a push to main
-# adds React Doctor, and a manual run adds the build and the browser tests.
-# buildbox runs everything (scripts/ci-heavy.sh) before it moves release, which
-# deploys. Drafts skip Verify until they're marked ready, and documentation-only
-# pull requests skip CI.
+# Ready PRs run light checks, main adds React Doctor, manual runs add build and e2e.
+# Drafts and docs-only PRs skip CI. buildbox gates release with scripts/ci-heavy.sh.
 on:
   push:
     branches: [main]

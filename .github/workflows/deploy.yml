@@ -3,8 +3,8 @@ on:
   # buildbox moves release to a commit of main once scripts/ci-heavy.sh passes on it.
   push:
     branches: [release]
-  # Urgent path: deploys release again, or main's head without waiting for
-  # buildbox. Before deploying main, push that commit to release (see README).
+  # Redeploys release's head. A run on main publishes only if release is there too.
+  # For an urgent fix, push to release (see README).
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,13 @@ jobs:
       url: https://isometric-tower-defense.navhpedro.workers.dev
       deployment: false
     steps:
+      # The job's `if` ignores case, so it also admits branches such as MAIN.
+      - name: Refuse other refs
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main | refs/heads/release) ;;
+            *) echo "::error::$GITHUB_REF cannot deploy"; exit 1 ;;
+          esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: NavHur/actions/setup-vp-ci@953f504f78b85bf5c1dd51979f0ec98f827d0dd9 # v1.0.19
         with:
@@ -34,15 +41,15 @@ jobs:
         run: vp build
       - name: Deploy Cloudflare Worker
         run: |
-          # The job's `if` ignores case, so it also admits branches such as MAIN.
-          case "$GITHUB_REF" in
-            refs/heads/main | refs/heads/release) ;;
-            *) echo "::error::$GITHUB_REF cannot deploy"; exit 1 ;;
-          esac
           head=$(git ls-remote --exit-code origin "$GITHUB_REF")
           if [[ "$head" != "$GITHUB_SHA"$'\t'"$GITHUB_REF" ]]; then
             echo "Skipping superseded deployment of $GITHUB_SHA"
             exit 0
+          fi
+          release=$(git ls-remote --exit-code origin refs/heads/release)
+          if [[ "$release" != "$GITHUB_SHA"$'\t'refs/heads/release ]]; then
+            echo "::error::release is not at $GITHUB_SHA; push it to release to deploy it"
+            exit 1
           fi
           vp exec wrangler deploy --env="" --message "${GITHUB_SHA::7}"
         env:

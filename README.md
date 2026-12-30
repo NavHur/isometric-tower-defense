@@ -49,7 +49,7 @@ The same size rules apply to application code, tests, and maintained tooling: at
 
 `wrangler.jsonc` declares an assets-only Worker with single-page-app fallback. After `vp run build`, `vp exec wrangler deploy` publishes `dist/` using the generated `dist/wrangler.json`. The Deploy workflow does this on each push to `release`, provided the commit is still the head of `release` when publishing begins; superseded commits are skipped. A commit that fails on buildbox never reaches `release`, so production stays on the last good one. Cloudflare records actual publishes; automatic GitHub deployment records are disabled so skipped jobs do not appear as successful publishes.
 
-For an urgent fix, push the merged commit to `release`: `git push origin <sha>:release`. Running the Deploy workflow by hand on `main` also works, but push that commit to `release` first, or the next push to `release` can deploy an older commit over it.
+For an urgent fix, push the merged commit to `release`: `git push origin <sha>:release`. That push deploys it. To redeploy the current `release` head, run the Deploy workflow by hand on `release`. A manual run on `main` publishes only when `main` and `release` are at the same commit.
 
 ## Project map
 
