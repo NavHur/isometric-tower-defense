@@ -2,10 +2,14 @@
 // oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests execute the deployment shell step.
 import { execFileSync } from 'node:child_process'
 // oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests read the workflow from disk.
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+// oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests place a marker file in the temp directory.
+import { tmpdir } from 'node:os'
+// oxlint-disable-next-line import/no-nodejs-modules -- CI policy tests build the marker file path.
+import { join } from 'node:path'
 import { Schema } from 'effect'
 import { parse } from 'yaml'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, onTestFinished } from 'vite-plus/test'
 
 const optionalString = Schema.optionalKey(Schema.String)
 const scalar = Schema.Union([Schema.String, Schema.Number, Schema.Boolean])
@@ -155,7 +159,11 @@ function deployScript(name: string): string {
 function runDeployStep(
   headSha: string,
   ref = releaseRef,
-  { name = 'Deploy Cloudflare Worker', releaseSha = headSha } = {},
+  {
+    name = 'Deploy Cloudflare Worker',
+    releaseSha = headSha,
+    movedMarker = '',
+  } = {},
 ): string {
   return execFileSync(
     'bash',
@@ -168,6 +176,10 @@ function runDeployStep(
       local sha="$HEAD_SHA"
       [[ "$4" == refs/heads/release ]] && sha="$RELEASE_SHA"
       [[ -n "$sha" ]] || return 2
+      if [[ -n "$MOVED_MARKER" ]]; then
+        [[ -e "$MOVED_MARKER" ]] && sha=newer-sha
+        : > "$MOVED_MARKER"
+      fi
       printf '%s\\t%s\\n' "$sha" "$4"
     }
     vp() { echo "Published $GITHUB_SHA"; }
@@ -182,6 +194,7 @@ function runDeployStep(
         GITHUB_REF: ref,
         HEAD_SHA: headSha,
         RELEASE_SHA: releaseSha,
+        MOVED_MARKER: movedMarker,
       },
     },
   )
@@ -251,5 +264,23 @@ describe('manual deploy refusals', () => {
         releaseSha: 'older-release-sha',
       }),
     ).toThrow('Command failed')
+  })
+})
+
+describe('release and main deploys', () => {
+  it('publishes when release moves just after the head check', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'deploy-'))
+    onTestFinished(() => rmSync(directory, { recursive: true }))
+    const movedMarker = join(directory, 'read')
+
+    expect(
+      runDeployStep('verified-sha', releaseRef, { movedMarker }),
+    ).toContain('Published verified-sha')
+  })
+
+  it.each([releaseRef, 'refs/heads/main'])('lets %s past the guard', (ref) => {
+    expect(() =>
+      runDeployStep('verified-sha', ref, { name: 'Refuse other refs' }),
+    ).not.toThrow()
   })
 })

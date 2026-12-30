@@ -46,10 +46,13 @@ jobs:
             echo "Skipping superseded deployment of $GITHUB_SHA"
             exit 0
           fi
-          release=$(git ls-remote --exit-code origin refs/heads/release)
-          if [[ "$release" != "$GITHUB_SHA"$'\t'refs/heads/release ]]; then
-            echo "::error::release is not at $GITHUB_SHA; push it to release to deploy it"
-            exit 1
+          # A release run has just proved this; asking again could race a newer push.
+          if [[ "$GITHUB_REF" != refs/heads/release ]]; then
+            release=$(git ls-remote --exit-code origin refs/heads/release)
+            if [[ "$release" != "$GITHUB_SHA"$'\t'refs/heads/release ]]; then
+              echo "::error::release is not at $GITHUB_SHA; push it to release to deploy it"
+              exit 1
+            fi
           fi
           vp exec wrangler deploy --env="" --message "${GITHUB_SHA::7}"
         env:
