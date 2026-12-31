@@ -3,8 +3,10 @@ import { useRef } from 'react'
 import type { Group } from 'three'
 import type { TowerState } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
+import { usePrefersReducedMotion } from '../../motion/usePrefersReducedMotion'
 import { KenneyModel } from '../assets/KenneyModel'
 import { MODEL_PATHS } from '../assets/modelPaths'
+import { HexTarget } from '../board/HexTarget'
 import { TabletopShadow } from '../effects/TabletopShadow'
 
 type ArcaneTowerProps = {
@@ -13,9 +15,11 @@ type ArcaneTowerProps = {
 
 function ArcaneFocus() {
   const focus = useRef<Group>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
 
   useFrame((_, delta) => {
-    if (focus.current) focus.current.rotation.y += delta * 1.4
+    if (focus.current && !prefersReducedMotion)
+      focus.current.rotation.y += delta * 1.4
   })
 
   return (
@@ -44,6 +48,7 @@ export function ArcaneTower({ tower }: ArcaneTowerProps) {
         <KenneyModel path={MODEL_PATHS.arcaneTower} />
       </group>
       <ArcaneFocus />
+      <HexTarget position={tower.position} on="tower" />
     </group>
   )
 }

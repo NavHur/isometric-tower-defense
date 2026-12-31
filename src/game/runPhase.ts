@@ -16,6 +16,11 @@ export function hasRunEnded(phase: RunPhase): phase is RunOutcome {
   return hasPlayerWon(phase) || phase === 'defeat'
 }
 
+/** Whether the run has yet to send its first wave. */
+export function isBeforeFirstWave(phase: RunPhase): boolean {
+  return phase === 'ready'
+}
+
 /** Whether the player may start the next wave from this phase. */
 export function canStartWave(phase: RunPhase): boolean {
   return phase === 'ready' || phase === 'intermission'

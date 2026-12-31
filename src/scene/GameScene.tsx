@@ -1,37 +1,33 @@
+import { useEffect } from 'react'
 import { Board } from './board/Board'
-import { BOARD_CENTER_OFFSET } from '../game/config/map'
 import { IsometricCamera } from './camera/IsometricCamera'
 import { Lighting } from './environment/Lighting'
 import { GameLoop } from './GameLoop'
-import { Enemies } from './enemies/Enemies'
-import { Projectiles } from './projectiles/Projectiles'
-import { PlacementPreview } from './towers/PlacementPreview'
-import { Towers } from './towers/Towers'
-import { CombatEffects } from './effects/CombatEffects'
+import { MODEL_PATHS } from './assets/modelPaths'
+import { useKenneyModel } from './assets/useKenneyModel'
+import { CLAY } from './palette'
+import { Pieces } from './Pieces'
 
-export function GameScene() {
+type GameSceneProps = {
+  /** Told once every model is on the board. */
+  onReady: () => void
+  onZoom: (magnification: number) => void
+  fits: number
+}
+
+export function GameScene({ onReady, onZoom, fits }: GameSceneProps) {
+  // The one model a new board does not show yet; the rest suspend on their own.
+  useKenneyModel(MODEL_PATHS.arcaneTower)
+  useEffect(onReady, [onReady])
+
   return (
     <>
-      <color attach="background" args={['#eee9dc']} />
-      <IsometricCamera />
+      <color attach="background" args={[CLAY]} />
+      <IsometricCamera onZoom={onZoom} fits={fits} />
       <Lighting />
       <GameLoop />
       <Board />
-      <group position={BOARD_CENTER_OFFSET}>
-        <Towers />
-        <Enemies />
-        <Projectiles />
-        <CombatEffects />
-        <PlacementPreview />
-      </group>
-      <mesh
-        position={[0, -0.34, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        receiveShadow
-      >
-        <circleGeometry args={[14.5, 64]} />
-        <meshStandardMaterial color="#e4ddcd" roughness={0.95} />
-      </mesh>
+      <Pieces />
     </>
   )
 }

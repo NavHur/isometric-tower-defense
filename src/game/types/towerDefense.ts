@@ -52,11 +52,6 @@ export type PlacementResult =
   | { ok: true; towerId: string }
   | { ok: false; reason: PlacementFailure }
 
-/** A placement request from the build tool, which may have nothing selected. */
-export type PlacementAttempt =
-  | PlacementResult
-  | { ok: false; reason: 'no-build-selected' }
-
 export type SimulationState = {
   phase: RunPhase
   currency: number
@@ -85,6 +80,9 @@ export type ImpactEvent = {
 export type KillEvent = {
   kind: 'kill'
   enemyId: string
+  enemyKind: EnemyKind
+  /** Where on the road the enemy fell. */
+  pathProgress: number
   reward: number
 }
 
@@ -92,6 +90,7 @@ export type KillEvent = {
 export type LeakEvent = {
   kind: 'leak'
   enemyId: string
+  enemyKind: EnemyKind
   livesLost: number
 }
 

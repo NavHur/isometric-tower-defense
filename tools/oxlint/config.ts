@@ -84,6 +84,11 @@ export const lint: OxlintConfig = {
       env: { browser: false, node: true },
     },
     {
+      // The page that `bun run pictures` opens.
+      files: ['tools/pieces/studio/**'],
+      env: { browser: true, node: false },
+    },
+    {
       // Playwright specs, which the vitest plugin mistakes for its own.
       files: ['tests/**/*.spec.ts'],
       rules: {

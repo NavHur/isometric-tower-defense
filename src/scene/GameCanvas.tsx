@@ -1,34 +1,47 @@
+import { useCursor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Suspense } from 'react'
-import { BoardErrorBoundary } from './BoardErrorBoundary'
+import { Suspense, startTransition, useEffect, useState } from 'react'
 import { GameScene } from './GameScene'
 import { useGameStore } from '../game/state/useGameStore'
-import { BuildCursorAdapter } from './useBuildCursorAdapter'
 
-function SceneCanvas() {
-  return (
-    <Canvas dpr={[1, 2]} shadows="basic" gl={{ antialias: true }}>
-      <Suspense fallback={null}>
-        <GameScene />
-      </Suspense>
-    </Canvas>
-  )
+/** Shows a hand over any hex the pointer can act on. */
+function AimCursor() {
+  useCursor(useGameStore((state) => state.aim !== null))
+  return null
 }
 
-export function GameCanvas() {
+type GameCanvasProps = {
+  onReady: () => void
+  onZoom: (magnification: number) => void
+  fits: number
+}
+
+/**
+ * Mounts the scene in a transition, so the island goes up as soon as its models
+ * arrive. Had React shown a fallback first, it would hold them back for 300 ms.
+ */
+function SceneOnceLoaded({ onReady, onZoom, fits }: GameCanvasProps) {
+  const [isMounted, setIsMounted] = useState(false)
+  useEffect(() => startTransition(() => setIsMounted(true)), [])
+  if (!isMounted) return null
+  return <GameScene onReady={onReady} onZoom={onZoom} fits={fits} />
+}
+
+export function GameCanvas({ onReady, onZoom, fits }: GameCanvasProps) {
+  const dropAim = useGameStore((state) => state.dropAim)
   return (
-    <div
-      className="game-canvas"
-      data-testid="game-container"
-      onContextMenu={(event) => {
-        event.preventDefault()
-        useGameStore.getState().cancelBuild()
-      }}
+    <Canvas
+      dpr={[1, 2]}
+      shadows="basic"
+      gl={{ antialias: true }}
+      // Out of the layout's flow, so its size can never hold the stage open.
+      style={{ position: 'absolute' }}
+      onPointerMissed={dropAim}
     >
-      <BoardErrorBoundary>
-        <SceneCanvas />
-      </BoardErrorBoundary>
-      <BuildCursorAdapter />
-    </div>
+      <Suspense fallback={null}>
+        <SceneOnceLoaded onReady={onReady} onZoom={onZoom} fits={fits} />
+      </Suspense>
+      <AimCursor />
+    </Canvas>
   )
 }

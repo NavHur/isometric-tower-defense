@@ -1,43 +1,35 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { Data } from 'effect'
-import { buildAndReadGold, readResource } from './boardActions.ts'
+import { waitForIsland } from './gameActions.ts'
+import { boxOf } from './hexOnPage.ts'
 
-class MissingBounds extends Data.TaggedError('MissingBounds') {
-  override get message() {
-    return 'element has no bounding box'
-  }
-}
-
-/** A tower can only be placed once the board's models have mounted. */
-async function expectBoardMounted(page: Page): Promise<void> {
-  const startingGold = await readResource(page, 'Gold')
-  await page.getByRole('button', { name: 'Build tower' }).click()
-
-  await expect
-    .poll(() => buildAndReadGold(page), { timeout: 15_000 })
-    .toBeLessThan(startingGold)
-}
-
-test('explains a board that cannot load and keeps the page up', async ({
-  page,
-}) => {
+/** Opens the game without one of the island's models. */
+async function openBrokenGame(page: Page): Promise<void> {
   await page.route('**/building-mill.glb', (route) => route.abort())
   await page.goto('/')
 
   await expect(page.getByRole('alert')).toContainText(
-    'The game board could not load.',
+    'The island could not load.',
   )
+}
+
+test('explains an island that cannot load and starts nothing', async ({
+  page,
+}) => {
+  await openBrokenGame(page)
+
   await expect(
     page.getByRole('heading', { name: 'Hold the Line' }),
   ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Start wave 1' }),
+  ).toBeDisabled()
 
   await page.unroute('**/building-mill.glb')
   const reloaded = page.waitForEvent('load')
   await page.getByRole('button', { name: 'Reload' }).click()
   await reloaded
-
-  await expectBoardMounted(page)
+  await waitForIsland(page)
 
   await expect(page.getByRole('alert')).toBeHidden()
 })
@@ -47,8 +39,7 @@ test('explains a board that cannot load and keeps the page up', async ({
  * midpoints catch a partial cover that a centre click misses.
  */
 async function expectUncovered(locator: Locator): Promise<void> {
-  const box = await locator.boundingBox()
-  if (!box) throw new MissingBounds()
+  const box = await boxOf(locator)
   const middle = { x: box.width / 2, y: box.height / 2 }
   // Click positions start inside the border, so the inset must exceed it.
   const inset = 3
@@ -66,10 +57,10 @@ async function expectUncovered(locator: Locator): Promise<void> {
   )
 }
 
-/** Narrow or short windows where the HUD panels reach the middle of the page. */
+/** Narrow or short windows, which leave the island the least room. */
 const CRAMPED_VIEWPORTS = [
   { width: 667, height: 375 },
-  { width: 640, height: 360 },
+  { width: 480, height: 320 },
   { width: 568, height: 320 },
   { width: 721, height: 360 },
   { width: 667, height: 280 },
@@ -77,14 +68,13 @@ const CRAMPED_VIEWPORTS = [
 ]
 
 for (const viewport of CRAMPED_VIEWPORTS) {
-  test(`keeps the failure prompt clear of the HUD at ${viewport.width}x${viewport.height}`, async ({
+  test(`keeps the failure prompt clear at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport)
-    await page.route('**/building-mill.glb', (route) => route.abort())
-    await page.goto('/')
+    await openBrokenGame(page)
 
-    await expectUncovered(page.getByText('The game board could not load.'))
+    await expectUncovered(page.getByText('The island could not load.'))
     await expectUncovered(page.getByRole('button', { name: 'Reload' }))
   })
 }

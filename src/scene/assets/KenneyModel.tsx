@@ -1,17 +1,21 @@
 import { Clone } from '@react-three/drei'
-import { Suspense } from 'react'
+import type { ReactElement } from 'react'
 import { useKenneyModel } from './useKenneyModel'
 
 type KenneyModelProps = {
   path: string
   castShadow?: boolean
   receiveShadow?: boolean
+  /** Covers the whole model in place of its own colors. */
+  material?: ReactElement
 }
 
-function LoadedKenneyModel({
+/** A copy of one kit model, which suspends until the file has loaded. */
+export function KenneyModel({
   path,
   castShadow = true,
   receiveShadow = true,
+  material,
 }: KenneyModelProps) {
   const { scene } = useKenneyModel(path)
   return (
@@ -19,22 +23,7 @@ function LoadedKenneyModel({
       object={scene}
       castShadow={castShadow}
       receiveShadow={receiveShadow}
+      inject={material}
     />
-  )
-}
-
-export function KenneyModel({
-  path,
-  castShadow,
-  receiveShadow,
-}: KenneyModelProps) {
-  return (
-    <Suspense fallback={null}>
-      <LoadedKenneyModel
-        path={path}
-        castShadow={castShadow}
-        receiveShadow={receiveShadow}
-      />
-    </Suspense>
   )
 }

@@ -4,6 +4,7 @@ import {
   canTogglePause,
   hasPlayerWon,
   hasRunEnded,
+  isBeforeFirstWave,
   isWavePaused,
   isWaveRunning,
   pauseToggled,
@@ -24,6 +25,11 @@ describe('run phase questions', () => {
     expect(hasRunEnded(row.phase)).toBe(row.ended)
     expect(canStartWave(row.phase)).toBe(row.start)
     expect(canTogglePause(row.phase)).toBe(row.pause)
+  })
+
+  it('counts only the ready phase as before the first wave', () => {
+    expect(isBeforeFirstWave('ready')).toBe(true)
+    expect(isBeforeFirstWave('intermission')).toBe(false)
   })
 
   it('runs time only in an unpaused wave', () => {

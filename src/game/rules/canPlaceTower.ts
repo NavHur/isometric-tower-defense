@@ -9,12 +9,12 @@ import type {
   TowerKind,
 } from '../types/towerDefense'
 
-/** Whether the run has the gold for one more tower of this kind. */
-export function canAffordTower(
+/** The gold the run still needs for one more tower of this kind, or zero. */
+export function goldShort(
   { currency }: Pick<SimulationState, 'currency'>,
   kind: TowerKind,
-): boolean {
-  return currency >= TOWER_STATS[kind].cost
+): number {
+  return Math.max(0, TOWER_STATS[kind].cost - currency)
 }
 
 /**
@@ -28,7 +28,7 @@ export function getPlacementFailure(
   position: HexPosition,
 ): PlacementFailure | null {
   if (hasRunEnded(state.phase)) return 'game-ended'
-  if (!canAffordTower(state, kind)) return 'insufficient-funds'
+  if (goldShort(state, kind) > 0) return 'insufficient-funds'
   if (terrainAt(position).kind !== 'open') return 'not-buildable'
   if (state.towers.some((tower) => positionsMatch(tower.position, position))) {
     return 'occupied'

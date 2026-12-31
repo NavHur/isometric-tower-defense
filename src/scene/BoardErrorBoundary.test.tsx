@@ -16,27 +16,28 @@ describe('BoardErrorBoundary', () => {
     vi.restoreAllMocks()
   })
 
-  it('replaces a board that throws with a reload prompt', () => {
+  it('shows the fallback and reports a board that throws', () => {
+    const onFail = vi.fn<() => void>()
     render(
-      <BoardErrorBoundary>
+      <BoardErrorBoundary fallback={<p>No board</p>} onFail={onFail}>
         <BrokenBoard />
       </BoardErrorBoundary>,
     )
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'The game board could not load.',
-    )
-    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(screen.getByText('No board')).toBeInTheDocument()
+    expect(onFail).toHaveBeenCalledTimes(1)
   })
 
   it('shows a board that renders', () => {
+    const onFail = vi.fn<() => void>()
     render(
-      <BoardErrorBoundary>
+      <BoardErrorBoundary fallback={<p>No board</p>} onFail={onFail}>
         <p>Board</p>
       </BoardErrorBoundary>,
     )
 
     expect(screen.getByText('Board')).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('No board')).not.toBeInTheDocument()
+    expect(onFail).not.toHaveBeenCalled()
   })
 })

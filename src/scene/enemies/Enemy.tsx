@@ -4,6 +4,7 @@ import type { Group } from 'three'
 import { routeHeadingAt, routePointAt } from '../../game/route'
 import type { EnemyState } from '../../game/types/towerDefense'
 import { HEX_STEPS, hexToWorld } from '../../game/utils/hexCoordinates'
+import { usePrefersReducedMotion } from '../../motion/usePrefersReducedMotion'
 import { TabletopShadow } from '../effects/TabletopShadow'
 
 type EnemyProps = {
@@ -84,21 +85,29 @@ const CREATURES = {
   fast: { Model: Slime, speed: 8.5, shadowRadius: 0.3, scale: 0.82 },
 }
 
-export function Enemy({ enemy }: EnemyProps) {
-  const { Model, speed, shadowRadius, scale } = CREATURES[enemy.kind]
+/** Hops a creature along, unless the player asked for less motion. */
+function useHop(speed: number) {
   const creature = useRef<Group>(null)
   const elapsed = useRef(0)
+  const prefersReducedMotion = usePrefersReducedMotion()
+
+  useFrame((_, delta) => {
+    if (!creature.current) return
+    elapsed.current = prefersReducedMotion ? 0 : elapsed.current + delta
+    creature.current.position.y =
+      Math.abs(Math.sin(elapsed.current * speed)) * 0.055
+  })
+
+  return creature
+}
+
+export function Enemy({ enemy }: EnemyProps) {
+  const { Model, speed, shadowRadius, scale } = CREATURES[enemy.kind]
+  const creature = useHop(speed)
   const [x, , z] = hexToWorld(routePointAt(enemy.pathProgress))
   const heading = HEX_STEPS[routeHeadingAt(enemy.pathProgress)]
   const [headingX, , headingZ] = hexToWorld(heading)
   const rotation = Math.atan2(headingX, headingZ)
-
-  useFrame((_, delta) => {
-    elapsed.current += delta
-    if (!creature.current) return
-    creature.current.position.y =
-      Math.abs(Math.sin(elapsed.current * speed)) * 0.055
-  })
 
   return (
     <group position={[x, 0.215, z]} rotation={[0, rotation, 0]}>

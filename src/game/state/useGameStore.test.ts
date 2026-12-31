@@ -3,16 +3,15 @@ import { FIXED_STEP_SECONDS } from '../config/balance'
 import type { StepEvent } from '../types/towerDefense'
 import { useGameStore } from './useGameStore'
 
-const OPEN_TILE = { q: -4, r: 1 }
+const OPEN_HEX = { q: -4, r: 1 }
 
 describe('useGameStore actions', () => {
   beforeEach(() => useGameStore.setState(useGameStore.getInitialState()))
 
-  it('returns the placement attempt and keeps the built tower', () => {
-    useGameStore.getState().selectBuild('pulseTower')
-    const attempt = useGameStore.getState().activateTile(OPEN_TILE)
+  it('builds where the player aims', () => {
+    useGameStore.getState().aimAt(OPEN_HEX)
+    useGameStore.getState().buildAtAim()
 
-    expect(attempt.ok).toBe(true)
     expect(useGameStore.getState().towers).toHaveLength(1)
   })
 
@@ -22,10 +21,10 @@ describe('useGameStore actions', () => {
       notified += 1
     })
     const state = useGameStore.getState()
-    state.cancelBuild()
-    state.leaveTile(OPEN_TILE)
+    state.dropAim()
+    state.leaveHex(OPEN_HEX)
     state.togglePause()
-    state.activateTile(OPEN_TILE)
+    state.buildAtAim()
     state.advanceFrame(FIXED_STEP_SECONDS)
     unsubscribe()
 

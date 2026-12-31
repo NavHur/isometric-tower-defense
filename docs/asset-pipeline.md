@@ -2,7 +2,7 @@
 
 ## Runtime policy
 
-Game-ready 3D assets belong under `public/models` and must use `.glb`. This prototype uses the GLBs included with Kenney's Hexagon Kit directly. The complete 1.8 MB GLB set and its required shared texture are committed so terrain and structure variants can be swapped during prototyping.
+Game-ready 3D assets belong under `public/models` and must use `.glb`. This prototype uses the GLBs included with Kenney's Hexagon Kit. `bun run models` rewrites those the game loads, leaving out what it never reads; the rest are as Kenney made them. The complete GLB set and its required shared texture are committed so terrain and structure variants can be swapped during prototyping.
 
 Editable source formats such as `.blend`, `.fbx`, `.obj`, and `.gltf` should remain outside public runtime directories. Keep source art separately from the optimized runtime set.
 
@@ -27,8 +27,9 @@ Scene wrapper components may normalize a third-party model's scale, rotation, or
 4. Copy the browser-ready GLB set into the runtime directory.
 5. Preserve any relative shared textures required by those GLBs.
 6. Record the pack and active model categories in `docs/assets.md`.
-7. Test network loading, scale, orientation, materials, and shadows in the application.
-8. Do not commit the archive, previews, FBX, or OBJ variants.
+7. After listing a model in `src/scene/assets/modelPaths.ts`, run `bun run models` to slim it. A unit test fails until you do.
+8. Test network loading, scale, orientation, materials, and shadows in the application.
+9. Do not commit the archive, previews, FBX, or OBJ variants.
 
 ## Future Blender workflow
 

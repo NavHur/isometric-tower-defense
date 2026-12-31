@@ -64,7 +64,12 @@ function moveEnemies(state: SimulationState, delta: number): EnemyMovement {
       // A leak cannot cost more lives than remain, so reports sum to the drop.
       const livesLost = Math.min(ENEMY_STATS[enemy.kind].leakDamage, lives)
       lives -= livesLost
-      leaks.push({ kind: 'leak', enemyId: enemy.id, livesLost })
+      leaks.push({
+        kind: 'leak',
+        enemyId: enemy.id,
+        enemyKind: enemy.kind,
+        livesLost,
+      })
       return []
     }
     return [{ ...enemy, pathProgress }]
@@ -112,7 +117,13 @@ function resolveProjectiles(
     if (health <= 0) {
       const { reward } = ENEMY_STATS[enemy.kind]
       currency += reward
-      kills.push({ kind: 'kill', enemyId: enemy.id, reward })
+      kills.push({
+        kind: 'kill',
+        enemyId: enemy.id,
+        enemyKind: enemy.kind,
+        pathProgress: enemy.pathProgress,
+        reward,
+      })
       return []
     }
     return [{ ...enemy, health }]

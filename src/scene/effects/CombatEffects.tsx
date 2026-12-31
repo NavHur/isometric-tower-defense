@@ -12,6 +12,7 @@ import type {
 import { useGameStore } from '../../game/state/useGameStore'
 import type { StepEvent } from '../../game/types/towerDefense'
 import { hexToWorld } from '../../game/utils/hexCoordinates'
+import { usePrefersReducedMotion } from '../../motion/usePrefersReducedMotion'
 import { BloomMaterial } from './BloomMaterial'
 import { MAGIC_LIGHT_COLOR } from './effectPalette'
 
@@ -38,6 +39,18 @@ type Pulse = {
 const CORE_PULSE: Pulse = { baseScale: 0.7, growth: 2.8, peakOpacity: 0.82 }
 const HALO_PULSE: Pulse = { baseScale: 0.8, growth: 3.8, peakOpacity: 0.18 }
 const RING_PULSE: Pulse = { baseScale: 0.7, growth: 5, peakOpacity: 0.7 }
+
+/** The same glow at one size, for players who asked for less motion. */
+function stillPulse({ baseScale, growth, peakOpacity }: Pulse): Pulse {
+  return { baseScale: baseScale + growth / 2, growth: 0, peakOpacity }
+}
+
+const MOVING_BURST = { core: CORE_PULSE, halo: HALO_PULSE, ring: RING_PULSE }
+const STILL_BURST = {
+  core: stillPulse(CORE_PULSE),
+  halo: stillPulse(HALO_PULSE),
+  ring: stillPulse(RING_PULSE),
+}
 
 type ImpactEffect = {
   id: string
@@ -90,7 +103,7 @@ function ImpactShards({ ref }: { ref: Ref<Group> }) {
 }
 
 /** Drives one burst's meshes frame by frame and reports when it finishes. */
-function useImpactAnimation(onFinish: () => void) {
+function useImpactAnimation(burst: typeof MOVING_BURST, onFinish: () => void) {
   const elapsed = useRef(0)
   const finished = useRef(false)
   const core = useRef<BloomMesh>(null)
@@ -102,9 +115,9 @@ function useImpactAnimation(onFinish: () => void) {
   useFrame((_, delta) => {
     elapsed.current += delta
     const progress = Math.min(elapsed.current / IMPACT_DURATION_SECONDS, 1)
-    applyPulse(core.current, CORE_PULSE, progress)
-    applyPulse(halo.current, HALO_PULSE, progress)
-    applyPulse(ring.current, RING_PULSE, progress)
+    applyPulse(core.current, burst.core, progress)
+    applyPulse(halo.current, burst.halo, progress)
+    applyPulse(ring.current, burst.ring, progress)
     applyLightPulse(light.current, progress)
     scatterShards(shards.current, progress)
 
@@ -118,8 +131,10 @@ function useImpactAnimation(onFinish: () => void) {
 }
 
 function ImpactBurst({ id, position, onComplete }: ImpactBurstProps) {
-  const { core, halo, ring, light, shards } = useImpactAnimation(() =>
-    onComplete(id),
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const { core, halo, ring, light, shards } = useImpactAnimation(
+    prefersReducedMotion ? STILL_BURST : MOVING_BURST,
+    () => onComplete(id),
   )
 
   return (
@@ -149,7 +164,7 @@ function ImpactBurst({ id, position, onComplete }: ImpactBurstProps) {
           blending={AdditiveBlending}
         />
       </mesh>
-      <ImpactShards ref={shards} />
+      {prefersReducedMotion ? null : <ImpactShards ref={shards} />}
     </group>
   )
 }
