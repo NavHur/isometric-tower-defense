@@ -1,6 +1,10 @@
 # isometric-tower-defense architecture findings
 
-Reviewed 2026-12-26 on main at `c5384865ac330557bc012badd57832c3ce658ef2`.
+Reviewed 2027-01-02 on main at `531bdad60bb2a92edd65410c82e8f6494411b8f6`.
+
+## New on 2027-01-02
+
+- **Make CI test the build it just produced (Worth exploring, open).** In `scripts/ci-heavy.sh`, `free_port` closes its socket before Playwright starts. If another checkout starts serving the game on that port in the gap, `reuseExistingServer: true` in `playwright.config.ts` lets the browser tests run against that checkout. The release gate could then pass the wrong build. Keep the port hint, but let Playwright own the preview in CI by allowing reuse only outside CI. Check with a second preview already answering on `PLAYWRIGHT_PORT`. With `CI=true` the suite should refuse the busy port, then run against its own build once the port is free.
 
 ## New on 2026-12-26
 
