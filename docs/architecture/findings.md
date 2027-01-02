@@ -4,7 +4,7 @@ Reviewed 2027-01-02 on main at `531bdad60bb2a92edd65410c82e8f6494411b8f6`.
 
 ## New on 2027-01-02
 
-- **Make CI test the build it just produced (Worth exploring, open).** In `scripts/ci-heavy.sh`, `free_port` closes its socket before Playwright starts. If another checkout starts serving the game on that port in the gap, `reuseExistingServer: true` in `playwright.config.ts` lets the browser tests run against that checkout. The release gate could then pass the wrong build. Keep the port hint, but let Playwright own the preview in CI by allowing reuse only outside CI. Check with a second preview already answering on `PLAYWRIGHT_PORT`. With `CI=true` the suite should refuse the busy port, then run against its own build once the port is free.
+- **Make CI test the build it just produced (Worth exploring, open).** In `scripts/ci-heavy.sh`, `free_port` closes its socket before Playwright starts. If another checkout starts serving the game on that port in the gap, `reuseExistingServer: true` in `playwright.config.ts` lets the browser tests run against that checkout. The release gate could then pass the wrong build. Keep the port hint, but make CI wait for the preview Playwright launches: omit `webServer.url`, match that preview's ready line with `webServer.wait.stdout`, and keep `--strictPort`. Keeping `url` is not enough, even with `reuseExistingServer: false`, because Playwright then accepts any server that binds the port while its own preview is starting. Check with a second preview on `PLAYWRIGHT_PORT`, once already answering and once binding after Playwright launches its command. With `CI=true` the suite should fail both times, then run against its own build once the port is free.
 
 ## New on 2026-12-26
 
